@@ -25,6 +25,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Sin el cliente generado, los tipos de Prisma caen a `any` y tsc revienta
+      # con TS7006 en cada callback de transaccion/agregacion. No hace falta BD:
+      # `generate` solo lee el schema.
+      - name: Generate Prisma client
+        working-directory: apps/api
+        run: pnpm exec prisma generate
+
       - name: Lint
         run: pnpm lint
 
@@ -135,6 +142,10 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        working-directory: apps/api
+        run: pnpm exec prisma generate
 
       - name: Build all apps
         run: pnpm build
