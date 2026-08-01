@@ -28,3 +28,7 @@ uploads/
 # Estado local de herramientas de IA / editor
 .claude/settings.local.json
 .antigravitycli/
+
+# Cache incremental de tsc: si se versiona, tsc cree que ya compilo y no
+# emite dist/ en un checkout limpio (CI). Nunca debe ir al repo.
+*.tsbuildinfo

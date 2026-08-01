@@ -32,6 +32,11 @@ jobs:
         working-directory: apps/api
         run: pnpm exec prisma generate
 
+      # @agrotech/shared expone sus tipos desde dist/ (no versionado), asi que
+      # sin compilarlo antes tsc no lo encuentra: TS2307 en ~40 archivos.
+      - name: Build shared package
+        run: pnpm --filter './packages/*' build
+
       - name: Lint
         run: pnpm lint
 
@@ -80,6 +85,11 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # ts-jest type-chequea los specs, y los tipos de @agrotech/shared salen de
+      # dist/. El moduleNameMapper de jest solo resuelve en runtime, no los tipos.
+      - name: Build shared package
+        run: pnpm --filter './packages/*' build
 
       - name: Generate Prisma client & apply migrations
         working-directory: apps/api
