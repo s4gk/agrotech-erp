@@ -1,0 +1,80 @@
+import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const cookieParser = require('cookie-parser') as (options?: import('cookie-parser').CookieParseOptions) => import('express').RequestHandler;
+import helmet from 'helmet';
+import { AppModule } from './app.module';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+
+// Serializar BigInt (p.ej. globalPosition del event store) como string en respuestas JSON.
+(BigInt.prototype as unknown as { toJSON: () => string }).toJSON = function () {
+  return this.toString();
+};
+
+async function bootstrap() {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const config = app.get(ConfigService);
+
+  // Security headers
+  app.use(helmet());
+  app.use(cookieParser());
+
+  // Los archivos subidos (fotos/firmas de peritajes = PII) NO se sirven más como
+  // estáticos bajo /uploads. El antiguo gate sólo exigía un refresh_token válido
+  // (cualquier usuario autenticado podía leer archivos de OTRA organización
+  // conociendo el path). Ahora se sirven por el endpoint Nest autenticado y
+  // aislado por tenant: GET /api/v1/peritajes/:id/files/:kind/:filename
+  // (ver PeritajesController + FileAccessGuard). Aquí no se monta nada estático.
+
+  // CORS — solo permite el frontend configurado
+  app.enableCors({
+    origin: config.get<string>('FRONTEND_URL') ?? 'http://localhost:5173',
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  });
+
+  // API versioning
+  app.enableVersioning({ type: VersioningType.URI });
+  app.setGlobalPrefix('api', { exclude: ['metrics', 'healthz'] });
+
+  // Global pipes, filters e interceptors
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: { enableImplicitConversion: true },
+    }),
+  );
+  app.useGlobalFilters(new HttpExceptionFilter());
+  app.useGlobalInterceptors(new TransformInterceptor());
+
+  // Swagger (solo en dev/staging)
+  if (config.get('NODE_ENV') !== 'production') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('AgriTech ERP API')
+      .setDescription('API del sistema de gestión ganadera AgriTech ERP')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .addCookieAuth('refresh_token')
+      .build();
+
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document, {
+      swaggerOptions: { persistAuthorization: true },
+    });
+  }
+
+  const port = config.get<number>('API_PORT') ?? 3000;
+  // Bind sólo a loopback: la API no debe quedar expuesta en 0.0.0.0. El acceso
+  // externo pasa por el reverse proxy (mismo origen que el frontend).
+  await app.listen(port, '127.0.0.1');
+  console.log(`🚀 AgriTech API running on http://localhost:${port}/api`);
+  console.log(`📚 Swagger docs: http://localhost:${port}/api/docs`);
+}
+
+bootstrap();

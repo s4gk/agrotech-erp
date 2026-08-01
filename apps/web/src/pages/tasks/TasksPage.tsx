@@ -1,0 +1,330 @@
+import { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  useDraggable,
+  useDroppable,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import {
+  Plus,
+  Clock,
+  CheckCircle2,
+  ListTodo,
+  AlertCircle,
+  Trash2,
+  GripVertical,
+} from 'lucide-react';
+import {
+  useTasks,
+  useCreateTask,
+  useUpdateTask,
+  useDeleteTask,
+  useWorkers,
+  type Task,
+  type TaskStatus,
+} from '@/hooks/useWorkforce';
+import { cn } from '@/lib/utils';
+import { PageContainer, PageHeader } from '@/components/ui/page';
+import { Card } from '@/components/ui/card';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input, Textarea, Select, Field } from '@/components/ui/input';
+
+const STATUS_INFO: Record<
+  TaskStatus,
+  { label: string; bg: string; icon: React.ComponentType<{ className?: string }> }
+> = {
+  PENDING: { label: 'Pendiente', bg: 'bg-muted/50 border-border', icon: ListTodo },
+  IN_PROGRESS: { label: 'En progreso', bg: 'bg-amber-500/10 border-amber-500/20', icon: Clock },
+  DONE: { label: 'Completada', bg: 'bg-emerald-500/10 border-emerald-500/20', icon: CheckCircle2 },
+  CANCELLED: { label: 'Cancelada', bg: 'bg-rose-500/10 border-rose-500/20', icon: AlertCircle },
+};
+
+const PRIORITY_INFO: Record<Task['priority'], { label: string; variant: BadgeProps['variant'] }> = {
+  HIGH: { label: 'Alta', variant: 'danger' },
+  MEDIUM: { label: 'Media', variant: 'warning' },
+  LOW: { label: 'Baja', variant: 'neutral' },
+};
+
+const schema = z.object({
+  title: z.string().min(2, 'Mínimo 2 caracteres').max(200),
+  description: z.string().optional().or(z.literal('')),
+  workerId: z.string().optional().or(z.literal('')),
+  dueDate: z.string().optional().or(z.literal('')),
+  priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).default('MEDIUM'),
+});
+
+const COLUMNS: TaskStatus[] = ['PENDING', 'IN_PROGRESS', 'DONE'];
+
+export function TasksPage() {
+  const { farmId } = useParams<{ farmId: string }>();
+  const [showForm, setShowForm] = useState(false);
+  const [activeTask, setActiveTask] = useState<Task | null>(null);
+
+  const { data: tasks, isLoading } = useTasks(farmId);
+  const { data: workers = [] } = useWorkers();
+  const createMutation = useCreateTask(farmId!);
+  const updateMutation = useUpdateTask();
+  const deleteMutation = useDeleteTask();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
+
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<
+    z.infer<typeof schema>
+  >({
+    resolver: zodResolver(schema),
+    defaultValues: { priority: 'MEDIUM' },
+  });
+
+  async function handleCreate(values: z.infer<typeof schema>) {
+    await createMutation.mutateAsync({
+      title: values.title,
+      description: values.description || undefined,
+      workerId: values.workerId || undefined,
+      dueDate: values.dueDate || undefined,
+      priority: values.priority,
+    });
+    reset({ priority: 'MEDIUM' });
+    setShowForm(false);
+  }
+
+  function handleDragStart(event: DragStartEvent) {
+    const taskId = event.active.id as string;
+    const allTasks = COLUMNS.flatMap((c) => tasks?.[c] ?? []);
+    const t = allTasks.find((x) => x.id === taskId);
+    setActiveTask(t ?? null);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    setActiveTask(null);
+    const { active, over } = event;
+    if (!over) return;
+    const taskId = active.id as string;
+    const newStatus = over.id as TaskStatus;
+    if (!COLUMNS.includes(newStatus)) return;
+    const allTasks = COLUMNS.flatMap((c) => tasks?.[c] ?? []);
+    const task = allTasks.find((t) => t.id === taskId);
+    if (!task || task.status === newStatus) return;
+    updateMutation.mutate({ id: taskId, status: newStatus });
+  }
+
+  return (
+    <PageContainer>
+      <PageHeader
+        icon={ListTodo}
+        title="Tareas del día"
+        description="Arrastra las tarjetas entre columnas para cambiar el estado."
+        actions={
+          <Button onClick={() => setShowForm((v) => !v)}>
+            <Plus className="h-4 w-4" />
+            Nueva tarea
+          </Button>
+        }
+      />
+
+      {showForm && (
+        <Card>
+          <form onSubmit={handleSubmit(handleCreate)} className="space-y-3 p-5">
+            <h2 className="font-semibold text-foreground">Crear tarea</h2>
+            <Field label="Título *" error={errors.title?.message}>
+              <Input {...register('title')} placeholder="Vacunar lote norte" />
+            </Field>
+            <Field label="Descripción">
+              <Textarea {...register('description')} rows={2} />
+            </Field>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Field label="Asignar a">
+                <Select {...register('workerId')}>
+                  <option value="">Sin asignar</option>
+                  {workers.map((w) => (
+                    <option key={w.id} value={w.id}>{w.fullName}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Fecha límite">
+                <Input type="date" {...register('dueDate')} />
+              </Field>
+              <Field label="Prioridad">
+                <Select {...register('priority')}>
+                  <option value="HIGH">Alta</option>
+                  <option value="MEDIUM">Media</option>
+                  <option value="LOW">Baja</option>
+                </Select>
+              </Field>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? 'Creando…' : 'Crear tarea'}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">Cargando…</p>
+      ) : (
+        <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {COLUMNS.map((status) => (
+              <KanbanColumn
+                key={status}
+                status={status}
+                tasks={tasks?.[status] ?? []}
+                onDelete={(id) => deleteMutation.mutate(id)}
+              />
+            ))}
+          </div>
+          <DragOverlay>
+            {activeTask ? <TaskCardView task={activeTask} dragging /> : null}
+          </DragOverlay>
+        </DndContext>
+      )}
+    </PageContainer>
+  );
+}
+
+function KanbanColumn({
+  status,
+  tasks,
+  onDelete,
+}: {
+  status: TaskStatus;
+  tasks: Task[];
+  onDelete: (id: string) => void;
+}) {
+  const info = STATUS_INFO[status];
+  const { setNodeRef, isOver } = useDroppable({ id: status });
+  return (
+    <div
+      ref={setNodeRef}
+      className={cn(
+        'min-h-[400px] rounded-xl border p-3 transition-colors',
+        info.bg,
+        isOver && 'ring-2 ring-primary',
+      )}
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+          <info.icon className="h-4 w-4" />
+          {info.label}
+        </h3>
+        <Badge variant="neutral">{tasks.length}</Badge>
+      </div>
+      <div className="space-y-2">
+        {tasks.length === 0 ? (
+          <p className="py-6 text-center text-xs text-muted-foreground">
+            Suelta tareas aquí
+          </p>
+        ) : (
+          tasks.map((task) => (
+            <DraggableTask key={task.id} task={task} onDelete={onDelete} />
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DraggableTask({
+  task,
+  onDelete,
+}: {
+  task: Task;
+  onDelete: (id: string) => void;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: task.id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ opacity: isDragging ? 0.4 : 1 }}
+      className="touch-none"
+    >
+      <TaskCardView task={task} onDelete={onDelete} dragHandleProps={{ ...attributes, ...listeners }} />
+    </div>
+  );
+}
+
+function TaskCardView({
+  task,
+  onDelete,
+  dragHandleProps,
+  dragging,
+}: {
+  task: Task;
+  onDelete?: (id: string) => void;
+  dragHandleProps?: React.HTMLAttributes<HTMLButtonElement>;
+  dragging?: boolean;
+}) {
+  const overdue =
+    task.dueDate &&
+    task.status !== 'DONE' &&
+    new Date(task.dueDate).getTime() < Date.now() - 86_400_000;
+
+  const priority = PRIORITY_INFO[task.priority];
+
+  return (
+    <Card
+      className={cn(
+        'group p-3',
+        dragging && 'rotate-1 scale-[1.02] shadow-lg',
+      )}
+    >
+      <div className="mb-2 flex items-start gap-2">
+        {dragHandleProps && (
+          <button
+            {...dragHandleProps}
+            className="mt-0.5 cursor-grab text-muted-foreground/40 hover:text-muted-foreground active:cursor-grabbing"
+            title="Arrastrar"
+            type="button"
+          >
+            <GripVertical className="h-3.5 w-3.5" />
+          </button>
+        )}
+        <p className="flex-1 text-sm font-medium text-foreground">{task.title}</p>
+        {onDelete && (
+          <button
+            onClick={() => onDelete(task.id)}
+            className="text-muted-foreground/40 opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+            title="Eliminar"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+      {task.description && (
+        <p className="mb-2 line-clamp-2 text-xs text-muted-foreground">{task.description}</p>
+      )}
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <Badge variant={priority.variant}>{priority.label}</Badge>
+        {task.worker && (
+          <span className="truncate text-muted-foreground">{task.worker.fullName}</span>
+        )}
+        {task.dueDate && (
+          <span className={overdue ? 'font-medium text-destructive' : 'text-muted-foreground'}>
+            {new Date(task.dueDate).toLocaleDateString('es-CO', {
+              day: 'numeric',
+              month: 'short',
+            })}
+            {overdue && ' ⚠'}
+          </span>
+        )}
+      </div>
+    </Card>
+  );
+}

@@ -1,0 +1,61 @@
+import { StrictMode, Suspense, lazy } from 'react';
+import { createRoot } from 'react-dom/client';
+import { RouterProvider } from 'react-router-dom';
+import { QueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { AuthProvider } from './components/auth/AuthProvider';
+import { ThemeProvider } from './components/theme/ThemeProvider';
+import { SyncManager } from './components/pwa/SyncManager';
+import { queryPersister, PERSIST_BUSTER, PERSIST_MAX_AGE } from './lib/query-persister';
+import { router } from './routes';
+import './index.css';
+
+// Las React Query Devtools solo se cargan en desarrollo: el import diferido tras
+// el guard import.meta.env.DEV permite a Vite eliminarlas del bundle de producción.
+const ReactQueryDevtools = import.meta.env.DEV
+  ? lazy(() =>
+      import('@tanstack/react-query-devtools').then((m) => ({ default: m.ReactQueryDevtools })),
+    )
+  : () => null;
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 2,    // 2 min
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ThemeProvider>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister: queryPersister,
+          maxAge: PERSIST_MAX_AGE,
+          buster: PERSIST_BUSTER,
+          // Solo persistir el inventario (animals/animal) y solo queries exitosas.
+          // Nunca se persiste auth ni otros módulos.
+          dehydrateOptions: {
+            shouldDehydrateQuery: (q) =>
+              q.state.status === 'success' &&
+              ['animal', 'weights'].some((p) => String(q.queryKey[0]).startsWith(p)),
+          },
+        }}
+      >
+        <AuthProvider>
+          <RouterProvider router={router} />
+          <SyncManager />
+        </AuthProvider>
+        {import.meta.env.DEV && (
+          <Suspense fallback={null}>
+            <ReactQueryDevtools initialIsOpen={false} />
+          </Suspense>
+        )}
+      </PersistQueryClientProvider>
+    </ThemeProvider>
+  </StrictMode>,
+);

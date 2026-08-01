@@ -1,0 +1,30 @@
+node_modules/
+dist/
+build/
+.turbo/
+coverage/
+*.log
+.DS_Store
+
+# ── Secretos ─────────────────────────────────────────────────────────────────
+# `.env` a secas NO cubre `.env.bak.20260602_151242` ni `.env.bak.rotate_*`,
+# que contienen credenciales rotadas. Se ignora todo lo que empiece por .env
+# y se versiona solo el ejemplo.
+.env
+.env.*
+!.env.example
+
+# ── Dumps y backups ──────────────────────────────────────────────────────────
+# Excepción obligatoria: las migraciones de Prisma SÍ se versionan.
+*.sql
+!apps/api/prisma/migrations/**/*.sql
+*.dump
+*.tar.gz
+backups/
+
+# ── Archivos subidos en runtime (fotos/firmas de peritajes) ──────────────────
+uploads/
+
+# Estado local de herramientas de IA / editor
+.claude/settings.local.json
+.antigravitycli/

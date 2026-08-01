@@ -1,0 +1,223 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Manifiestos k3s / Kubernetes para AgriTech ERP (card 85 de FASE 4)
+#
+# ⚠️ NO desplegable en el entorno actual: el usuario `dev` no tiene k3s/Docker ni
+# root. Quedan listos para un clúster k3s "enterprise".
+#
+# Requiere construir y publicar imágenes con un TAG VERSIONADO inmutable
+# (NUNCA :latest en producción). Sustituye los placeholders vX.Y.Z de abajo:
+#   - agrotech/api:vX.Y.Z  (apps/api → node dist/main.js)
+#   - agrotech/web:vX.Y.Z  (apps/web/dist servido por serve-web.js o nginx)
+#
+# Aplicar:  kubectl apply -f k8s/agrotech.yaml
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agrotech
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: agrotech-secrets
+  namespace: agrotech
+type: Opaque
+stringData:
+  # ⚠️⚠️  NO COMMITEAR SECRETOS REALES EN ESTE ARCHIVO  ⚠️⚠️
+  # Estos son placeholders. En un clúster real usa SealedSecrets (Bitnami) o
+  # External Secrets Operator (Vault/AWS SM/GCP SM) para inyectar los valores;
+  # este manifiesto NUNCA debe contener credenciales reales en git.
+  # Los secretos JWT deben ser fuertes y distintos (`openssl rand -base64 48`).
+  DATABASE_URL: 'postgresql://agrotech:CHANGE_ME@postgres:5432/agrotech_dev'
+  JWT_ACCESS_SECRET: 'CHANGE_ME'
+  JWT_REFRESH_SECRET: 'CHANGE_ME_DIFFERENT'
+  REDIS_URL: 'redis://redis:6379'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agrotech-config
+  namespace: agrotech
+data:
+  NODE_ENV: 'production'
+  API_PORT: '3000'
+  FRONTEND_URL: 'https://app.agrotech.example.com'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agrotech-api
+  namespace: agrotech
+  labels: { app: agrotech-api }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: agrotech-api }
+  template:
+    metadata:
+      labels: { app: agrotech-api }
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/path: '/metrics'
+        prometheus.io/port: '3000'
+    spec:
+      # Hardening a nivel pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          # Sustituir vX.Y.Z por el tag versionado real (no usar :latest)
+          image: agrotech/api:vX.Y.Z
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef: { name: agrotech-config }
+            - secretRef: { name: agrotech-secrets }
+          # /metrics queda protegido por METRICS_TOKEN → las probes usan /healthz
+          readinessProbe:
+            httpGet: { path: /healthz, port: 3000 }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /healthz, port: 3000 }
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          # Hardening a nivel contenedor
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          # readOnlyRootFilesystem requiere paths escribibles vía emptyDir:
+          #   - /tmp para temporales del runtime
+          #   - UPLOADS_DIR (default /var/agrotech/uploads) para subidas;
+          #     en prod considera un PVC en lugar de emptyDir (efímero).
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: uploads, mountPath: /var/agrotech/uploads }
+          resources:
+            requests: { cpu: '100m', memory: '256Mi' }
+            limits: { cpu: '500m', memory: '512Mi' }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: uploads
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agrotech-api
+  namespace: agrotech
+  labels: { app: agrotech-api }
+spec:
+  selector: { app: agrotech-api }
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agrotech-web
+  namespace: agrotech
+  labels: { app: agrotech-web }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: agrotech-web }
+  template:
+    metadata:
+      labels: { app: agrotech-web }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          # Sustituir vX.Y.Z por el tag versionado real (no usar :latest)
+          image: agrotech/web:vX.Y.Z
+          ports:
+            - containerPort: 4173
+          env:
+            - name: API_PROXY_TARGET
+              value: 'http://agrotech-api:3000'
+          # El web sirve la SPA y proxya /api,/uploads. / devuelve index.html.
+          readinessProbe:
+            httpGet: { path: /, port: 4173 }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /, port: 4173 }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+          resources:
+            requests: { cpu: '50m', memory: '64Mi' }
+            limits: { cpu: '200m', memory: '128Mi' }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agrotech-web
+  namespace: agrotech
+spec:
+  selector: { app: agrotech-web }
+  ports:
+    - name: http
+      port: 80
+      targetPort: 4173
+---
+# Ingress (Traefik viene por defecto en k3s)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: agrotech-ingress
+  namespace: agrotech
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  rules:
+    - host: app.agrotech.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service: { name: agrotech-api, port: { number: 3000 } }
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: agrotech-web, port: { number: 80 } }
+---
+# HPA: escala la API por uso de CPU (requiere metrics-server, incluido en k3s)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: agrotech-api-hpa
+  namespace: agrotech
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: agrotech-api
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }

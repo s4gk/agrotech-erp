@@ -1,0 +1,57 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Caddyfile de ejemplo — termina TLS para AgriTech ERP y hace reverse proxy.
+#
+# Por qué Caddy: TLS automático con Let's Encrypt (renovación incluida), config
+# mínima, HTTP→HTTPS y HSTS por defecto.
+#
+# Topología:
+#   Internet :443 ──HTTPS──> Caddy ──HTTP──> 127.0.0.1:3000  (API NestJS)   para /api/* y /uploads/*
+#                                   └───────> 127.0.0.1:4173  (serve-web.js) para el resto (SPA)
+#
+# El front llama a la API en mismo origen (/api), igual que el proxy de Vite en
+# dev. Aquí Caddy enruta /api y /uploads directo a la API; todo lo demás al web.
+# (También podrías mandar TODO a :4173 y dejar que serve-web.js proxye /api y
+#  /uploads — funciona igual; aquí cortamos el salto extra.)
+#
+# ── Despliegue ───────────────────────────────────────────────────────────────
+#   1) Apunta el DNS de tu dominio (A/AAAA) a la IP pública del servidor.
+#   2) Reemplaza `example.com` abajo por tu dominio real y pon un email válido.
+#   3) Instala Caddy:  https://caddyserver.com/docs/install
+#   4) Copia este archivo a /etc/caddy/Caddyfile y arranca:
+#        sudo cp scripts/Caddyfile /etc/caddy/Caddyfile
+#        sudo systemctl enable --now caddy
+#        sudo systemctl reload caddy   # tras cambios
+#   5) Caddy obtiene/renueva el certificado solo (necesita :80 y :443 abiertos).
+#   6) Activa el modo TLS en la app (ver .env.example):
+#        COOKIE_SECURE=true   FORWARDED_PROTO=https   (en el .env del web/api)
+#        pm2 restart agrotech-api agrotech-web --update-env
+#   7) FIREWALL: cierra :3000 y :4173 al exterior (solo loopback). Solo
+#      80/443 deben quedar públicos. Ej. con ufw:
+#        sudo ufw allow 80/tcp && sudo ufw allow 443/tcp
+#        sudo ufw deny 3000/tcp && sudo ufw deny 4173/tcp
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Email para los avisos de Let's Encrypt (reemplazar).
+{
+	email admin@example.com
+}
+
+# Reemplazar example.com por tu dominio. Caddy emite TLS automáticamente.
+example.com {
+	encode zstd gzip
+
+	# API y archivos subidos → backend NestJS. Caddy ya inyecta
+	# X-Forwarded-Proto=https y X-Forwarded-For correctos hacia el upstream.
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle /uploads/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	# Resto → servidor web estático (SPA). serve-web.js ya emite los headers de
+	# seguridad de la app; Caddy añade HSTS bajo HTTPS automáticamente.
+	handle {
+		reverse_proxy 127.0.0.1:4173
+	}
+}

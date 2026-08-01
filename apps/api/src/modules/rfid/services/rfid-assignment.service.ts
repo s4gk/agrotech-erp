@@ -1,0 +1,169 @@
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../../prisma/prisma.service';
+import {
+  AnimalEventType,
+  RfidAssignmentEndReason,
+  RfidTagClass,
+  RfidTagType,
+} from '@agrotech/shared';
+import { normalizeEpc } from '../lib/epc';
+import { RfidResolverService } from './rfid-resolver.service';
+import { EventStoreService } from '../../traceability/event-store.service';
+
+export interface AssignTagInput {
+  epc: string;
+  animalId: string;
+  tagType: RfidTagType;
+  tagClass?: RfidTagClass;
+  protocol?: string;
+  manufacturer?: string;
+}
+
+@Injectable()
+export class RfidAssignmentService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly resolver: RfidResolverService,
+    private readonly eventStore: EventStoreService,
+  ) {}
+
+  /** Alta/obtención de un tag por EPC (idempotente por (org, epc)). */
+  async upsertTag(organizationId: string, input: { epc: string; rawValue?: string; tagType: RfidTagType; tagClass?: RfidTagClass; protocol?: string; manufacturer?: string }) {
+    const norm = normalizeEpc(input.epc);
+    const epc = norm.epc || input.epc;
+    const tagClass =
+      input.tagClass ??
+      ([RfidTagType.SMART_COLLAR, RfidTagType.ACTIVITY_SENSOR, RfidTagType.TEMP_SENSOR, RfidTagType.ACTIVE_TAG].includes(
+        input.tagType,
+      )
+        ? RfidTagClass.ACTIVE
+        : RfidTagClass.PASSIVE);
+
+    return this.prisma.rfidTag.upsert({
+      where: { organizationId_epc: { organizationId, epc } },
+      create: {
+        organizationId,
+        epc,
+        rawValue: input.rawValue,
+        tagClass,
+        tagType: input.tagType,
+        protocol: input.protocol ?? (norm.valid ? 'ISO_11784_85_FDXB' : undefined),
+        countryCode: norm.countryCode || undefined,
+        manufacturer: input.manufacturer,
+      },
+      update: {},
+    });
+  }
+
+  /** Asigna un tag a un animal. Invariante: una sola asignación activa por tag y por animal. */
+  async assign(organizationId: string, input: AssignTagInput, actorId?: string) {
+    const animal = await this.prisma.animal.findFirst({ where: { id: input.animalId, organizationId } });
+    if (!animal) throw new NotFoundException('Animal no encontrado');
+
+    const tag = await this.upsertTag(organizationId, input);
+
+    return this.prisma.$transaction(async (tx) => {
+      // Cerrar asignación activa de ESE tag (si estaba en otro animal)
+      await tx.rfidAssignment.updateMany({
+        where: { tagId: tag.id, organizationId, removedAt: null },
+        data: { removedAt: new Date(), removedReason: RfidAssignmentEndReason.ERROR },
+      });
+      // Cerrar asignación activa del ANIMAL (si tenía otro tag del mismo tipo) — opcional: permitimos múltiples tipos.
+      const assignment = await tx.rfidAssignment.create({
+        data: {
+          organizationId,
+          tagId: tag.id,
+          animalId: input.animalId,
+          assignedAt: new Date(),
+          assignedById: actorId,
+        },
+      });
+
+      await this.eventStore.append(
+        organizationId,
+        {
+          animalId: input.animalId,
+          eventType: AnimalEventType.NOTE,
+          data: { kind: 'RFID_TAG_ASSIGNED', epc: tag.epc, tagType: input.tagType },
+          notes: `Tag RFID asignado: ${tag.epc}`,
+        },
+        actorId,
+      );
+      await this.resolver.invalidate(organizationId, tag.epc);
+      return { tag, assignment };
+    });
+  }
+
+  /** Remueve la asignación activa de un tag. */
+  async remove(organizationId: string, tagId: string, reason: RfidAssignmentEndReason, actorId?: string) {
+    const active = await this.prisma.rfidAssignment.findFirst({
+      where: { tagId, organizationId, removedAt: null },
+      include: { tag: true },
+    });
+    if (!active) throw new BadRequestException('El tag no tiene asignación activa');
+
+    await this.prisma.rfidAssignment.update({
+      where: { id: active.id },
+      data: { removedAt: new Date(), removedReason: reason },
+    });
+    await this.eventStore.append(
+      organizationId,
+      {
+        animalId: active.animalId,
+        eventType: AnimalEventType.NOTE,
+        data: { kind: 'RFID_TAG_REMOVED', epc: active.tag.epc, reason },
+        notes: `Tag RFID removido: ${active.tag.epc} (${reason})`,
+      },
+      actorId,
+    );
+    await this.resolver.invalidate(organizationId, active.tag.epc);
+    return { removed: true };
+  }
+
+  /** Reemplaza el tag de un animal por uno nuevo (cierra el viejo, abre el nuevo enlazado). */
+  async replace(organizationId: string, oldTagId: string, newInput: AssignTagInput, actorId?: string) {
+    const active = await this.prisma.rfidAssignment.findFirst({
+      where: { tagId: oldTagId, organizationId, removedAt: null },
+      include: { tag: true },
+    });
+    if (!active) throw new BadRequestException('El tag a reemplazar no tiene asignación activa');
+
+    const newTag = await this.upsertTag(organizationId, newInput);
+    await this.prisma.rfidAssignment.update({
+      where: { id: active.id },
+      data: { removedAt: new Date(), removedReason: RfidAssignmentEndReason.REPLACED, replacedByTagId: newTag.id },
+    });
+    const assignment = await this.prisma.rfidAssignment.create({
+      data: {
+        organizationId,
+        tagId: newTag.id,
+        animalId: active.animalId,
+        assignedAt: new Date(),
+        assignedById: actorId,
+      },
+    });
+    await this.prisma.rfidTag.update({ where: { id: oldTagId }, data: { status: 'RETIRED' } });
+
+    await this.eventStore.append(
+      organizationId,
+      {
+        animalId: active.animalId,
+        eventType: AnimalEventType.NOTE,
+        data: { kind: 'RFID_TAG_REPLACED', oldEpc: active.tag.epc, newEpc: newTag.epc },
+        notes: `Tag RFID reemplazado: ${active.tag.epc} → ${newTag.epc}`,
+      },
+      actorId,
+    );
+    await this.resolver.invalidate(organizationId, active.tag.epc);
+    await this.resolver.invalidate(organizationId, newTag.epc);
+    return { oldTagId, newTag, assignment };
+  }
+
+  /** Tags actuales (activos) de un animal. */
+  async animalTags(organizationId: string, animalId: string) {
+    return this.prisma.rfidAssignment.findMany({
+      where: { organizationId, animalId, removedAt: null },
+      include: { tag: true },
+    });
+  }
+}

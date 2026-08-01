@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'agrotech-api'
+    # La API expone /metrics fuera del prefijo /api (prom-client).
+    metrics_path: /metrics
+    static_configs:
+      # En Docker, host.docker.internal apunta al host donde corre PM2.
+      # En bare-metal, reemplazar por la IP/puerto reales del API.
+      - targets: ['host.docker.internal:3000']
+        labels:
+          service: 'api'
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
