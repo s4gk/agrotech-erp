@@ -74,3 +74,32 @@ export class KardexResponseDto {
   @ApiProperty({ type: Number }) totalOut!: number;
   @ApiProperty({ type: () => KardexRowDto, isArray: true }) rows!: KardexRowDto[];
 }
+
+// ─── Resumen de IVA ──────────────────────────────────────────────────────────
+
+export class TaxLineDto {
+  @ApiProperty({ type: Number, description: 'Tarifa en porcentaje (0, 5, 19…)' }) taxRate!: number;
+  @ApiProperty({ type: Number }) documentCount!: number;
+  @ApiProperty({ type: Number, description: 'Base gravable acumulada' }) base!: number;
+  @ApiProperty({ type: Number, description: 'IVA acumulado' }) tax!: number;
+  @ApiProperty({ type: Number, description: 'base + tax' }) total!: number;
+}
+
+export class TaxGroupDto {
+  @ApiProperty({ type: () => TaxLineDto, isArray: true }) lines!: TaxLineDto[];
+  @ApiProperty({ type: Number }) base!: number;
+  @ApiProperty({ type: Number }) tax!: number;
+  @ApiProperty({ type: Number }) total!: number;
+  @ApiProperty({ type: Number }) documentCount!: number;
+}
+
+export class TaxSummaryResponseDto {
+  @ApiProperty({ type: () => PeriodDto }) period!: PeriodDto;
+  @ApiProperty({ type: () => TaxGroupDto, description: 'IVA generado en ventas' })
+  generated!: TaxGroupDto;
+  @ApiProperty({ type: () => TaxGroupDto, description: 'IVA descontable en compras confirmadas' })
+  deductible!: TaxGroupDto;
+  @ApiProperty({ type: Number, description: 'generado - descontable. Positivo = a pagar' })
+  balance!: number;
+  @ApiProperty({ description: '"A pagar" o "Saldo a favor"' }) balanceLabel!: string;
+}

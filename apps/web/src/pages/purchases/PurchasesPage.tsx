@@ -82,7 +82,7 @@ export function PurchasesPage() {
   const [counterpartyId, setCounterpartyId] = useState('');
   const [purchaseDate, setPurchaseDate] = useState(todayLocalISO());
   const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [taxAmount, setTaxAmount] = useState('');
+  const [taxRate, setTaxRate] = useState('0');
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<DraftItem[]>([emptyItem()]);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -95,13 +95,20 @@ export function PurchasesPage() {
       ),
     [items],
   );
-  const total = subtotal + (Number(taxAmount) || 0);
+  // Espeja el cálculo del servidor para que el usuario vea el total real antes
+  // de guardar; el servidor lo recalcula igual y su valor es el que manda.
+  const taxAmount = Math.round(subtotal * (Number(taxRate) || 0)) / 100;
+  const total = subtotal + taxAmount;
 
   function patchItem(idx: number, patch: Partial<DraftItem>) {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
   }
 
-  /** Al elegir un insumo se heredan su nombre, unidad y último costo conocido. */
+  /**
+   * Al elegir un insumo se heredan su nombre, unidad y último costo conocido.
+   * La tarifa de IVA del insumo se propone solo si el usuario no la tocó aún,
+   * para no pisarle una tarifa que eligió a mano.
+   */
   function pickSupply(idx: number, supplyId: string) {
     const s = supplies.find((x) => x.id === supplyId);
     patchItem(idx, {
@@ -114,12 +121,15 @@ export function PurchasesPage() {
           }
         : {}),
     });
+    if (s?.defaultTaxRate != null && taxRate === '0') {
+      setTaxRate(String(s.defaultTaxRate));
+    }
   }
 
   function resetForm() {
     setCounterpartyId('');
     setInvoiceNumber('');
-    setTaxAmount('');
+    setTaxRate('0');
     setNotes('');
     setItems([emptyItem()]);
     setPurchaseDate(todayLocalISO());
@@ -136,7 +146,7 @@ export function PurchasesPage() {
         counterpartyId: counterpartyId || undefined,
         purchaseDate,
         invoiceNumber: invoiceNumber || undefined,
-        taxAmount: Number(taxAmount) || undefined,
+        taxRate: Number(taxRate) || undefined,
         notes: notes || undefined,
         items: validItems.map((i) => ({
           supplyId: i.supplyId || undefined,
@@ -343,14 +353,12 @@ export function PurchasesPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Field label="Impuestos">
-                <Input
-                  type="number"
-                  min="0"
-                  value={taxAmount}
-                  onChange={(e) => setTaxAmount(e.target.value)}
-                  placeholder="0"
-                />
+              <Field label="IVA">
+                <Select value={taxRate} onChange={(e) => setTaxRate(e.target.value)}>
+                  <option value="0">Excluido / exento (0%)</option>
+                  <option value="5">5%</option>
+                  <option value="19">19%</option>
+                </Select>
               </Field>
               <Field label="Notas">
                 <Textarea rows={1} value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -359,6 +367,11 @@ export function PurchasesPage() {
                 <p className="text-xs text-muted-foreground">
                   Subtotal {formatCurrency(subtotal)}
                 </p>
+                {taxAmount > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    IVA {taxRate}% {formatCurrency(taxAmount)}
+                  </p>
+                )}
                 <p className="text-lg font-bold tracking-tight text-foreground">
                   Total {formatCurrency(total)}
                 </p>

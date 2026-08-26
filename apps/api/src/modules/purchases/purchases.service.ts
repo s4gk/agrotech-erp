@@ -16,6 +16,7 @@ import {
   buildPageFromWindow,
 } from '../../common/pagination/paginate.util';
 import { CreatePurchaseDto, UpdatePurchaseDto } from './dto/purchase.dto';
+import { applyTax } from '../../common/money/tax.util';
 
 const D = Prisma.Decimal;
 
@@ -100,14 +101,13 @@ export class PurchasesService {
    */
   private computeTotals(
     items: Array<{ quantity: number; unitPrice: number }>,
-    taxAmount = 0,
+    taxRate = 0,
   ) {
     const subtotal = items.reduce(
       (acc, i) => acc.plus(new D(i.quantity).times(i.unitPrice)),
       new D(0),
     );
-    const tax = new D(taxAmount);
-    return { subtotal, tax, total: subtotal.plus(tax) };
+    return applyTax(subtotal, taxRate);
   }
 
   /** Valida finca, proveedor e insumos, y resuelve el plazo de pago. */
@@ -152,7 +152,7 @@ export class PurchasesService {
 
   async create(organizationId: string, dto: CreatePurchaseDto) {
     const { termDays } = await this.resolveRefs(organizationId, dto);
-    const { subtotal, tax, total } = this.computeTotals(dto.items, dto.taxAmount);
+    const taxed = this.computeTotals(dto.items, dto.taxRate);
     const purchaseDate = new Date(dto.purchaseDate);
     const dueDate =
       termDays > 0
@@ -167,9 +167,10 @@ export class PurchasesService {
         purchaseDate,
         dueDate,
         invoiceNumber: dto.invoiceNumber,
-        subtotal,
-        taxAmount: tax,
-        totalAmount: total,
+        subtotal: taxed.subtotal,
+        taxRate: taxed.taxRate,
+        taxAmount: taxed.taxAmount,
+        totalAmount: taxed.totalAmount,
         // Nace como borrador: sin efecto en inventario ni en resultados.
         status: PurchaseStatus.DRAFT,
         paymentStatus: PaymentStatus.PENDING,
@@ -205,14 +206,13 @@ export class PurchasesService {
 
     const items = dto.items;
     const purchaseDate = dto.purchaseDate ? new Date(dto.purchaseDate) : existing.purchaseDate;
-    const taxAmount = dto.taxAmount ?? Number(existing.taxAmount);
+    const taxRate = dto.taxRate ?? Number(existing.taxRate);
 
     return this.prisma.$transaction(async (tx) => {
-      let totals: { subtotal: Prisma.Decimal; tax: Prisma.Decimal; total: Prisma.Decimal } | null =
-        null;
+      let totals: ReturnType<typeof this.computeTotals> | null = null;
       if (items) {
         await tx.purchaseItem.deleteMany({ where: { purchaseId: id } });
-        totals = this.computeTotals(items, taxAmount);
+        totals = this.computeTotals(items, taxRate);
         await tx.purchaseItem.createMany({
           data: items.map((i) => ({
             purchaseId: id,
@@ -224,13 +224,9 @@ export class PurchasesService {
             totalAmount: new D(i.quantity).times(i.unitPrice),
           })),
         });
-      } else if (dto.taxAmount !== undefined) {
-        // Cambió solo el impuesto: se recalcula el total sin tocar los ítems.
-        totals = {
-          subtotal: new D(existing.subtotal),
-          tax: new D(taxAmount),
-          total: new D(existing.subtotal).plus(taxAmount),
-        };
+      } else if (dto.taxRate !== undefined) {
+        // Cambió solo la tarifa: se recalcula el impuesto sobre la misma base.
+        totals = applyTax(existing.subtotal, taxRate);
       }
 
       const dueDate =
@@ -245,7 +241,12 @@ export class PurchasesService {
           invoiceNumber: dto.invoiceNumber ?? undefined,
           notes: dto.notes ?? undefined,
           ...(totals
-            ? { subtotal: totals.subtotal, taxAmount: totals.tax, totalAmount: totals.total }
+            ? {
+                subtotal: totals.subtotal,
+                taxRate: totals.taxRate,
+                taxAmount: totals.taxAmount,
+                totalAmount: totals.totalAmount,
+              }
             : {}),
         },
         include: { items: true, counterparty: { select: { id: true, legalName: true } } },

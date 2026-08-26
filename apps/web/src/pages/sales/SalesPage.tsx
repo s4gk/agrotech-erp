@@ -64,6 +64,14 @@ const schema = z.object({
     .union([z.string(), z.number()])
     .transform((v) => Number(v))
     .refine((v) => v >= 0, 'Precio inválido'),
+  taxRate: z
+    .union([z.string(), z.number()])
+    .transform((v) => Number(v))
+    .refine((v) => v >= 0 && v <= 100, 'Tarifa inválida'),
+  paymentTermDays: z
+    .union([z.string(), z.number()])
+    .transform((v) => (v === '' ? undefined : Number(v)))
+    .optional(),
   invoiceNumber: z.string().optional().or(z.literal('')),
   paymentMethod: z.string().optional().or(z.literal('')),
   notes: z.string().optional().or(z.literal('')),
@@ -89,12 +97,18 @@ export function SalesPage() {
     defaultValues: {
       saleType: 'MILK',
       unit: 'L',
+      taxRate: 0,
       saleDate: todayLocalISO(),
       farmId: farms[0]?.id,
     },
   });
   const saleType = watch('saleType') as SaleType;
   const formFarmId = watch('farmId');
+
+  // Espeja el cálculo del servidor: base = cantidad × precio, IVA sobre la base.
+  // El servidor lo recalcula igual y su resultado es el que manda.
+  const previewBase = (Number(watch('quantity')) || 0) * (Number(watch('unitPrice')) || 0);
+  const previewTax = Math.round(previewBase * (Number(watch('taxRate')) || 0)) / 100;
 
   useEffect(() => {
     if (!formFarmId && farms[0]) reset((v) => ({ ...v, farmId: farms[0]!.id }));
@@ -115,6 +129,7 @@ export function SalesPage() {
   }
 
   async function handleCreate(values: z.infer<typeof schema>) {
+    // El servidor calcula el total definitivo desde la base y la tarifa.
     const totalAmount = values.quantity * values.unitPrice;
     const items =
       isAnimalSale && selectedAnimals.size > 0
@@ -140,6 +155,8 @@ export function SalesPage() {
         unit: values.unit,
         unitPrice: values.unitPrice,
         totalAmount,
+        taxRate: values.taxRate,
+        paymentTermDays: values.paymentTermDays,
         paymentMethod: values.paymentMethod || undefined,
         invoiceNumber: values.invoiceNumber || undefined,
         notes: values.notes || undefined,
@@ -149,6 +166,7 @@ export function SalesPage() {
         farmId: values.farmId,
         saleType: values.saleType,
         unit: values.unit,
+        taxRate: values.taxRate,
         saleDate: todayLocalISO(),
       });
       setSelectedAnimals(new Set());
@@ -272,6 +290,37 @@ export function SalesPage() {
               </Field>
             </div>
 
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Field label="IVA">
+                <Select {...register('taxRate')}>
+                  <option value="0">Excluido / exento (0%)</option>
+                  <option value="5">5%</option>
+                  <option value="19">19%</option>
+                </Select>
+              </Field>
+              <Field label="Plazo de pago">
+                <Select {...register('paymentTermDays')}>
+                  <option value="">Según el cliente</option>
+                  <option value="0">Contado</option>
+                  <option value="15">15 días</option>
+                  <option value="30">30 días</option>
+                  <option value="45">45 días</option>
+                  <option value="60">60 días</option>
+                </Select>
+              </Field>
+              <div className="flex flex-col justify-end gap-0.5 text-right">
+                <p className="text-xs text-muted-foreground">
+                  Base {formatCurrency(previewBase)}
+                </p>
+                {previewTax > 0 && (
+                  <p className="text-xs text-muted-foreground">IVA {formatCurrency(previewTax)}</p>
+                )}
+                <p className="text-lg font-bold tracking-tight text-foreground">
+                  Total {formatCurrency(previewBase + previewTax)}
+                </p>
+              </div>
+            </div>
+
             {isAnimalSale && animals.length > 0 && (
               <Field label="Animales vendidos (al guardar se marcan como inactivos y se valida que no estén en retiro)">
                 <div className="max-h-44 overflow-auto rounded-lg border border-border">
@@ -374,8 +423,25 @@ export function SalesPage() {
                 <span className="text-xs text-foreground">
                   {Number(s.quantity)} {s.unit}
                 </span>
-                <span className="text-right font-bold text-primary">
-                  {formatCurrency(Number(s.totalAmount))}
+                <span className="flex flex-col items-end gap-0.5 text-right">
+                  <span className="font-bold text-primary">
+                    {formatCurrency(Number(s.totalAmount))}
+                  </span>
+                  {Number(s.taxAmount) > 0 && (
+                    <span className="text-[10px] text-muted-foreground">
+                      incl. IVA {formatCurrency(Number(s.taxAmount))}
+                    </span>
+                  )}
+                  {s.paymentStatus && s.paymentStatus !== 'PAID' && (
+                    <Badge
+                      variant={
+                        s.dueDate && new Date(s.dueDate) < new Date() ? 'danger' : 'warning'
+                      }
+                    >
+                      {s.paymentStatus === 'PARTIAL' ? 'abono parcial' : 'por cobrar'}
+                      {s.dueDate ? ` · vence ${String(s.dueDate).slice(5, 10)}` : ''}
+                    </Badge>
+                  )}
                 </span>
                 <button
                   onClick={() => deleteMutation.mutate(s.id)}

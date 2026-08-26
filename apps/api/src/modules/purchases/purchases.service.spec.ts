@@ -95,14 +95,16 @@ describe('PurchasesService', () => {
             { description: 'A', quantity: 10, unitPrice: 100 }, // 1000
             { description: 'B', quantity: 3, unitPrice: 50 }, //    150
           ],
-          taxAmount: 219,
+          taxRate: 19,
         }),
       );
 
       const data = prisma.purchase.create.mock.calls[0][0].data;
       expect(Number(data.subtotal)).toBe(1150);
-      expect(Number(data.taxAmount)).toBe(219);
-      expect(Number(data.totalAmount)).toBe(1369);
+      // El impuesto se DERIVA de la tarifa: 1150 × 19% = 218.50.
+      expect(Number(data.taxAmount)).toBe(218.5);
+      expect(Number(data.totalAmount)).toBe(1368.5);
+      expect(Number(data.taxRate)).toBe(19);
       expect(data.status).toBe(PurchaseStatus.DRAFT);
     });
 

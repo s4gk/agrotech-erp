@@ -185,9 +185,18 @@ describe('SalesService', () => {
         expect.objectContaining({ data: expect.objectContaining({ animalId: 'a1', eventType: 'SALE' }) }),
       );
       // Movimiento financiero de ingreso con categoría mapeada
+      // `amount` pasó a ser Prisma.Decimal desde que el total se calcula en el
+      // servidor, así que se compara el valor, no la instancia.
+      const movement = tx.financialMovement.create.mock.calls[0][0].data;
+      expect(movement.type).toBe('INCOME');
+      expect(movement.category).toBe('Venta carne en pie');
+      expect(Number(movement.amount)).toBe(1000);
       expect(tx.financialMovement.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ type: 'INCOME', category: 'Venta carne en pie', amount: 1000 }),
+          data: expect.objectContaining({
+            type: 'INCOME',
+            category: 'Venta carne en pie',
+          }),
         }),
       );
     });

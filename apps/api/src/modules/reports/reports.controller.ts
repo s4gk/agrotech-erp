@@ -5,7 +5,11 @@ import { PaymentDirection } from '@prisma/client';
 import { UserRole } from '@agrotech/shared';
 import { ReportsService } from './reports.service';
 import { ExportService, type ExportDoc } from './export.service';
-import { IncomeStatementResponseDto, KardexResponseDto } from './dto/responses/report.response';
+import {
+  IncomeStatementResponseDto,
+  KardexResponseDto,
+  TaxSummaryResponseDto,
+} from './dto/responses/report.response';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -201,6 +205,99 @@ export class ReportsController {
     };
 
     return this.send(res, doc, format, `cartera-${inbound ? 'cobrar' : 'pagar'}-${r.asOf}`);
+  }
+
+  // ─── IVA ───────────────────────────────────────────────────────────────────
+
+  @Get('tax-summary')
+  @ApiOperation({ summary: 'Resumen de IVA generado vs. descontable, por tarifa' })
+  @ApiOkResponse({ type: TaxSummaryResponseDto })
+  taxSummary(
+    @CurrentUser() user: JwtPayload,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('farmId') farmId?: string,
+  ) {
+    return this.service.taxSummary(user.organizationId, { from, to, farmId });
+  }
+
+  @Get('tax-summary/export')
+  @ApiOperation({ summary: 'Descargar el resumen de IVA en Excel o PDF' })
+  @ApiProduces('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/pdf')
+  async exportTaxSummary(
+    @CurrentUser() user: JwtPayload,
+    @Res() res: Response,
+    @Query('format') format: Format = 'xlsx',
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('farmId') farmId?: string,
+  ) {
+    const r = await this.service.taxSummary(user.organizationId, { from, to, farmId });
+    const money = { format: 'money' as const, align: 'right' as const, width: 16 };
+    const cols = (label: string) => [
+      { header: 'Tarifa', key: 'taxRateLabel', width: 10 },
+      { header: label, key: 'documentCount', align: 'right' as const, format: 'number' as const, width: 12 },
+      { header: 'Base gravable', key: 'base', ...money },
+      { header: 'IVA', key: 'tax', ...money },
+      { header: 'Total', key: 'total', ...money },
+    ];
+    const withLabel = (lines: Array<{ taxRate: number }>) =>
+      lines.map((l) => ({ ...l, taxRateLabel: `${l.taxRate}%` }));
+
+    const doc: ExportDoc = {
+      title: 'Resumen de IVA',
+      subtitle: `Del ${r.period.from} al ${r.period.to}`,
+      meta: [['Periodo', `${r.period.from} → ${r.period.to}`]],
+      highlights: [
+        ['IVA generado', fmt(r.generated.tax)],
+        ['IVA descontable', fmt(r.deductible.tax)],
+        [r.balanceLabel, fmt(Math.abs(r.balance))],
+      ],
+      sections: [
+        {
+          title: 'IVA generado (ventas)',
+          columns: cols('Ventas'),
+          rows: withLabel(r.generated.lines),
+          totals: {
+            taxRateLabel: 'TOTAL',
+            documentCount: r.generated.documentCount,
+            base: r.generated.base,
+            tax: r.generated.tax,
+            total: r.generated.total,
+          },
+        },
+        {
+          title: 'IVA descontable (compras confirmadas)',
+          columns: cols('Compras'),
+          rows: withLabel(r.deductible.lines),
+          totals: {
+            taxRateLabel: 'TOTAL',
+            documentCount: r.deductible.documentCount,
+            base: r.deductible.base,
+            tax: r.deductible.tax,
+            total: r.deductible.total,
+          },
+        },
+        {
+          title: 'Liquidación',
+          columns: [
+            { header: 'Concepto', key: 'label', width: 34 },
+            { header: 'Valor', key: 'value', ...money },
+          ],
+          rows: [
+            { label: 'IVA generado en ventas', value: r.generated.tax },
+            { label: 'IVA descontable en compras', value: r.deductible.tax },
+          ],
+          totals: { label: r.balanceLabel.toUpperCase(), value: Math.abs(r.balance) },
+        },
+      ],
+      footnote:
+        'Ordena la información del periodo por tarifa; NO liquida el impuesto. No contempla ' +
+        'retenciones, prorrateo de IVA común a operaciones gravadas y excluidas, ni ajustes por ' +
+        'devoluciones. Solo se incluyen compras confirmadas: un borrador no da derecho a descuento.',
+    };
+
+    return this.send(res, doc, format, `resumen-iva-${r.period.from}_${r.period.to}`);
   }
 
   // ─── Kardex ────────────────────────────────────────────────────────────────

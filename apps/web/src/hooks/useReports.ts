@@ -69,6 +69,41 @@ export function useIncomeStatement(params: { from?: string; to?: string; farmId?
   });
 }
 
+export interface TaxLine {
+  taxRate: number;
+  documentCount: number;
+  base: number;
+  tax: number;
+  total: number;
+}
+
+export interface TaxGroup {
+  lines: TaxLine[];
+  base: number;
+  tax: number;
+  total: number;
+  documentCount: number;
+}
+
+export interface TaxSummary {
+  period: Period;
+  generated: TaxGroup;
+  deductible: TaxGroup;
+  balance: number;
+  balanceLabel: string;
+}
+
+export function useTaxSummary(params: { from?: string; to?: string; farmId?: string }) {
+  return useQuery({
+    queryKey: ['tax-summary', params],
+    queryFn: () =>
+      apiClient
+        .get<{ data: TaxSummary }>('/reports/tax-summary', { params })
+        .then((r) => r.data.data),
+    staleTime: 60_000,
+  });
+}
+
 export function useKardex(supplyId: string | null, params: { from?: string; to?: string } = {}) {
   return useQuery({
     queryKey: ['kardex', supplyId, params],

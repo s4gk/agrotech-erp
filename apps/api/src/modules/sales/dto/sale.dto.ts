@@ -32,9 +32,13 @@ export class CreateSaleDto {
   @IsString() unit!: string;
   @IsNumber() @Min(0) unitPrice!: number;
   @IsNumber() @Min(0) totalAmount!: number;
-  /** Base gravable. Si se omite, se asume igual al total (sin impuestos). */
+  /** Base gravable. Si se omite, se calcula como cantidad × precio unitario. */
   @IsOptional() @IsNumber() @Min(0) subtotal?: number;
-  @IsOptional() @IsNumber() @Min(0) taxAmount?: number;
+  /**
+   * Tarifa de IVA en porcentaje (0, 5, 19…). El MONTO del impuesto no se
+   * acepta del cliente: se deriva de la base y la tarifa en el servidor.
+   */
+  @IsOptional() @IsNumber() @Min(0) @Max(100) taxRate?: number;
   /**
    * Plazo en días. Si se omite, se toma el del tercero. 0 = contado (la venta
    * nace saldada); > 0 abre una cuenta por cobrar con vencimiento.

@@ -13,6 +13,8 @@ type AnyFn = jest.Mock;
 function buildPrisma() {
   return {
     financialMovement: { groupBy: jest.fn() as AnyFn },
+    sale: { groupBy: jest.fn() as AnyFn },
+    purchase: { groupBy: jest.fn() as AnyFn },
     supply: { findFirst: jest.fn() as AnyFn },
     supplyTransaction: {
       aggregate: jest.fn() as AnyFn,
@@ -204,6 +206,78 @@ describe('ReportsService', () => {
         direction: PaymentDirection.OUTBOUND,
         farmId: 'f1',
       });
+    });
+  });
+
+  describe('taxSummary', () => {
+    const line = (rate: number, base: number, tax: number, count = 1) => ({
+      taxRate: new Prisma.Decimal(rate),
+      _sum: {
+        subtotal: new Prisma.Decimal(base),
+        taxAmount: new Prisma.Decimal(tax),
+        totalAmount: new Prisma.Decimal(base + tax),
+      },
+      _count: { _all: count },
+    });
+
+    it('liquida generado menos descontable y lo marca como a pagar', async () => {
+      const prisma = buildPrisma();
+      prisma.sale.groupBy.mockResolvedValue([line(19, 1000, 190, 3), line(0, 500, 0, 2)]);
+      prisma.purchase.groupBy.mockResolvedValue([line(19, 400, 76, 1)]);
+      const service = await createService(prisma);
+
+      const r = await service.taxSummary(ORG, {});
+      expect(r.generated.tax).toBe(190);
+      expect(r.generated.base).toBe(1500);
+      expect(r.generated.documentCount).toBe(5);
+      expect(r.deductible.tax).toBe(76);
+      expect(r.balance).toBe(114);
+      expect(r.balanceLabel).toBe('A pagar');
+    });
+
+    it('marca saldo a favor cuando el descontable supera al generado', async () => {
+      const prisma = buildPrisma();
+      prisma.sale.groupBy.mockResolvedValue([line(5, 100, 5)]);
+      prisma.purchase.groupBy.mockResolvedValue([line(19, 1000, 190)]);
+      const service = await createService(prisma);
+
+      const r = await service.taxSummary(ORG, {});
+      expect(r.balance).toBe(-185);
+      expect(r.balanceLabel).toBe('Saldo a favor');
+    });
+
+    it('ordena las tarifas de menor a mayor', async () => {
+      const prisma = buildPrisma();
+      prisma.sale.groupBy.mockResolvedValue([line(19, 1, 0), line(0, 1, 0), line(5, 1, 0)]);
+      prisma.purchase.groupBy.mockResolvedValue([]);
+      const service = await createService(prisma);
+
+      const r = await service.taxSummary(ORG, {});
+      expect(r.generated.lines.map((l) => l.taxRate)).toEqual([0, 5, 19]);
+    });
+
+    it('solo cuenta compras confirmadas: un borrador no da derecho a descuento', async () => {
+      const prisma = buildPrisma();
+      prisma.sale.groupBy.mockResolvedValue([]);
+      prisma.purchase.groupBy.mockResolvedValue([]);
+      const service = await createService(prisma);
+
+      await service.taxSummary(ORG, {});
+      const where = prisma.purchase.groupBy.mock.calls[0][0].where;
+      expect(where.status).toBe('CONFIRMED');
+    });
+
+    it('devuelve ceros sin documentos, sin romperse', async () => {
+      const prisma = buildPrisma();
+      prisma.sale.groupBy.mockResolvedValue([]);
+      prisma.purchase.groupBy.mockResolvedValue([]);
+      const service = await createService(prisma);
+
+      const r = await service.taxSummary(ORG, {});
+      expect(r.generated.tax).toBe(0);
+      expect(r.deductible.tax).toBe(0);
+      expect(r.balance).toBe(0);
+      expect(r.generated.lines).toEqual([]);
     });
   });
 });

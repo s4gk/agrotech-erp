@@ -155,10 +155,10 @@ async function main() {
   // ─── Insumos ───────────────────────────────────────────────────────────────
   const supplies = await Promise.all(
     [
-      { name: 'Concentrado lechero 18%', unit: 'BULTO', category: SupplyCategory.FEED, unitPrice: 98_000, minStock: 40 },
-      { name: 'Sal mineralizada 8%', unit: 'BULTO', category: SupplyCategory.MINERAL_SALT, unitPrice: 76_500, minStock: 20 },
-      { name: 'Ivermectina 1% 500ml', unit: 'FRASCO', category: SupplyCategory.MEDICATION, unitPrice: 62_000, minStock: 10 },
-      { name: 'Vacuna aftosa (dosis)', unit: 'DOSIS', category: SupplyCategory.MEDICATION, unitPrice: 3_800, minStock: 200 },
+      { name: 'Concentrado lechero 18%', unit: 'BULTO', category: SupplyCategory.FEED, unitPrice: 98_000, minStock: 40, taxRate: 5 },
+      { name: 'Sal mineralizada 8%', unit: 'BULTO', category: SupplyCategory.MINERAL_SALT, unitPrice: 76_500, minStock: 20, taxRate: 5 },
+      { name: 'Ivermectina 1% 500ml', unit: 'FRASCO', category: SupplyCategory.MEDICATION, unitPrice: 62_000, minStock: 10, taxRate: 19 },
+      { name: 'Vacuna aftosa (dosis)', unit: 'DOSIS', category: SupplyCategory.MEDICATION, unitPrice: 3_800, minStock: 200, taxRate: 19 },
     ].map((s) =>
       prisma.supply.create({
         data: {
@@ -168,6 +168,7 @@ async function main() {
           unit: s.unit,
           category: s.category,
           unitPrice: money(s.unitPrice),
+          defaultTaxRate: new Prisma.Decimal(s.taxRate),
           minStock: new Prisma.Decimal(s.minStock),
           currentStock: new Prisma.Decimal(0),
         },
@@ -212,7 +213,11 @@ async function main() {
   for (const s of salePlan) {
     const client = clients[s.client];
     const saleDate = daysAgo(s.ago);
-    const total = s.qty * s.price;
+    // Tarifas de referencia: leche excluida (0%), carne gravada al 5%.
+    const taxRate = s.type === 'MILK' ? 0 : 5;
+    const base = s.qty * s.price;
+    const taxValue = Math.round(base * taxRate) / 100;
+    const total = base + taxValue;
     const dueDate = new Date(saleDate);
     dueDate.setUTCDate(dueDate.getUTCDate() + client.paymentTermDays);
     const paid = s.paid ?? 0;
@@ -227,8 +232,9 @@ async function main() {
         quantity: new Prisma.Decimal(s.qty),
         unit: s.unit,
         unitPrice: money(s.price),
-        subtotal: money(total),
-        taxAmount: money(0),
+        subtotal: money(base),
+        taxRate: new Prisma.Decimal(taxRate),
+        taxAmount: money(taxValue),
         totalAmount: money(total),
         paidAmount: money(paid),
         paymentStatus: paid === 0 ? PaymentStatus.PENDING : PaymentStatus.PARTIAL,
@@ -288,7 +294,10 @@ async function main() {
     const purchaseDate = daysAgo(p.ago);
     const dueDate = new Date(purchaseDate);
     dueDate.setUTCDate(dueDate.getUTCDate() + supplier.paymentTermDays);
-    const total = p.items.reduce((a, i) => a + i.qty * i.price, 0);
+    const purchaseTaxRate = [5, 5, 19, 19][p.items[0].supply] ?? 0;
+    const purchaseBase = p.items.reduce((a, i) => a + i.qty * i.price, 0);
+    const purchaseTax = Math.round(purchaseBase * purchaseTaxRate) / 100;
+    const total = purchaseBase + purchaseTax;
     // El proveedor de contado ya está saldado; los de crédito quedan abiertos.
     const paid = supplier.paymentTermDays === 0 ? total : 0;
 
@@ -300,8 +309,9 @@ async function main() {
         purchaseDate,
         dueDate: supplier.paymentTermDays === 0 ? null : dueDate,
         invoiceNumber: `FC-${++billSeq}`,
-        subtotal: money(total),
-        taxAmount: money(0),
+        subtotal: money(purchaseBase),
+        taxRate: new Prisma.Decimal(purchaseTaxRate),
+        taxAmount: money(purchaseTax),
         totalAmount: money(total),
         paidAmount: money(paid),
         paymentStatus: paid >= total ? PaymentStatus.PAID : PaymentStatus.PENDING,
@@ -365,8 +375,9 @@ async function main() {
       dueDate: daysAgo(1 - suppliers[1].paymentTermDays),
       invoiceNumber: 'FC-BORRADOR-01',
       subtotal: money(150 * 96_000),
-      taxAmount: money(0),
-      totalAmount: money(150 * 96_000),
+      taxRate: new Prisma.Decimal(5),
+      taxAmount: money(150 * 96_000 * 0.05),
+      totalAmount: money(150 * 96_000 * 1.05),
       paidAmount: money(0),
       paymentStatus: PaymentStatus.PENDING,
       status: PurchaseStatus.DRAFT,

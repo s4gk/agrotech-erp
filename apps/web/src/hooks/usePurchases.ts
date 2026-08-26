@@ -22,6 +22,7 @@ export interface Purchase {
   dueDate: string | null;
   invoiceNumber: string | null;
   subtotal: number | string;
+  taxRate: number | string;
   taxAmount: number | string;
   totalAmount: number | string;
   paidAmount: number | string;
@@ -44,7 +45,8 @@ export interface CreatePurchaseInput {
   counterpartyId?: string;
   purchaseDate: string;
   invoiceNumber?: string;
-  taxAmount?: number;
+  /** Tarifa de IVA en porcentaje. El monto lo deriva el servidor. */
+  taxRate?: number;
   paymentTermDays?: number;
   notes?: string;
   items: Array<{

@@ -20,6 +20,7 @@ export interface Supply {
   currentStock: number | string;
   minStock: number | string;
   unitPrice: number | string | null;
+  defaultTaxRate?: number | string;
   expiresAt: string | null;
   supplierLot: string | null;
   notes: string | null;

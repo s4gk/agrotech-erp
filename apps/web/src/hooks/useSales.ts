@@ -21,6 +21,12 @@ export interface Sale {
   quantity: number | string;
   unit: string;
   unitPrice: number | string;
+  subtotal: number | string;
+  taxRate: number | string;
+  taxAmount: number | string;
+  paidAmount: number | string;
+  paymentStatus: 'PENDING' | 'PARTIAL' | 'PAID' | 'VOID';
+  dueDate: string | null;
   totalAmount: number | string;
   paymentMethod: string | null;
   invoiceNumber: string | null;
@@ -54,7 +60,11 @@ export interface CreateSaleInput {
   quantity: number;
   unit: string;
   unitPrice: number;
+  /** El servidor recalcula el total; se envía por compatibilidad del formulario. */
   totalAmount: number;
+  /** Tarifa de IVA en porcentaje. El monto lo deriva el servidor. */
+  taxRate?: number;
+  paymentTermDays?: number;
   paymentMethod?: string;
   invoiceNumber?: string;
   notes?: string;

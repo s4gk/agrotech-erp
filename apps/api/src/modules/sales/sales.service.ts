@@ -6,6 +6,7 @@ import {
   buildPageFromWindow,
 } from '../../common/pagination/paginate.util';
 import { CreateSaleDto } from './dto/sale.dto';
+import { applyTax } from '../../common/money/tax.util';
 
 @Injectable()
 export class SalesService {
@@ -94,7 +95,14 @@ export class SalesService {
     // sobrescriba explícitamente. Sin tercero, la venta es de contado.
     const termDays = dto.paymentTermDays ?? counterparty?.paymentTermDays ?? 0;
     const onCredit = termDays > 0;
-    const total = new Prisma.Decimal(dto.totalAmount);
+
+    // La base gravable se recalcula desde cantidad × precio y el impuesto se
+    // deriva de la tarifa. El `totalAmount` que llegue en el DTO se ignora: es
+    // una conveniencia del formulario, no una fuente de verdad — aceptarlo
+    // permitiría facturar un total que no corresponde a lo vendido.
+    const base = dto.subtotal ?? dto.quantity * dto.unitPrice;
+    const taxed = applyTax(base, dto.taxRate ?? 0);
+    const total = taxed.totalAmount;
     const dueDate = onCredit
       ? new Date(new Date(dto.saleDate).getTime() + termDays * 86_400_000)
       : null;
@@ -163,9 +171,10 @@ export class SalesService {
           quantity: dto.quantity,
           unit: dto.unit,
           unitPrice: dto.unitPrice,
-          subtotal: dto.subtotal ?? dto.totalAmount,
-          taxAmount: dto.taxAmount ?? 0,
-          totalAmount: dto.totalAmount,
+          subtotal: taxed.subtotal,
+          taxRate: taxed.taxRate,
+          taxAmount: taxed.taxAmount,
+          totalAmount: taxed.totalAmount,
           // De contado la venta nace saldada; a crédito nace como CxC viva.
           paidAmount: onCredit ? 0 : total,
           paymentStatus: onCredit ? PaymentStatus.PENDING : PaymentStatus.PAID,
@@ -209,7 +218,7 @@ export class SalesService {
               data: {
                 saleId: sale.id,
                 saleType: dto.saleType,
-                totalAmount: Number(dto.totalAmount),
+                totalAmount: Number(total),
               },
               notes: dto.notes,
             },
@@ -227,7 +236,7 @@ export class SalesService {
           farmId: dto.farmId,
           type: 'INCOME',
           category: this.saleTypeToCategory(dto.saleType),
-          amount: dto.totalAmount,
+          amount: total,
           txDate: new Date(dto.saleDate),
           description: `Venta — ${this.saleTypeToCategory(dto.saleType)}`,
           reference: dto.invoiceNumber,

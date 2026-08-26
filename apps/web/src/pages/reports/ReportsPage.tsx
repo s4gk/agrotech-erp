@@ -18,8 +18,10 @@ import { useSupplies } from '@/hooks/useSupplies';
 import {
   useIncomeStatement,
   useKardex,
+  useTaxSummary,
   downloadReport,
   type IncomeStatementLine,
+  type TaxGroup,
 } from '@/hooks/useReports';
 import { cn, formatCurrency } from '@/lib/utils';
 import { PageContainer, PageHeader } from '@/components/ui/page';
@@ -31,7 +33,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { todayLocalISO } from '@/lib/dates';
 
-type Tab = 'income' | 'kardex';
+type Tab = 'income' | 'tax' | 'kardex';
 
 /** Primer día del mes, N meses atrás. */
 function monthsAgoISO(n: number): string {
@@ -103,6 +105,7 @@ export function ReportsPage() {
   const farmId = farmFilter || undefined;
   const { data: statement, isLoading } = useIncomeStatement({ from, to, farmId });
 
+  const { data: taxes } = useTaxSummary({ from, to, farmId });
   const { data: supplies = [] } = useSupplies();
   const [supplyId, setSupplyId] = useState('');
   const { data: kardex } = useKardex(tab === 'kardex' && supplyId ? supplyId : null, { from, to });
@@ -120,6 +123,7 @@ export function ReportsPage() {
           {(
             [
               ['income', 'Estado de resultados'],
+              ['tax', 'IVA'],
               ['kardex', 'Kardex'],
             ] as const
           ).map(([val, label]) => (
@@ -143,7 +147,7 @@ export function ReportsPage() {
         <Field label="Hasta">
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </Field>
-        {tab === 'income' ? (
+        {tab !== 'kardex' ? (
           <Field label="Finca">
             <Select value={farmFilter} onChange={(e) => setFarmFilter(e.target.value)}>
               <option value="">Todas</option>
@@ -317,6 +321,163 @@ export function ReportsPage() {
                 <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
                   Agrega los movimientos financieros por categoría. No sustituye la contabilidad
                   formal: aún no hay plan de cuentas ni partida doble.
+                </p>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
+
+      {tab === 'tax' && (
+        <>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <StatCard
+              label="IVA generado"
+              value={taxes ? formatCurrency(taxes.generated.tax) : '—'}
+              hint={taxes ? `${taxes.generated.documentCount} ventas` : undefined}
+              icon={TrendingUp}
+              tone="primary"
+            />
+            <StatCard
+              label="IVA descontable"
+              value={taxes ? formatCurrency(taxes.deductible.tax) : '—'}
+              hint={taxes ? `${taxes.deductible.documentCount} compras` : undefined}
+              icon={TrendingDown}
+              tone="violet"
+            />
+            <StatCard
+              label={taxes?.balanceLabel ?? 'Saldo'}
+              value={taxes ? formatCurrency(Math.abs(taxes.balance)) : '—'}
+              hint="Generado − descontable"
+              icon={Percent}
+              tone={(taxes?.balance ?? 0) >= 0 ? 'amber' : 'primary'}
+            />
+            <StatCard
+              label="Base gravada"
+              value={taxes ? formatCurrency(taxes.generated.base) : '—'}
+              hint="Ventas del periodo"
+              icon={Wallet}
+              tone="blue"
+            />
+          </div>
+
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Resumen de IVA</h2>
+                {taxes && (
+                  <p className="text-xs text-muted-foreground">
+                    {taxes.period.from} → {taxes.period.to} · desglosado por tarifa
+                  </p>
+                )}
+              </div>
+              <DownloadPair
+                path="/reports/tax-summary/export"
+                params={{ from, to, farmId }}
+                base="resumen-iva"
+              />
+            </div>
+
+            {!taxes ||
+            (taxes.generated.lines.length === 0 && taxes.deductible.lines.length === 0) ? (
+              <EmptyState
+                icon={Percent}
+                title="Sin documentos en el periodo"
+                description="Registra ventas o compras para ver el IVA del periodo."
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                      <th className="px-4 py-3 font-medium">Tarifa</th>
+                      <th className="px-4 py-3 text-right font-medium">Documentos</th>
+                      <th className="px-4 py-3 text-right font-medium">Base gravable</th>
+                      <th className="px-4 py-3 text-right font-medium">IVA</th>
+                      <th className="px-4 py-3 text-right font-medium">Total</th>
+                    </tr>
+                  </thead>
+                  {(
+                    [
+                      ['IVA GENERADO — VENTAS', taxes.generated, 'text-emerald-600 dark:text-emerald-400'],
+                      ['IVA DESCONTABLE — COMPRAS CONFIRMADAS', taxes.deductible, 'text-violet-600 dark:text-violet-400'],
+                    ] as Array<[string, TaxGroup, string]>
+                  ).map(([label, group, tone]) => (
+                    <tbody key={label}>
+                      <tr className="bg-muted/40">
+                        <td colSpan={5} className={cn('px-4 py-2 text-xs font-semibold', tone)}>
+                          {label}
+                        </td>
+                      </tr>
+                      {group.lines.length === 0 ? (
+                        <tr className="border-b border-border/50">
+                          <td colSpan={5} className="px-4 py-2.5 text-xs text-muted-foreground">
+                            Sin documentos
+                          </td>
+                        </tr>
+                      ) : (
+                        group.lines.map((l) => (
+                          <tr key={l.taxRate} className="border-b border-border/50">
+                            <td className="px-4 py-2.5">
+                              <Badge variant={l.taxRate === 0 ? 'neutral' : 'info'}>
+                                {l.taxRate}%
+                              </Badge>
+                            </td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                              {l.documentCount}
+                            </td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
+                              {formatCurrency(l.base)}
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-medium tabular-nums text-foreground">
+                              {formatCurrency(l.tax)}
+                            </td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                              {formatCurrency(l.total)}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                      <tr className="border-b border-border font-semibold">
+                        <td className="px-4 py-2.5 text-foreground">Total</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                          {group.documentCount}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
+                          {formatCurrency(group.base)}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
+                          {formatCurrency(group.tax)}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                          {formatCurrency(group.total)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  ))}
+                  <tfoot>
+                    <tr className="border-t-2 border-border bg-muted/30">
+                      <td colSpan={3} className="px-4 py-3 font-bold text-foreground">
+                        {taxes.balanceLabel}
+                      </td>
+                      <td
+                        className={cn(
+                          'px-4 py-3 text-right text-base font-bold tabular-nums',
+                          taxes.balance >= 0
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-emerald-600 dark:text-emerald-400',
+                        )}
+                      >
+                        {formatCurrency(Math.abs(taxes.balance))}
+                      </td>
+                      <td />
+                    </tr>
+                  </tfoot>
+                </table>
+                <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+                  Ordena la información por tarifa; no liquida el impuesto. No contempla
+                  retenciones, prorrateo de IVA común a operaciones gravadas y excluidas, ni
+                  ajustes por devoluciones. Solo entran compras confirmadas.
                 </p>
               </div>
             )}

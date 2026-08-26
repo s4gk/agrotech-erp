@@ -221,4 +221,84 @@ export class ReportsService {
   aging(organizationId: string, direction: PaymentDirection, farmId?: string) {
     return this.receivables.aging(organizationId, { direction, farmId });
   }
+
+  /**
+   * Resumen de IVA del periodo: generado en ventas contra descontable en
+   * compras, desglosado POR TARIFA — que es como lo pide la declaración, no
+   * como un único total agregado.
+   *
+   * Solo entran compras CONFIRMED: un borrador no da derecho a descuento.
+   * Advertencia de alcance: esto ordena la información para el contador, no
+   * liquida el impuesto (no contempla retenciones, prorrateo de IVA común a
+   * operaciones gravadas y excluidas, ni ajustes por devoluciones).
+   */
+  async taxSummary(
+    organizationId: string,
+    params: { from?: string; to?: string; farmId?: string } = {},
+  ) {
+    const { start, end } = resolveRange(params.from, params.to);
+    const farm = params.farmId ? { farmId: params.farmId } : {};
+
+    const [sales, purchases] = await Promise.all([
+      this.prisma.sale.groupBy({
+        by: ['taxRate'],
+        where: { organizationId, ...farm, saleDate: { gte: start, lte: end } },
+        _sum: { subtotal: true, taxAmount: true, totalAmount: true },
+        _count: { _all: true },
+      }),
+      this.prisma.purchase.groupBy({
+        by: ['taxRate'],
+        where: {
+          organizationId,
+          ...farm,
+          status: 'CONFIRMED',
+          purchaseDate: { gte: start, lte: end },
+        },
+        _sum: { subtotal: true, taxAmount: true, totalAmount: true },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const shape = (
+      rows: Array<{
+        taxRate: Prisma.Decimal;
+        _sum: {
+          subtotal: Prisma.Decimal | null;
+          taxAmount: Prisma.Decimal | null;
+          totalAmount: Prisma.Decimal | null;
+        };
+        _count: { _all: number };
+      }>,
+    ) => {
+      const lines = rows
+        .map((r) => ({
+          taxRate: Number(r.taxRate),
+          documentCount: r._count._all,
+          base: Number(r._sum.subtotal ?? 0),
+          tax: Number(r._sum.taxAmount ?? 0),
+          total: Number(r._sum.totalAmount ?? 0),
+        }))
+        .sort((a, b) => a.taxRate - b.taxRate);
+      return {
+        lines,
+        base: lines.reduce((a, l) => a + l.base, 0),
+        tax: lines.reduce((a, l) => a + l.tax, 0),
+        total: lines.reduce((a, l) => a + l.total, 0),
+        documentCount: lines.reduce((a, l) => a + l.documentCount, 0),
+      };
+    };
+
+    const generated = shape(sales);
+    const deductible = shape(purchases);
+    const balance = generated.tax - deductible.tax;
+
+    return {
+      period: { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) },
+      generated,
+      deductible,
+      balance,
+      // Positivo = a pagar a la DIAN; negativo = saldo a favor.
+      balanceLabel: balance >= 0 ? 'A pagar' : 'Saldo a favor',
+    };
+  }
 }

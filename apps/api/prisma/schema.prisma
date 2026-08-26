@@ -440,6 +440,8 @@ model Supply {
   currentStock   Decimal        @default(0) @map("current_stock") @db.Decimal(14, 4)
   minStock       Decimal        @default(0) @map("min_stock") @db.Decimal(14, 4)
   unitPrice      Decimal?       @map("unit_price") @db.Decimal(14, 2)
+  /// Tarifa de IVA habitual del insumo; la compra la propone por defecto.
+  defaultTaxRate Decimal        @default(0) @map("default_tax_rate") @db.Decimal(5, 2)
   expiresAt      DateTime?      @map("expires_at")
   supplierLot    String?        @map("supplier_lot")
   notes          String?
@@ -691,6 +693,8 @@ model Sale {
   unit            String         @default("UN")
   unitPrice       Decimal        @map("unit_price") @db.Decimal(14, 2)
   subtotal        Decimal        @default(0) @db.Decimal(14, 2)
+  /// Tarifa de IVA aplicada, en porcentaje (0, 5, 19…). El monto se deriva.
+  taxRate         Decimal        @default(0) @map("tax_rate") @db.Decimal(5, 2)
   taxAmount       Decimal        @default(0) @map("tax_amount") @db.Decimal(14, 2)
   totalAmount     Decimal        @map("total_amount") @db.Decimal(14, 2)
   paidAmount      Decimal        @default(0) @map("paid_amount") @db.Decimal(14, 2)
@@ -1677,6 +1681,8 @@ model Purchase {
   dueDate        DateTime?      @map("due_date") @db.Date
   invoiceNumber  String?        @map("invoice_number")
   subtotal       Decimal        @default(0) @db.Decimal(14, 2)
+  /// Tarifa de IVA aplicada, en porcentaje (0, 5, 19…). El monto se deriva.
+  taxRate        Decimal        @default(0) @map("tax_rate") @db.Decimal(5, 2)
   taxAmount      Decimal        @default(0) @map("tax_amount") @db.Decimal(14, 2)
   totalAmount    Decimal        @map("total_amount") @db.Decimal(14, 2)
   paidAmount     Decimal        @default(0) @map("paid_amount") @db.Decimal(14, 2)

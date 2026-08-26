@@ -28,7 +28,11 @@ export class CreatePurchaseDto {
   @IsOptional() @IsUUID() counterpartyId?: string;
   @IsDateString() purchaseDate!: string;
   @IsOptional() @IsString() invoiceNumber?: string;
-  @IsOptional() @IsNumber() @Min(0) taxAmount?: number;
+  /**
+   * Tarifa de IVA en porcentaje (0, 5, 19…). El MONTO no se acepta del cliente:
+   * se deriva de la suma de los ítems y la tarifa, en el servidor.
+   */
+  @IsOptional() @IsNumber() @Min(0) @Max(100) taxRate?: number;
   /**
    * Plazo en días. Si se omite, se toma el del proveedor. 0 = contado: la
    * compra nace saldada y no abre cuenta por pagar.
@@ -48,7 +52,11 @@ export class UpdatePurchaseDto {
   @IsOptional() @IsUUID() counterpartyId?: string;
   @IsOptional() @IsDateString() purchaseDate?: string;
   @IsOptional() @IsString() invoiceNumber?: string;
-  @IsOptional() @IsNumber() @Min(0) taxAmount?: number;
+  /**
+   * Tarifa de IVA en porcentaje (0, 5, 19…). El MONTO no se acepta del cliente:
+   * se deriva de la suma de los ítems y la tarifa, en el servidor.
+   */
+  @IsOptional() @IsNumber() @Min(0) @Max(100) taxRate?: number;
   @IsOptional() @IsInt() @Min(0) @Max(365) paymentTermDays?: number;
   @IsOptional() @IsString() notes?: string;
 
