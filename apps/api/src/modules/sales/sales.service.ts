@@ -1,5 +1,5 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { Prisma, SaleType } from '@prisma/client';
+import { Prisma, SaleType, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   resolveListWindow,
@@ -79,6 +79,48 @@ export class SalesService {
       if (!farm) throw new NotFoundException('Finca no encontrada');
     }
 
+    // Validar que la contraparte pertenezca a la organización. Sin esto se
+    // podía etiquetar una venta con el tercero de otro tenant pasando su UUID.
+    let counterparty: { id: string; paymentTermDays: number; creditLimit: Prisma.Decimal | null } | null = null;
+    if (dto.counterpartyId) {
+      counterparty = await this.prisma.counterparty.findFirst({
+        where: { id: dto.counterpartyId, organizationId },
+        select: { id: true, paymentTermDays: true, creditLimit: true },
+      });
+      if (!counterparty) throw new NotFoundException('Tercero no encontrado');
+    }
+
+    // Condiciones de pago: el plazo del tercero manda, salvo que el DTO lo
+    // sobrescriba explícitamente. Sin tercero, la venta es de contado.
+    const termDays = dto.paymentTermDays ?? counterparty?.paymentTermDays ?? 0;
+    const onCredit = termDays > 0;
+    const total = new Prisma.Decimal(dto.totalAmount);
+    const dueDate = onCredit
+      ? new Date(new Date(dto.saleDate).getTime() + termDays * 86_400_000)
+      : null;
+
+    // Cupo de crédito: se valida contra el saldo abierto REAL del tercero, no
+    // contra un campo cacheado que se desincronizaría con cada abono.
+    if (onCredit && counterparty?.creditLimit) {
+      const open = await this.prisma.sale.aggregate({
+        where: {
+          organizationId,
+          counterpartyId: counterparty.id,
+          paymentStatus: { in: [PaymentStatus.PENDING, PaymentStatus.PARTIAL] },
+        },
+        _sum: { totalAmount: true, paidAmount: true },
+      });
+      const currentDebt = new Prisma.Decimal(open._sum.totalAmount ?? 0).minus(
+        open._sum.paidAmount ?? 0,
+      );
+      const projected = currentDebt.plus(total);
+      if (projected.greaterThan(counterparty.creditLimit)) {
+        throw new BadRequestException(
+          `Cupo de crédito excedido: saldo actual ${currentDebt} + venta ${total} = ${projected}, cupo ${counterparty.creditLimit}`,
+        );
+      }
+    }
+
     // Validar que animales en items no estén en retiro
     const animalIds = (dto.items ?? []).map((i) => i.animalId).filter(Boolean) as string[];
     if (animalIds.length > 0) {
@@ -121,7 +163,13 @@ export class SalesService {
           quantity: dto.quantity,
           unit: dto.unit,
           unitPrice: dto.unitPrice,
+          subtotal: dto.subtotal ?? dto.totalAmount,
+          taxAmount: dto.taxAmount ?? 0,
           totalAmount: dto.totalAmount,
+          // De contado la venta nace saldada; a crédito nace como CxC viva.
+          paidAmount: onCredit ? 0 : total,
+          paymentStatus: onCredit ? PaymentStatus.PENDING : PaymentStatus.PAID,
+          dueDate,
           paymentMethod: dto.paymentMethod,
           invoiceNumber: dto.invoiceNumber,
           notes: dto.notes,
@@ -169,7 +217,10 @@ export class SalesService {
         }
       }
 
-      // Crear movimiento financiero de ingreso
+      // Movimiento financiero de ingreso. Se crea SIEMPRE, también en ventas a
+      // crédito: el ingreso se reconoce al emitir la venta (causación), no al
+      // recaudar. Por eso los abonos de ReceivablesService no crean movimientos:
+      // duplicarían el ingreso.
       await tx.financialMovement.create({
         data: {
           organizationId,

@@ -110,6 +110,8 @@ model Farm {
   tasks              Task[]
   financialMovements FinancialMovement[]
   sales              Sale[]
+  payments           Payment[]
+  purchases          Purchase[]
   peritajes          Peritaje[]
   milkDailyByAnimal  MilkDailyByAnimal[]
   milkDailyByFarm    MilkDailyByFarm[]
@@ -445,7 +447,8 @@ model Supply {
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  transactions SupplyTransaction[]
+  transactions  SupplyTransaction[]
+  purchaseItems PurchaseItem[]
 
   @@index([organizationId])
   @@index([organizationId, category])
@@ -651,12 +654,18 @@ model Counterparty {
   email          String?
   address        String?
   city           String?
+  /// Plazo de pago en días; 0 = contado. Alimenta el dueDate de los documentos.
+  paymentTermDays Int             @default(0) @map("payment_term_days")
+  /// Cupo de crédito. null = sin cupo definido (no se valida).
+  creditLimit    Decimal?         @map("credit_limit") @db.Decimal(14, 2)
   notes          String?
   isActive       Boolean          @default(true) @map("is_active")
   createdAt      DateTime         @default(now()) @map("created_at")
   updatedAt      DateTime         @updatedAt @map("updated_at")
 
-  sales Sale[]
+  sales     Sale[]
+  payments  Payment[]
+  purchases Purchase[]
 
   @@index([organizationId, kind])
   @@map("counterparties")
@@ -681,7 +690,12 @@ model Sale {
   quantity        Decimal        @db.Decimal(14, 4)
   unit            String         @default("UN")
   unitPrice       Decimal        @map("unit_price") @db.Decimal(14, 2)
+  subtotal        Decimal        @default(0) @db.Decimal(14, 2)
+  taxAmount       Decimal        @default(0) @map("tax_amount") @db.Decimal(14, 2)
   totalAmount     Decimal        @map("total_amount") @db.Decimal(14, 2)
+  paidAmount      Decimal        @default(0) @map("paid_amount") @db.Decimal(14, 2)
+  paymentStatus   PaymentStatus  @default(PENDING) @map("payment_status")
+  dueDate         DateTime?      @map("due_date") @db.Date
   paymentMethod   String?        @map("payment_method")
   invoiceNumber   String?        @map("invoice_number")
   notes           String?
@@ -690,9 +704,11 @@ model Sale {
 
   counterparty Counterparty? @relation(fields: [counterpartyId], references: [id], onDelete: SetNull)
   items        SaleItem[]
+  allocations  PaymentAllocation[]
 
   @@index([organizationId, saleDate])
   @@index([organizationId, saleType])
+  @@index([organizationId, paymentStatus])
   @@map("sales")
 }
 
@@ -1564,4 +1580,133 @@ enum RfidLogLevel {
   INFO
   WARN
   ERROR
+}
+
+// ─── CARTERA (CxC / CxP) Y COMPRAS ──────────────────────────────────────────
+// Bloque financiero-comercial: da estado de pago a los documentos (ventas y
+// compras), registra abonos con cruce explícito documento↔abono, y cierra el
+// ciclo de compra (factura de proveedor → entrada de inventario → egreso → CxP).
+//
+// Nota de diseño: `OVERDUE` NO es un estado almacenado. Vencido se DERIVA de
+// (dueDate < hoy AND balance > 0); guardarlo obligaría a un job que reescriba
+// filas cada medianoche y a vivir con estados mentirosos entre corridas.
+
+enum PaymentStatus {
+  PENDING /// sin abonos
+  PARTIAL /// abonado parcialmente
+  PAID    /// saldado
+  VOID    /// anulado
+}
+
+/// Sentido del dinero: cobro a cliente (CxC) o pago a proveedor (CxP).
+enum PaymentDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum PaymentMethodKind {
+  CASH
+  TRANSFER
+  CHECK
+  CARD
+  OTHER
+}
+
+enum PurchaseStatus {
+  DRAFT     /// editable, sin efectos contables ni de inventario
+  CONFIRMED /// aplicada: generó entrada de insumos + egreso + CxP
+  CANCELLED
+}
+
+/// Abono/recaudo. `unallocated` es el remanente sin cruzar contra documentos:
+/// permite registrar un pago a cuenta y aplicarlo después.
+model Payment {
+  id             String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  farmId         String?           @map("farm_id") @db.Uuid
+  farm           Farm?             @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  counterpartyId String            @map("counterparty_id") @db.Uuid
+  counterparty   Counterparty      @relation(fields: [counterpartyId], references: [id], onDelete: Restrict)
+  direction      PaymentDirection
+  amount         Decimal           @db.Decimal(14, 2)
+  unallocated    Decimal           @default(0) @db.Decimal(14, 2)
+  paidAt         DateTime          @map("paid_at") @db.Date
+  method         PaymentMethodKind @default(TRANSFER)
+  reference      String?
+  notes          String?
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  allocations PaymentAllocation[]
+
+  @@index([organizationId, paidAt])
+  @@index([counterpartyId, direction])
+  @@map("payments")
+}
+
+/// Cruce de un abono contra un documento concreto. Exactamente uno de
+/// `saleId`/`purchaseId` va lleno (CHECK en migración).
+model PaymentAllocation {
+  id         String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  paymentId  String   @map("payment_id") @db.Uuid
+  payment    Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  saleId     String?  @map("sale_id") @db.Uuid
+  sale       Sale?    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  purchaseId String?  @map("purchase_id") @db.Uuid
+  purchase   Purchase? @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  amount     Decimal  @db.Decimal(14, 2)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([paymentId])
+  @@index([saleId])
+  @@index([purchaseId])
+  @@map("payment_allocations")
+}
+
+/// Factura de proveedor. Al confirmarse genera, en una sola transacción:
+/// entrada de inventario por cada ítem con `supplyId`, movimiento financiero
+/// de egreso, y queda como CxP viva hasta que los abonos la salden.
+model Purchase {
+  id             String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  farmId         String?        @map("farm_id") @db.Uuid
+  farm           Farm?          @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  counterpartyId String?        @map("counterparty_id") @db.Uuid
+  counterparty   Counterparty?  @relation(fields: [counterpartyId], references: [id], onDelete: SetNull)
+  purchaseDate   DateTime       @map("purchase_date") @db.Date
+  dueDate        DateTime?      @map("due_date") @db.Date
+  invoiceNumber  String?        @map("invoice_number")
+  subtotal       Decimal        @default(0) @db.Decimal(14, 2)
+  taxAmount      Decimal        @default(0) @map("tax_amount") @db.Decimal(14, 2)
+  totalAmount    Decimal        @map("total_amount") @db.Decimal(14, 2)
+  paidAmount     Decimal        @default(0) @map("paid_amount") @db.Decimal(14, 2)
+  paymentStatus  PaymentStatus  @default(PENDING) @map("payment_status")
+  status         PurchaseStatus @default(DRAFT)
+  notes          String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  items       PurchaseItem[]
+  allocations PaymentAllocation[]
+
+  @@index([organizationId, purchaseDate])
+  @@index([organizationId, paymentStatus])
+  @@map("purchases")
+}
+
+model PurchaseItem {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  purchaseId  String   @map("purchase_id") @db.Uuid
+  purchase    Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  supplyId    String?  @map("supply_id") @db.Uuid
+  supply      Supply?  @relation(fields: [supplyId], references: [id], onDelete: SetNull)
+  description String
+  quantity    Decimal  @db.Decimal(14, 4)
+  unit        String   @default("UN")
+  unitPrice   Decimal  @map("unit_price") @db.Decimal(14, 2)
+  totalAmount Decimal  @map("total_amount") @db.Decimal(14, 2)
+
+  @@index([purchaseId])
+  @@index([supplyId])
+  @@map("purchase_items")
 }

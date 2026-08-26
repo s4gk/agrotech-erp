@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { SaleType } from '@prisma/client';
+import { SaleType, PaymentStatus } from '@prisma/client';
 import { PageMetaDto } from '../../../../common/pagination/page-meta.dto';
 
 /**
@@ -77,6 +77,21 @@ export class SaleResponseDto {
 
   @ApiProperty({ type: Number, description: 'Monto total (Decimal)' })
   totalAmount!: number;
+
+  @ApiProperty({ type: Number, description: 'Base gravable (Decimal)' })
+  subtotal!: number;
+
+  @ApiProperty({ type: Number, description: 'Impuestos (Decimal)' })
+  taxAmount!: number;
+
+  @ApiProperty({ type: Number, description: 'Abonado a la fecha (Decimal)' })
+  paidAmount!: number;
+
+  @ApiProperty({ enum: PaymentStatus, description: 'Estado de pago del documento' })
+  paymentStatus!: PaymentStatus;
+
+  @ApiProperty({ required: false, nullable: true, format: 'date-time', description: 'Vencimiento; null en ventas de contado' })
+  dueDate?: Date | null;
 
   @ApiProperty({ required: false, nullable: true })
   paymentMethod?: string | null;
