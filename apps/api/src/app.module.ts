@@ -26,6 +26,7 @@ import { CounterpartiesModule } from './modules/counterparties/counterparties.mo
 import { SalesModule } from './modules/sales/sales.module';
 import { ReceivablesModule } from './modules/receivables/receivables.module';
 import { PurchasesModule } from './modules/purchases/purchases.module';
+import { ReportsModule } from './modules/reports/reports.module';
 import { ComplianceModule } from './modules/compliance/compliance.module';
 import { PeritajesModule } from './modules/peritajes/peritajes.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
@@ -68,6 +69,7 @@ import { WhatsappAgentModule } from './modules/whatsapp-agent/whatsapp-agent.mod
     SalesModule,
     ReceivablesModule,
     PurchasesModule,
+    ReportsModule,
     ComplianceModule,
     PeritajesModule,
     AnalyticsModule,

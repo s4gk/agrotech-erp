@@ -41,6 +41,9 @@ const HealthPage = lazy(() =>
 const ReproductionPage = lazy(() =>
   import('@/pages/reproduction/ReproductionPage').then((m) => ({ default: m.ReproductionPage })),
 );
+const ReportsPage = lazy(() =>
+  import('@/pages/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
 const PurchasesPage = lazy(() =>
   import('@/pages/purchases/PurchasesPage').then((m) => ({ default: m.PurchasesPage })),
 );
@@ -200,6 +203,14 @@ export const router = createBrowserRouter([
             element: (
               <RequireRole roles={FINANCE_ROLES}>
                 <FinancePage />
+              </RequireRole>
+            ),
+          },
+          {
+            path: 'reports',
+            element: (
+              <RequireRole roles={FINANCE_ROLES}>
+                <ReportsPage />
               </RequireRole>
             ),
           },
