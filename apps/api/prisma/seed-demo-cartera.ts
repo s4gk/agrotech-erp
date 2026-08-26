@@ -353,6 +353,39 @@ async function main() {
     });
   }
 
+  // ─── Una compra EN BORRADOR, para demostrar la confirmación en vivo ───────
+  // Queda sin aplicar a propósito: confirmarla durante el demo mueve inventario,
+  // egreso y cuenta por pagar de una sola vez, que es justo lo que hay que ver.
+  await prisma.purchase.create({
+    data: {
+      organizationId: org.id,
+      farmId: farm.id,
+      counterpartyId: suppliers[1].id,
+      purchaseDate: daysAgo(1),
+      dueDate: daysAgo(1 - suppliers[1].paymentTermDays),
+      invoiceNumber: 'FC-BORRADOR-01',
+      subtotal: money(150 * 96_000),
+      taxAmount: money(0),
+      totalAmount: money(150 * 96_000),
+      paidAmount: money(0),
+      paymentStatus: PaymentStatus.PENDING,
+      status: PurchaseStatus.DRAFT,
+      notes: 'Pendiente de confirmar',
+      items: {
+        create: [
+          {
+            supplyId: supplies[0].id,
+            description: supplies[0].name,
+            quantity: new Prisma.Decimal(150),
+            unit: supplies[0].unit,
+            unitPrice: money(96_000),
+            totalAmount: money(150 * 96_000),
+          },
+        ],
+      },
+    },
+  });
+
   // ─── Gastos operativos, para que el P&G no sea solo compras ────────────────
   const expenses = [
     { category: 'Nómina', amount: 18_400_000, months: 6 },
