@@ -17,6 +17,13 @@ on:
   push:
     tags: ['v*']
 
+# El paquete privado @s4gk/wa-agent vive en GitHub Packages; sin este
+# permiso el runner no puede descargarlo y `pnpm install` muere con un 401
+# que parece un problema del paquete sin serlo.
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   apk:
     name: Compilar APK
@@ -31,6 +38,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@s4gk'
 
       # La compilación de Android necesita un JDK; el SDK ya viene en el runner.
       - uses: actions/setup-java@v4
@@ -39,6 +48,8 @@ jobs:
           java-version: '21'
 
       - run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # `shared` primero: la web importa sus tipos y si no se recompila, tsc
       # puede salir con 0 sin emitir y dejar un dist viejo.

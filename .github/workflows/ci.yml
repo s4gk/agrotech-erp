@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [main, develop]
 
+# El paquete privado @s4gk/wa-agent vive en GitHub Packages; sin este
+# permiso el runner no puede descargarlo y `pnpm install` muere con un 401
+# que parece un problema del paquete sin serlo.
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   lint-and-typecheck:
     name: Lint & Type Check
@@ -21,9 +28,13 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@s4gk'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # Sin el cliente generado, los tipos de Prisma caen a `any` y tsc revienta
       # con TS7006 en cada callback de transaccion/agregacion. No hace falta BD:
@@ -82,9 +93,13 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@s4gk'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # ts-jest type-chequea los specs, y los tipos de @agrotech/shared salen de
       # dist/. El moduleNameMapper de jest solo resuelve en runtime, no los tipos.
@@ -122,8 +137,12 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@s4gk'
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Falla solo ante vulnerabilidades CRÍTICAS en deps de producción.
       # Excepción consciente del umbral "high": GHSA-r5fr-rjxr-66jc (lodash
       # `_.template` code-injection) llega de forma transitiva vía @nestjs/config
@@ -149,9 +168,13 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@s4gk'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Generate Prisma client
         working-directory: apps/api
