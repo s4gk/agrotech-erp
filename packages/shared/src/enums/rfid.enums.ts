@@ -28,6 +28,8 @@ export enum RfidAssignmentEndReason {
   SOLD = 'SOLD',
   DEATH = 'DEATH',
   ERROR = 'ERROR',
+  /** Trasladada a OTRO animal a propósito (distinto de ERROR). */
+  REASSIGNED = 'REASSIGNED',
 }
 
 export enum RfidVendor {

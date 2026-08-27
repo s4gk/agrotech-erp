@@ -1502,6 +1502,9 @@ enum RfidAssignmentEndReason {
   SOLD
   DEATH
   ERROR
+  /// La chapeta se movió a OTRO animal a propósito. Distinto de ERROR: aquel
+  /// dice "esto no debió pasar", este dice "se trasladó y alguien lo pidió".
+  REASSIGNED
 }
 
 enum RfidVendor {

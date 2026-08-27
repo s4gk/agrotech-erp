@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import {
   AnimalEventType,
@@ -17,6 +17,11 @@ export interface AssignTagInput {
   tagClass?: RfidTagClass;
   protocol?: string;
   manufacturer?: string;
+  /**
+   * Mover la chapeta desde el animal que la tenga. Sin esto, asignar un EPC ya
+   * en uso se rechaza en vez de robárselo al otro animal en silencio.
+   */
+  reassign?: boolean;
 }
 
 @Injectable()
@@ -62,11 +67,38 @@ export class RfidAssignmentService {
 
     const tag = await this.upsertTag(organizationId, input);
 
+    // Una chapeta que ya está puesta en otro animal NO se mueve sin decirlo.
+    //
+    // Antes esto cerraba la asignación anterior en silencio y creaba la nueva:
+    // el operario tecleaba mal el animal, la chapeta cambiaba de dueño sin un
+    // solo aviso, y a partir de ahí cada pesaje y cada tratamiento leídos con
+    // esa chapeta se registraban en la vaca equivocada. El único rastro era una
+    // nota. Ahora hay que pedir el traslado explícitamente.
+    const activa = await this.prisma.rfidAssignment.findFirst({
+      where: { tagId: tag.id, organizationId, removedAt: null },
+      include: { animal: { select: { id: true, officialTag: true, privateTag: true, name: true } } },
+    });
+    if (activa && activa.animalId !== input.animalId && !input.reassign) {
+      const otro = activa.animal;
+      const etiqueta = otro?.officialTag ?? otro?.privateTag ?? otro?.name ?? otro?.id.slice(0, 8);
+      throw new ConflictException(
+        `Esa chapeta ya está asignada al animal ${etiqueta}. ` +
+          'Si de verdad la vas a mover, repite la operación con reassign=true.',
+      );
+    }
+
     return this.prisma.$transaction(async (tx) => {
-      // Cerrar asignación activa de ESE tag (si estaba en otro animal)
+      // Cerrar la asignación activa de ESE tag. Si llegó aquí con otro animal,
+      // fue con `reassign` explícito, así que el motivo es un traslado, no un
+      // error del sistema.
       await tx.rfidAssignment.updateMany({
         where: { tagId: tag.id, organizationId, removedAt: null },
-        data: { removedAt: new Date(), removedReason: RfidAssignmentEndReason.ERROR },
+        data: {
+          removedAt: new Date(),
+          removedReason: activa && activa.animalId !== input.animalId
+            ? RfidAssignmentEndReason.REASSIGNED
+            : RfidAssignmentEndReason.ERROR,
+        },
       });
       // Cerrar asignación activa del ANIMAL (si tenía otro tag del mismo tipo) — opcional: permitimos múltiples tipos.
       const assignment = await tx.rfidAssignment.create({

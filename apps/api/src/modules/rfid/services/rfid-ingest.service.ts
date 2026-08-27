@@ -97,7 +97,22 @@ export class RfidIngestService {
     }
 
     // 3) Antirrebote (lectores fijos)
-    if (reader && (await this.resolver.isDebounced(reader.id, epc, reader.debounceSeconds))) {
+    //
+    // El antirrebote existe porque un lector fijo dispara la misma chapeta muchas
+    // veces mientras el animal está bajo la antena: sin él, un paso por la manga
+    // deja veinte lecturas idénticas.
+    //
+    // PERO no puede tragarse una lectura que TRAE DATOS NUEVOS. En una manga
+    // real el lector detecta al animal al entrar y la báscula estabiliza y manda
+    // el peso dos o tres segundos después — dentro de la ventana. Descartarla
+    // por rebote perdía el pesaje en silencio, que es justo el gesto que este
+    // módulo promete: leer y pesar de una sola pasada.
+    const carriesPayload = input.weightKg !== undefined && input.weightKg !== null;
+    if (
+      reader &&
+      !carriesPayload &&
+      (await this.resolver.isDebounced(reader.id, epc, reader.debounceSeconds))
+    ) {
       const ev = await this.record(organizationId, { epc, input, occurredAt, outcome: RfidReadOutcome.DUPLICATE, actorId, ip, locationId: reader.locationId });
       return { outcome: RfidReadOutcome.DUPLICATE, readEventId: ev.id, animalId: null, tagId: null, deduplicated: true, sideEffects: ['debounce'] };
     }

@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsUUID, IsEnum, IsOptional, IsString, IsNumber, IsInt, IsArray, IsDateString,
   ValidateNested, Min, IsObject,
 } from 'class-validator';
@@ -20,6 +21,12 @@ export class AssignTagDto {
   @ApiPropertyOptional({ enum: RfidTagClass }) @IsOptional() @IsEnum(RfidTagClass) tagClass?: RfidTagClass;
   @ApiPropertyOptional() @IsOptional() @IsString() protocol?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() manufacturer?: string;
+  @ApiPropertyOptional({
+    description:
+      'Mover la chapeta desde el animal que la tenga puesta. Sin esto, asignar ' +
+      'un EPC ya en uso se rechaza en vez de trasladarlo en silencio.',
+  })
+  @IsOptional() @IsBoolean() reassign?: boolean;
 }
 
 export class RemoveTagDto {
