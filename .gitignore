@@ -32,3 +32,11 @@ uploads/
 # Cache incremental de tsc: si se versiona, tsc cree que ya compilo y no
 # emite dist/ en un checkout limpio (CI). Nunca debe ir al repo.
 *.tsbuildinfo
+
+# Capacitor: se versiona el proyecto Android (íconos, permisos, ajustes nativos)
+# pero no lo que genera cada compilación.
+apps/web/android/app/build/
+apps/web/android/build/
+apps/web/android/.gradle/
+apps/web/android/app/src/main/assets/public/
+apps/web/android/local.properties

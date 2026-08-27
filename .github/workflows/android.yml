@@ -1,0 +1,82 @@
+name: APK Android
+
+# Compila el instalable de Android en los runners de GitHub, que ya traen el
+# Android SDK. Así no hay que meter ~3 GB de cadena de compilación en el
+# servidor de producción, que además corre otras ocho aplicaciones.
+#
+# Se dispara a mano (con la URL del servidor como parámetro) o al etiquetar una
+# versión. El APK queda como artefacto descargable del propio flujo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'URL del API que usará la app instalada (ej. https://erp.tudominio.co/api/v1)'
+        required: true
+        default: 'http://89.117.146.226:4173/api/v1'
+  push:
+    tags: ['v*']
+
+jobs:
+  apk:
+    name: Compilar APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # La compilación de Android necesita un JDK; el SDK ya viene en el runner.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - run: pnpm install --frozen-lockfile
+
+      # `shared` primero: la web importa sus tipos y si no se recompila, tsc
+      # puede salir con 0 sin emitir y dejar un dist viejo.
+      - run: pnpm --filter @agrotech/shared build
+
+      - name: Compilar la web apuntando al servidor real
+        # Este es el paso que hace que el APK sirva de algo. Dentro de la
+        # envoltura la app se sirve desde un origen local, así que una ruta
+        # relativa apuntaría a sí misma: hay que hornear la URL del API.
+        env:
+          VITE_API_BASE_URL: ${{ inputs.api_url || 'http://89.117.146.226:4173/api/v1' }}
+        run: pnpm --filter @agrotech/web build
+
+      - name: Copiar la web dentro del proyecto Android
+        working-directory: apps/web
+        run: npx cap sync android
+
+      - name: Compilar el APK
+        working-directory: apps/web/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Comprobar que el APK sirve
+        working-directory: apps/web/android
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK" || { echo "no se generó el APK"; exit 1; }
+          TAM=$(stat -c%s "$APK")
+          echo "APK: $((TAM / 1024 / 1024)) MB"
+          # Un APK sano de esta app pesa varios megas. Muy por debajo significa
+          # que se empaquetó sin los assets de la web.
+          [ "$TAM" -gt 2000000 ] || { echo "el APK pesa $TAM bytes: se empaquetó vacío"; exit 1; }
+          # Y que la web esté DENTRO, no solo que el archivo exista.
+          unzip -l "$APK" | grep -q "assets/public/index.html" \
+            || { echo "el APK no contiene la app web"; exit 1; }
+          echo "✅ el APK contiene la aplicación"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agritech-android
+          path: apps/web/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

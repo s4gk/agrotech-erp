@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 9 en adelante bloquea el tráfico sin cifrar por defecto, y con razón.
+  Mientras el servidor siga en HTTP plano, la app no podría hablar con el API.
+
+  Se abre la excepción SOLO para ese host, no para todo el tráfico
+  (`usesCleartextTraffic="true"` habría permitido cualquier destino sin cifrar,
+  incluido el de un atacante en la misma red Wi-Fi de la finca).
+
+  ⚠️ ESTO SE BORRA el día que exista el dominio con HTTPS. Es una muleta, no
+  una configuración definitiva.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">89.117.146.226</domain>
+    </domain-config>
+
+    <!-- Todo lo demás exige HTTPS, que es el comportamiento correcto. -->
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>
