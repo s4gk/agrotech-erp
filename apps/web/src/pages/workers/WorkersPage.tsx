@@ -159,7 +159,7 @@ export function WorkersPage() {
                 <Input {...workerForm.register('documentNumber')} />
               </Field>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Cargo">
                 <Input {...workerForm.register('role')} placeholder="Mayordomo" />
               </Field>
@@ -253,7 +253,7 @@ export function WorkersPage() {
               <h2 className="font-semibold text-foreground">
                 Registrar jornal — <span className="text-primary">{logTarget.name}</span>
               </h2>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <Field label="Fecha *">
                   <Input type="date" {...logForm.register('workDate')} />
                 </Field>

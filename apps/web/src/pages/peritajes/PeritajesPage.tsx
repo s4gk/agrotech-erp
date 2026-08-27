@@ -314,7 +314,7 @@ function CreatePeritajeForm({
 
       {!!schema && (
         <>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Field label="N° peritaje *">
               <Input
                 value={peritajeNumber}
@@ -382,7 +382,7 @@ function CreatePeritajeForm({
               className="hidden"
             />
             {photos.length > 0 && (
-              <div className="mt-3 grid grid-cols-4 gap-2">
+              <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {photos.map((p, i) => (
                   <div key={p.dataUrl} className="relative overflow-hidden rounded-lg border border-border">
                     <img src={p.dataUrl} alt="" className="h-24 w-full object-cover" />

@@ -1,8 +1,21 @@
 import axios from 'axios';
 import { useAuthStore } from '@/store/auth.store';
 
+/**
+ * Base del API.
+ *
+ * En la web es RELATIVA a propósito: el mismo origen sirve la app y hace de
+ * proxy al API, así no hay CORS ni configuración por entorno.
+ *
+ * Dentro de una envoltura nativa (Capacitor) eso NO funciona: la app se sirve
+ * desde `capacitor://localhost`, y una ruta relativa apuntaría a sí misma en
+ * vez de al servidor. Por eso se permite fijarla con `VITE_API_BASE_URL` al
+ * compilar el paquete nativo.
+ */
+export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+
 export const apiClient = axios.create({
-  baseURL: '/api/v1',
+  baseURL: API_BASE,
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -60,7 +73,7 @@ apiClient.interceptors.response.use(
 
     try {
       const { data } = await axios.post<{ data: { accessToken: string } }>(
-        '/api/v1/auth/refresh',
+        `${API_BASE}/auth/refresh`,
         {},
         { withCredentials: true },
       );

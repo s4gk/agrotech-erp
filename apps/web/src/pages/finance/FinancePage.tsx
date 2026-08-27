@@ -203,7 +203,7 @@ export function FinancePage() {
         <Card>
           <form onSubmit={handleSubmit(handleCreate)} className="space-y-3 p-5">
             <h2 className="font-semibold text-foreground">Nuevo movimiento</h2>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Tipo *">
                 <Select {...register('type')}>
                   <option value="INCOME">Ingreso</option>
@@ -229,7 +229,7 @@ export function FinancePage() {
                 />
               </Field>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Fecha *">
                 <Input type="date" {...register('txDate')} />
               </Field>

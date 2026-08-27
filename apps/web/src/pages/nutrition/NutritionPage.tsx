@@ -104,7 +104,7 @@ export function NutritionPage() {
                 ))}
               </Select>
             </Field>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Consumo MS (kg/día)">
                 <Input type="number" step="0.1" min="0" value={dmiKg} onChange={(e) => setDmiKg(e.target.value)} />
               </Field>
@@ -144,6 +144,7 @@ export function NutritionPage() {
                       <p className="text-lg font-bold text-primary">{formatCurrency(result.totalCostPerDay)}</p>
                     </div>
                   </div>
+                  <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-border text-xs uppercase text-muted-foreground">
@@ -164,6 +165,7 @@ export function NutritionPage() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                   <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-lg bg-muted/50 p-2">
                       <p className="text-xs text-muted-foreground">MS total</p>
@@ -240,12 +242,12 @@ export function NutritionPage() {
               <Plus className="h-3.5 w-3.5" /> Agregar ingrediente
             </h3>
             <Input required placeholder="Nombre (ej. Maíz molido)" value={form.name} onChange={set('name')} />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <Input required type="number" step="0.1" min="1" max="100" placeholder="MS %" value={form.dryMatterPct} onChange={set('dryMatterPct')} />
               <Input required type="number" step="0.1" min="0" max="100" placeholder="NDT %" value={form.tdnPct} onChange={set('tdnPct')} />
               <Input required type="number" step="0.1" min="0" max="100" placeholder="PC %" value={form.crudeProteinPct} onChange={set('crudeProteinPct')} />
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <Input required type="number" step="1" min="0" placeholder="$/kg" value={form.costPerKg} onChange={set('costPerKg')} />
               <Input type="number" step="1" min="0" max="100" placeholder="Tope MS %" value={form.maxInclusionPct} onChange={set('maxInclusionPct')} />
               <Input type="number" step="0.01" min="0" placeholder="Ca % (opc.)" value={form.calciumPct} onChange={set('calciumPct')} />

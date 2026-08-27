@@ -135,7 +135,7 @@ export function CounterpartiesPage() {
         <Card>
           <form onSubmit={handleSubmit(handleCreate)} className="space-y-3 p-5">
             <h2 className="font-semibold text-foreground">Nueva contraparte</h2>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Tipo *">
                 <Select {...register('kind')}>
                   <option value="CLIENT">Cliente</option>

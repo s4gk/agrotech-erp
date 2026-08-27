@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useAuthStore } from '@/store/auth.store';
 import type { UserRole } from '@agrotech/shared';
+import { API_BASE } from '@/lib/api-client';
 
 /** Decodifica el payload de un JWT sin verificar firma (solo lectura en cliente). */
 function decodeJwt(token: string): Record<string, unknown> | null {
@@ -33,7 +34,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async function bootstrap() {
       try {
         const { data } = await axios.post<{ data: { accessToken: string } }>(
-          '/api/v1/auth/refresh',
+          `${API_BASE}/auth/refresh`,
           {},
           { withCredentials: true },
         );

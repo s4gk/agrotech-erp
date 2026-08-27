@@ -8,12 +8,14 @@
     "lint": "pnpm --recursive lint",
     "type-check": "pnpm --recursive type-check",
     "test": "pnpm --recursive test",
-    "format": "prettier --write \"**/*.{ts,tsx,json,md}\" --ignore-path .gitignore"
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\" --ignore-path .gitignore",
+    "audit:mobile": "CHROME=${CHROME:-$(ls -d $HOME/.cache/ms-playwright/chromium-*/chrome-linux64/chrome 2>/dev/null | tail -1)} node scripts/audit-mobile.mjs"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^8.68.0",
     "@typescript-eslint/parser": "^8.68.0",
     "eslint": "^9.39.5",
+    "playwright-core": "^1.62.1",
     "prettier": "^3.9.6",
     "typescript": "^5.9.3"
   },

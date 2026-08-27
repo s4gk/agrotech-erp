@@ -428,7 +428,7 @@ function VaccinationForm({ farmId }: { farmId: string }) {
           </Field>
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Field label="Dosis (ml) *" error={errors.doseMl?.message}>
             <Input type="number" step="0.1" min="0" {...register('doseMl')} />
           </Field>
@@ -613,7 +613,7 @@ function TreatmentForm({ farmId }: { farmId: string }) {
           <Input {...register('medication')} placeholder="Oxitetraciclina 200 mg/ml" />
         </Field>
 
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <Field label="Dosis (ml) *">
             <Input type="number" step="0.1" min="0" {...register('doseMl')} />
           </Field>

@@ -290,7 +290,7 @@ export function WeightsPage() {
                     </div>
 
                     {projection && (
-                      <div className="mt-4 grid grid-cols-4 gap-2">
+                      <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {projection.map((p) => (
                           <div
                             key={p.days}
@@ -312,7 +312,7 @@ export function WeightsPage() {
               <Card>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-3 p-5">
                   <h3 className="font-semibold text-foreground">Registrar nuevo pesaje</h3>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <Field label="Peso (kg) *" error={errors.weightKg?.message}>
                       <Input type="number" step="0.1" min="0" {...register('weightKg')} />
                     </Field>

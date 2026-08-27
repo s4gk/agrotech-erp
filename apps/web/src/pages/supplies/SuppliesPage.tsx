@@ -207,7 +207,7 @@ export function SuppliesPage() {
         <Card>
           <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-3 p-5">
             <h2 className="font-semibold text-foreground">Nuevo insumo</h2>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Nombre *" error={createForm.formState.errors.name?.message} className="col-span-2">
                 <Input {...createForm.register('name')} />
               </Field>
@@ -219,7 +219,7 @@ export function SuppliesPage() {
                 </Select>
               </Field>
             </div>
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <Field label="Unidad *">
                 <Input {...createForm.register('unit')} placeholder="ml, kg, bulto" />
               </Field>

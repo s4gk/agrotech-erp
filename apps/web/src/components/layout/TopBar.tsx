@@ -246,7 +246,7 @@ function AlertsBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-card border border-gray-200 dark:border-border rounded-xl shadow-lg z-50 overflow-hidden">
+        <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] bg-white dark:bg-card border border-gray-200 dark:border-border rounded-xl shadow-lg z-50 overflow-hidden">
           <div className="px-4 py-2.5 border-b border-gray-100 dark:border-border flex items-center justify-between">
             <span className="text-sm font-semibold text-gray-900 dark:text-foreground">Notificaciones</span>
             {unread > 0 && (

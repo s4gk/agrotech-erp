@@ -116,3 +116,22 @@
     transform: translateY(0);
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Áreas seguras (notch / barra de gestos)
+   ─────────────────────────────────────────────────────────────────────────────
+   En el navegador esto no hace nada: `env(safe-area-inset-*)` vale 0. Empieza a
+   importar cuando la app corre a pantalla completa —una PWA instalada o una
+   envoltura nativa—, donde sin esto la cabecera se mete bajo el notch y la
+   barra inferior queda tapada por la barra de gestos del teléfono.
+
+   Se deja puesto desde ya para no descubrirlo el día del empaquetado.
+   ────────────────────────────────────────────────────────────────────────── */
+@supports (padding: env(safe-area-inset-top)) {
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
