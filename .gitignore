@@ -43,3 +43,6 @@ apps/web/android/local.properties
 
 # APK descargado de CI: no se versiona el binario
 dist-movil/
+apps/web/ios/App/Pods/
+apps/web/ios/App/build/
+apps/web/ios/App/App/public/

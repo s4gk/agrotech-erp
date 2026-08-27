@@ -52,6 +52,7 @@
     "@capacitor/android": "^7",
     "@capacitor/cli": "^7",
     "@capacitor/core": "^7",
+    "@capacitor/ios": "^7",
     "@hookform/resolvers": "^3.10.0",
     "@playwright/test": "^1.62.1",
     "@tanstack/react-query-devtools": "^5.102.6",

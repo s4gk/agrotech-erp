@@ -1,0 +1,117 @@
+name: iOS
+
+# Compila la app para iPhone SIN tener un Mac.
+#
+# Apple no deja compilar iOS fuera de macOS y eso no tiene vuelta, pero no hace
+# falta COMPRAR un Mac: GitHub presta runners macOS con Xcode ya instalado.
+#
+# ── Dos modos, y la diferencia importa ───────────────────────────────────────
+#
+#   simulador  → compila y verifica que la app funciona en iOS. NO necesita
+#                cuenta de Apple ni un centavo. Lo que NO da: un archivo que se
+#                pueda instalar en un iPhone de verdad.
+#
+#   dispositivo→ produce el .ipa instalable y publicable. EXIGE el Apple
+#                Developer Program (99 USD/año) y los certificados de firma.
+#                Ese es el costo real, no el Mac.
+#
+# ⚠️ Los runners macOS de repos privados consumen minutos a razón de 10× el de
+#    Linux. Una compilación ronda los 10-15 min, o sea 100-150 minutos de cuota.
+#    Por eso este flujo NO corre en cada push: se dispara a mano.
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'URL del API que usará la app'
+        required: true
+        default: 'http://89.117.146.226:4173/api/v1'
+      modo:
+        description: 'simulador (gratis) o dispositivo (requiere cuenta Apple)'
+        type: choice
+        options: [simulador, dispositivo]
+        default: simulador
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: Compilar iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # Solo la web: el paquete privado del API no pinta nada aquí.
+      - run: pnpm install --frozen-lockfile --filter @agrotech/web... --filter @agrotech/shared
+
+      - run: pnpm --filter @agrotech/shared build
+
+      - name: Compilar la web apuntando al servidor real
+        env:
+          VITE_API_BASE_URL: ${{ inputs.api_url }}
+        run: pnpm --filter @agrotech/web build
+
+      - name: Copiar la web dentro del proyecto iOS
+        working-directory: apps/web
+        run: npx cap sync ios
+
+      - name: Instalar dependencias nativas (CocoaPods)
+        working-directory: apps/web/ios/App
+        run: pod install --repo-update
+
+      # ── Modo simulador: sin firma, sin cuenta Apple ───────────────────────
+      - name: Compilar para el simulador
+        if: inputs.modo == 'simulador'
+        working-directory: apps/web/ios/App
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Comprobar que la app se armó
+        if: inputs.modo == 'simulador'
+        working-directory: apps/web/ios/App
+        run: |
+          APP=$(find build -name "App.app" -type d | head -1)
+          test -n "$APP" || { echo "no se generó App.app"; exit 1; }
+          # Que la WEB esté dentro, no solo que compile: una app sin sus assets
+          # se instala igual y falla al abrirla.
+          test -f "$APP/public/index.html" \
+            || { echo "la app no contiene la web"; exit 1; }
+          echo "✅ compiló para iOS y contiene la aplicación"
+          du -sh "$APP"
+
+      # ── Modo dispositivo: exige firma ─────────────────────────────────────
+      - name: Aviso sobre la firma
+        if: inputs.modo == 'dispositivo'
+        run: |
+          echo "::error::Falta configurar los certificados de firma de Apple."
+          echo "Para producir un .ipa instalable hacen falta, como secretos del repo:"
+          echo "  APPLE_CERTIFICATE_P12       certificado de distribución en base64"
+          echo "  APPLE_CERTIFICATE_PASSWORD  su contraseña"
+          echo "  APPLE_PROVISIONING_PROFILE  perfil de aprovisionamiento en base64"
+          echo "  APPLE_TEAM_ID               identificador del equipo"
+          echo "Todo eso sale del Apple Developer Program (99 USD/año)."
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.modo == 'simulador'
+        with:
+          name: agritech-ios-simulador
+          path: apps/web/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          retention-days: 14
