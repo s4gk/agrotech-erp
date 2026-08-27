@@ -9,7 +9,7 @@ import { ToolRegistry } from './agent/tool-registry.service';
 
 /**
  * Smoke test de DI: arranca el grafo REAL de WhatsappAgentModule (que importa los
- * 16 módulos de dominio) con Prisma/Redis/Config simulados globalmente. Si algún
+ * 20 módulos de dominio) con Prisma/Redis/Config simulados globalmente. Si algún
  * grupo de herramientas no pudiera resolver su servicio (módulo no importado o
  * servicio no exportado), Nest fallaría aquí al instanciar. Verifica además que
  * el registry agrega el catálogo completo.
@@ -48,11 +48,17 @@ describe('WhatsappAgentModule (DI)', () => {
         'registrar_movimiento_financiero',
         'alertas_pendientes',
         'indicadores_finca',
+        'resumen_cartera',
+        'registrar_abono',
+        'confirmar_compra',
+        'estado_resultados',
+        'resumen_iva',
+        'reporte_vacunacion_ica',
         'confirmar_accion',
         'cancelar_accion',
       ]),
     );
-    expect(names.length).toBeGreaterThan(45);
+    expect(names.length).toBeGreaterThan(60);
 
     await moduleRef.close();
   });

@@ -34,6 +34,10 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { GenealogyModule } from '../genealogy/genealogy.module';
 import { NutritionModule } from '../nutrition/nutrition.module';
+import { ReceivablesModule } from '../receivables/receivables.module';
+import { PurchasesModule } from '../purchases/purchases.module';
+import { ReportsModule } from '../reports/reports.module';
+import { ComplianceModule } from '../compliance/compliance.module';
 
 // Grupos de herramientas (uno por dominio).
 import { AnimalsToolGroup } from './agent/tools/animals.tools';
@@ -52,6 +56,10 @@ import { NotificationsToolGroup } from './agent/tools/notifications.tools';
 import { AnalyticsToolGroup } from './agent/tools/analytics.tools';
 import { GenealogyToolGroup } from './agent/tools/genealogy.tools';
 import { NutritionToolGroup } from './agent/tools/nutrition.tools';
+import { ReceivablesToolGroup } from './agent/tools/receivables.tools';
+import { PurchasesToolGroup } from './agent/tools/purchases.tools';
+import { ReportsToolGroup } from './agent/tools/reports.tools';
+import { ComplianceToolGroup } from './agent/tools/compliance.tools';
 
 /** Todos los grupos de herramientas, en el orden en que se exponen al LLM. */
 const TOOL_GROUPS = [
@@ -71,6 +79,10 @@ const TOOL_GROUPS = [
   AnalyticsToolGroup,
   GenealogyToolGroup,
   NutritionToolGroup,
+  ReceivablesToolGroup,
+  PurchasesToolGroup,
+  ReportsToolGroup,
+  ComplianceToolGroup,
 ];
 
 /**
@@ -99,6 +111,10 @@ const TOOL_GROUPS = [
     AnalyticsModule,
     GenealogyModule,
     NutritionModule,
+    ReceivablesModule,
+    PurchasesModule,
+    ReportsModule,
+    ComplianceModule,
   ],
   controllers: [WhatsappAgentController, ChatbotAdminController],
   providers: [

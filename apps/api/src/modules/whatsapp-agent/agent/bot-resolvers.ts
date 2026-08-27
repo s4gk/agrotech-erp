@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { CounterpartyKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ResolvedIdentity } from '../dto/agent-intent';
 
@@ -96,5 +96,92 @@ export class BotResolvers {
     return {
       error: `¿En qué finca? Tienes varias: ${farms.map((f) => f.name).join(', ')}.`,
     };
+  }
+
+  /**
+   * Nombre comercial, razón social o NIT → Contraparte del tenant. Igual que
+   * con los animales, el usuario dice "Ganadería La Esperanza", no un UUID.
+   * Prefiere la coincidencia exacta antes que la parcial: si alguien escribe
+   * el nombre completo y existe tal cual, no debe salir un "es ambiguo"
+   * porque otro tercero lo contenga como prefijo.
+   */
+  async resolveCounterparty(
+    name: string,
+    identity: ResolvedIdentity,
+    kind?: CounterpartyKind,
+  ): Promise<{ id: string; label: string } | { error: string }> {
+    const clean = (name ?? '').trim();
+    if (!clean) return { error: 'No indicaste el cliente o proveedor.' };
+
+    const matches = await this.prisma.counterparty.findMany({
+      where: {
+        organizationId: identity.organizationId,
+        isActive: true,
+        // BOTH sirve para ambos lados, así que nunca se excluye.
+        ...(kind
+          ? { OR: [{ kind }, { kind: CounterpartyKind.BOTH }] }
+          : {}),
+        AND: [
+          {
+            OR: [
+              { legalName: { contains: clean, mode: 'insensitive' } },
+              { tradeName: { contains: clean, mode: 'insensitive' } },
+              { taxId: { contains: clean, mode: 'insensitive' } },
+            ],
+          },
+        ],
+      },
+      select: { id: true, legalName: true, tradeName: true },
+      take: 6,
+    });
+
+    if (matches.length === 0) {
+      return { error: `No encontré ningún cliente o proveedor que coincida con "${clean}".` };
+    }
+    const exact = matches.filter(
+      (c) =>
+        c.legalName?.toLowerCase() === clean.toLowerCase() ||
+        c.tradeName?.toLowerCase() === clean.toLowerCase(),
+    );
+    const pool = exact.length === 1 ? exact : matches;
+    if (pool.length > 1) {
+      const names = pool.map((c) => c.legalName ?? c.tradeName ?? '?').join(', ');
+      return { error: `Hay varios terceros que coinciden con "${clean}": ${names}. ¿Cuál es?` };
+    }
+    const c = pool[0];
+    return { id: c.id, label: c.legalName ?? c.tradeName ?? clean };
+  }
+
+  /** Nombre de insumo → Supply del tenant (mismo criterio exacto-antes-que-parcial). */
+  async resolveSupply(
+    name: string,
+    identity: ResolvedIdentity,
+  ): Promise<{ id: string; label: string; unit: string } | { error: string }> {
+    const clean = (name ?? '').trim();
+    if (!clean) return { error: 'No indicaste el insumo.' };
+
+    const matches = await this.prisma.supply.findMany({
+      where: {
+        organizationId: identity.organizationId,
+        isActive: true,
+        name: { contains: clean, mode: 'insensitive' },
+      },
+      select: { id: true, name: true, unit: true },
+      take: 6,
+    });
+
+    if (matches.length === 0) {
+      return { error: `No encontré ningún insumo que se llame "${clean}".` };
+    }
+    const exact = matches.filter((s) => s.name.toLowerCase() === clean.toLowerCase());
+    const pool = exact.length === 1 ? exact : matches;
+    if (pool.length > 1) {
+      return {
+        error: `Hay varios insumos que coinciden con "${clean}": ${pool
+          .map((s) => s.name)
+          .join(', ')}. ¿Cuál?`,
+      };
+    }
+    return { id: pool[0].id, label: pool[0].name, unit: pool[0].unit };
   }
 }

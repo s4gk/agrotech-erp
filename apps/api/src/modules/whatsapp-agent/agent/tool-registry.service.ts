@@ -12,6 +12,7 @@ import {
   roleAllowed,
 } from './tool.types';
 import { UserRole } from '@agrotech/shared';
+import { CounterpartyKind } from '@prisma/client';
 
 /** Forma de una herramienta en el formato que espera la API de OpenAI. */
 interface OpenAiTool {
@@ -98,6 +99,9 @@ export class ToolRegistry {
       },
       resolveAnimal: (tag: string) => this.resolvers.resolveAnimal(tag, identity),
       resolveFarmId: (hint?: string) => this.resolvers.resolveFarmId(identity, hint),
+      resolveCounterparty: (name: string, kind?: CounterpartyKind) =>
+        this.resolvers.resolveCounterparty(name, identity, kind),
+      resolveSupply: (name: string) => this.resolvers.resolveSupply(name, identity),
     };
   }
 

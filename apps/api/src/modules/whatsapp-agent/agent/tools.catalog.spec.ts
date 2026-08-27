@@ -14,6 +14,10 @@ import { NotificationsToolGroup } from './tools/notifications.tools';
 import { AnalyticsToolGroup } from './tools/analytics.tools';
 import { GenealogyToolGroup } from './tools/genealogy.tools';
 import { NutritionToolGroup } from './tools/nutrition.tools';
+import { ReceivablesToolGroup } from './tools/receivables.tools';
+import { PurchasesToolGroup } from './tools/purchases.tools';
+import { ReportsToolGroup } from './tools/reports.tools';
+import { ComplianceToolGroup } from './tools/compliance.tools';
 import { ToolGroup } from './tool.types';
 
 /**
@@ -43,13 +47,34 @@ describe('Catálogo de herramientas del chatbot', () => {
     new AnalyticsToolGroup(s),
     new GenealogyToolGroup(s),
     new NutritionToolGroup(s),
+    new ReceivablesToolGroup(s),
+    new PurchasesToolGroup(s),
+    new ReportsToolGroup(s),
+    new ComplianceToolGroup(s),
   ];
 
   const allTools = groups.flatMap((g) => g.tools());
 
-  it('cubre los 16 dominios y expone un catálogo amplio (>40 herramientas)', () => {
-    expect(groups).toHaveLength(16);
-    expect(allTools.length).toBeGreaterThan(40);
+  it('cubre los 20 dominios y expone un catálogo amplio (>60 herramientas)', () => {
+    expect(groups).toHaveLength(20);
+    expect(allTools.length).toBeGreaterThan(60);
+  });
+
+  it('cubre el bloque financiero-comercial (cartera, compras, reportes, IVA)', () => {
+    const names = allTools.map((t) => t.name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'resumen_cartera',
+        'cartera_por_edades',
+        'estado_cuenta_tercero',
+        'registrar_abono',
+        'registrar_compra',
+        'confirmar_compra',
+        'estado_resultados',
+        'kardex_insumo',
+        'resumen_iva',
+      ]),
+    );
   });
 
   it('todos los nombres son únicos', () => {

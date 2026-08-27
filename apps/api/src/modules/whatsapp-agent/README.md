@@ -34,8 +34,8 @@ chat. Las escrituras de alto impacto piden **confirmación**.
                                                                     │
                          ┌──────────────────────────────────────────┤
                          ▼                                          ▼
-                   ToolRegistry  ──despacha por nombre + RBAC──►  ~49 herramientas
-                   (catálogo OpenAI)                              (16 dominios)
+                   ToolRegistry  ──despacha por nombre + RBAC──►  ~65 herramientas
+                   (catálogo OpenAI)                              (20 dominios)
                          │                                          │
                          │  escrituras de alto impacto:             ▼
                          │  prepare → confirmar_accion        Servicios del ERP
@@ -65,7 +65,7 @@ chat. Las escrituras de alto impacto piden **confirmación**.
 
 | Archivo | Responsabilidad |
 |---|---|
-| `whatsapp-agent.module.ts` | Wiring por DI: importa los 16 módulos de dominio y registra los grupos de herramientas bajo el token `TOOL_GROUP`. |
+| `whatsapp-agent.module.ts` | Wiring por DI: importa los 20 módulos de dominio y registra los grupos de herramientas bajo el token `TOOL_GROUP`. |
 | `whatsapp-agent.controller.ts` | Webhook `POST /api/v1/whatsapp-agent/inbound` (firma + ACK + background). |
 | `whatsapp-agent.service.ts` | Orquestador: idempotencia → identidad → texto/voz → `ChatbotService` → respuesta. |
 | `identity-resolver.service.ts` | Zero-click auth: teléfono → `User`/`Worker` → `organizationId` + **rol**. |
@@ -76,14 +76,14 @@ chat. Las escrituras de alto impacto piden **confirmación**.
 | `agent/tool.types.ts` | `ToolDef`/`ToolGroup`/`ToolContext`, helper `roleAllowed`, token `TOOL_GROUP`. |
 | `agent/conversation.store.ts` | Historial multi-turno e idempotencia en **Redis** (con TTL y recorte). |
 | `agent/pending-action.store.ts` | Acciones pendientes de confirmación (memoria + TTL 10 min). |
-| `agent/bot-resolvers.ts` | Resolutores compartidos: chapeta→animal y finca por defecto (Prisma). |
+| `agent/bot-resolvers.ts` | Resolutores compartidos: chapeta→animal, finca por defecto, tercero→contraparte e insumo por nombre (Prisma). |
 | `agent/system-prompt.ts` | System prompt (rol, estilo WhatsApp, anti-alucinación, protocolo de confirmación). |
-| `agent/tools/*.tools.ts` | **16 grupos de herramientas**, uno por dominio. |
+| `agent/tools/*.tools.ts` | **20 grupos de herramientas**, uno por dominio. |
 | `dto/agent-intent.ts` | `ResolvedIdentity` (incluye `role`). |
 
 ---
 
-## 3. Catálogo de herramientas (~49)
+## 3. Catálogo de herramientas (~65)
 
 Cada grupo envuelve los servicios de un dominio. Las **escrituras de bajo impacto**
 se ejecutan directo; las de **alto impacto** (ventas, finanzas, dar de baja) van por
@@ -103,6 +103,10 @@ se ejecutan directo; las de **alto impacto** (ventas, finanzas, dar de baja) van
 | Insumos | `listar_insumos`, `resumen_insumos`, `crear_insumo` |
 | Trabajadores | `listar_trabajadores`, `listar_tareas`, `crear_tarea` |
 | Contrapartes | `listar_contrapartes`, `crear_contraparte` |
+| Compras | `registrar_compra`, `confirmar_compra`🔒, `anular_compra`🔒, `listar_compras`, `resumen_compras` |
+| Cartera | `resumen_cartera`, `cartera_por_edades`, `estado_cuenta_tercero`, `registrar_abono`🔒, `listar_abonos` |
+| Reportes | `estado_resultados`, `kardex_insumo`, `resumen_iva` |
+| Cumplimiento | `inventario_sinigan`, `reporte_vacunacion_ica`, `listar_guias_movilizacion` |
 | Notificaciones | `alertas_pendientes`, `marcar_alertas_leidas` |
 | Analytics | `indicadores_finca`, `tablero_ejecutivo`, `comparar_fincas` |
 | Genealogía | `consanguinidad_animal`, `pedigri_animal` |
@@ -114,6 +118,27 @@ se ejecutan directo; las de **alto impacto** (ventas, finanzas, dar de baja) van
 **Añadir una herramienta nueva** = crear/editar un `*.tools.ts` (un `ToolDef` con
 `name`, `description`, `parameters` JSON-Schema, `handler`, y `roles` opcional) y, si
 es un grupo nuevo, registrarlo en `TOOL_GROUPS` del módulo.
+
+### 3.1 Bloque financiero-comercial
+
+Los cuatro grupos añadidos en agosto de 2026 traducen la jerga del usuario al
+modelo contable, que es donde estaba el riesgo:
+
+- **Lado de la cartera**: el usuario dice "clientes"/"proveedores"; la herramienta
+  lo traduce a `INBOUND`/`OUTBOUND`. Nunca se le pide al LLM que acierte la
+  convención contable.
+- **Abonos**: `registrar_abono` muestra el **saldo actual** en el resumen de
+  confirmación y advierte si el monto lo excede (el remanente queda a favor). El
+  cruce es FIFO sobre los documentos abiertos, igual que en la web.
+- **Compras en dos tiempos**: `registrar_compra` crea un **BORRADOR** (sin efecto
+  en inventario ni en resultados) y se ejecuta directo; `confirmar_compra` es la
+  que mueve stock, causa el egreso y abre la CxP, y por eso sí exige confirmación.
+- **Documentos por número de factura**: nadie dicta un UUID por WhatsApp, así que
+  las compras se localizan por `invoiceNumber` o por el código corto que se
+  muestra en los listados; si hay más de una coincidencia, se pregunta.
+- **Reportes recortados**: `estado_resultados`, `kardex_insumo` y `resumen_iva`
+  devuelven en la web mucho detalle para pantalla y exportación; aquí se resumen
+  a lo que se puede leer en un chat, y los CSV/Excel se remiten a la web.
 
 ---
 
@@ -202,7 +227,10 @@ pnpm -C apps/api jest src/modules/whatsapp-agent
 ```
 - `agent/tool-registry.service.spec.ts` — RBAC + confirmación de dos pasos.
 - `agent/tools.catalog.spec.ts` — catálogo (nombres únicos, esquemas válidos).
-- `whatsapp-agent.module.spec.ts` — el grafo DI completo instancia y registra ~49 tools.
+- `agent/tools/financial.tools.spec.ts` — cartera/compras/reportes: traducción de
+  lenguaje natural al dominio, lado de la cartera, parseo de renglones y que las
+  escrituras de alto impacto NO se ejecuten sin confirmar.
+- `whatsapp-agent.module.spec.ts` — el grafo DI completo instancia y registra ~65 tools.
 ```
 
 ---

@@ -1,3 +1,4 @@
+import { CounterpartyKind } from '@prisma/client';
 import { UserRole } from '@agrotech/shared';
 import { ResolvedIdentity } from '../dto/agent-intent';
 
@@ -53,6 +54,21 @@ export interface ToolContext {
   resolveFarmId(
     hint?: string,
   ): Promise<{ farmId: string } | { error: string }>;
+
+  /**
+   * Resuelve un cliente/proveedor por razón social, nombre comercial o NIT.
+   * `kind` acota la búsqueda al lado que corresponda (CLIENT para cartera por
+   * cobrar, SUPPLIER para compras); BOTH siempre entra.
+   */
+  resolveCounterparty(
+    name: string,
+    kind?: CounterpartyKind,
+  ): Promise<{ id: string; label: string } | { error: string }>;
+
+  /** Resuelve un insumo por nombre (para kardex y movimientos de inventario). */
+  resolveSupply(
+    name: string,
+  ): Promise<{ id: string; label: string; unit: string } | { error: string }>;
 }
 
 /** Definición de una herramienta invocable por el LLM. */
