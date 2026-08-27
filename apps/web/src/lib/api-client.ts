@@ -7,12 +7,58 @@ import { useAuthStore } from '@/store/auth.store';
  * En la web es RELATIVA a propósito: el mismo origen sirve la app y hace de
  * proxy al API, así no hay CORS ni configuración por entorno.
  *
- * Dentro de una envoltura nativa (Capacitor) eso NO funciona: la app se sirve
- * desde `capacitor://localhost`, y una ruta relativa apuntaría a sí misma en
- * vez de al servidor. Por eso se permite fijarla con `VITE_API_BASE_URL` al
- * compilar el paquete nativo.
+ * Dentro de una envoltura nativa eso NO funciona: la app se sirve desde un
+ * origen local del dispositivo, y una ruta relativa apuntaría a sí misma.
+ *
+ * ── Por qué es configurable en caliente y no solo al compilar ────────────────
+ * Hornear la dirección en el APK obliga a recompilar y reinstalar cada vez que
+ * el servidor cambia de sitio. Y cambia: hoy es una IP con puerto alto que las
+ * redes móviles bloquean, mañana será el dominio con HTTPS, y en el campo puede
+ * ser la dirección local de la finca. Que se pueda escribir desde la propia
+ * app convierte un problema de compilación en un ajuste de treinta segundos.
  */
-export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+const CLAVE_SERVIDOR = 'agrotech.api-base';
+
+/** Dirección por defecto: la horneada al compilar, o la relativa de la web. */
+const BASE_POR_DEFECTO = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+
+/** Dirección que el usuario haya fijado a mano en este dispositivo, si existe. */
+function baseGuardada(): string | null {
+  try {
+    const v = localStorage.getItem(CLAVE_SERVIDOR);
+    return v && v.trim() ? v.trim() : null;
+  } catch {
+    // Modo privado o almacenamiento bloqueado: se sigue con la de por defecto.
+    return null;
+  }
+}
+
+export const API_BASE = baseGuardada() ?? BASE_POR_DEFECTO;
+
+/** ¿La app está usando una dirección distinta a la de fábrica? */
+export function servidorPersonalizado(): boolean {
+  return baseGuardada() !== null;
+}
+
+/**
+ * Cambia el servidor y recarga la app.
+ *
+ * Se recarga a propósito: hay estado (sesión, cachés de consultas) atado al
+ * servidor anterior, y arrastrarlo a otro es pedir incoherencias difíciles de
+ * rastrear. Empezar limpio es más barato que depurar eso.
+ */
+export function fijarServidor(base: string | null): void {
+  try {
+    if (base && base.trim()) {
+      localStorage.setItem(CLAVE_SERVIDOR, base.trim().replace(/\/+$/, ''));
+    } else {
+      localStorage.removeItem(CLAVE_SERVIDOR);
+    }
+  } catch {
+    /* sin almacenamiento no hay nada que guardar */
+  }
+  window.location.reload();
+}
 
 export const apiClient = axios.create({
   baseURL: API_BASE,

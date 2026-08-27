@@ -15,7 +15,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import axios from 'axios';
-import { apiClient } from '@/lib/api-client';
+import { API_BASE, apiClient, fijarServidor, servidorPersonalizado } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth.store';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
@@ -77,6 +77,75 @@ interface LoginData {
   country?: string | null;
   role?: string;
   mfaRequired?: boolean;
+}
+
+/**
+ * Ajuste de la dirección del servidor.
+ *
+ * Existe porque la app instalada no siempre puede alcanzar la dirección con la
+ * que se compiló: una IP con puerto alto la bloquean muchas redes móviles, y la
+ * dirección definitiva (el dominio con HTTPS) todavía no existe. Sin esto, cada
+ * cambio de servidor obliga a recompilar el APK y reinstalarlo.
+ *
+ * Solo se muestra en la app empaquetada: en la web el API va por el mismo
+ * origen y no hay nada que configurar.
+ */
+function AjusteServidor() {
+  const [abierto, setAbierto] = useState(false);
+  const [valor, setValor] = useState(API_BASE);
+
+  // En la web la base es relativa; ahí este control sobra y solo confundiría.
+  if (API_BASE.startsWith('/')) return null;
+
+  return (
+    <div className="mt-4 border-t border-border pt-3">
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        className="flex w-full items-center justify-between text-[11px] text-muted-foreground hover:text-foreground"
+      >
+        <span>Servidor</span>
+        <span className="truncate pl-2 font-mono">{API_BASE}</span>
+      </button>
+
+      {abierto && (
+        <div className="mt-2 space-y-2">
+          <Input
+            value={valor}
+            onChange={(e) => setValor(e.target.value)}
+            placeholder="https://servidor/api/v1"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            className="h-10 text-xs font-mono"
+          />
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              className="h-9 flex-1 text-xs"
+              onClick={() => fijarServidor(valor)}
+              disabled={!valor.trim() || valor.trim() === API_BASE}
+            >
+              Guardar y recargar
+            </Button>
+            {servidorPersonalizado() && (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 text-xs"
+                onClick={() => fijarServidor(null)}
+              >
+                Restablecer
+              </Button>
+            )}
+          </div>
+          <p className="text-[10px] leading-relaxed text-muted-foreground">
+            Cambia esto solo si te lo indicaron. Debe terminar en <code>/api/v1</code>.
+          </p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function LoginPage() {
@@ -240,6 +309,8 @@ export function LoginPage() {
                 'Iniciar sesión'
               )}
             </Button>
+            <AjusteServidor />
+
           </form>
 
           {/* Enlace al registro */}
