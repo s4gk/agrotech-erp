@@ -86,6 +86,10 @@ except Exception:
 PY
 
 cat <<EOF
+  Descargar el instalable de Android (Chrome bloquea los APK por HTTP,
+  por el túnel sí deja):
+    $URL/app.apk
+
   En el teléfono:
     1. Abre esa URL en Chrome (Android) o Safari (iPhone)
     2. Entra con demo@agrotech.co / Demo2026!
