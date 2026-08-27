@@ -9,7 +9,13 @@
     "type-check": "pnpm --recursive type-check",
     "test": "pnpm --recursive test",
     "format": "prettier --write \"**/*.{ts,tsx,json,md}\" --ignore-path .gitignore",
-    "audit:mobile": "CHROME=${CHROME:-$(ls -d $HOME/.cache/ms-playwright/chromium-*/chrome-linux64/chrome 2>/dev/null | tail -1)} node scripts/audit-mobile.mjs"
+    "audit:mobile": "CHROME=${CHROME:-$(ls -d $HOME/.cache/ms-playwright/chromium-*/chrome-linux64/chrome 2>/dev/null | tail -1)} node scripts/audit-mobile.mjs",
+    "preflight": "bash scripts/preflight.sh",
+    "deploy": "bash scripts/deploy.sh",
+    "verify": "bash scripts/verify-all.sh",
+    "verify:rfid": "bash scripts/verify-rfid.sh",
+    "watchdog": "bash scripts/watchdog.sh",
+    "backup": "bash scripts/backup.sh"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^8.68.0",
