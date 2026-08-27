@@ -57,13 +57,31 @@ const CSP = [
   "worker-src 'self' blob:",
 ].join('; ');
 
-function setSecurityHeaders(res) {
+function setSecurityHeaders(res, req) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Content-Security-Policy', CSP);
-  // Efectivo solo bajo HTTPS; inofensivo en HTTP. Se prepara para TLS.
-  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+
+  // HSTS SOLO cuando la petición llegó de verdad por HTTPS.
+  //
+  // Antes se mandaba siempre, con el comentario de que en HTTP era inofensivo.
+  // No lo es, por dos motivos:
+  //
+  //  1. Este servidor no tiene TLS. Un navegador que registre "usa siempre
+  //     HTTPS para este host" no puede conectarse — y max-age es de UN AÑO.
+  //     Sacar a la gente del sistema durante un año por una cabecera decorativa
+  //     es un precio absurdo.
+  //  2. Cuando se pasa por un túnel HTTPS, la cabecera SÍ se registra, y con
+  //     `includeSubDomains` se aplica a todo el dominio del túnel — que es de
+  //     un tercero. Envenenar el dominio de otro no es cosa nuestra.
+  //
+  // Detrás de un proxy TLS (Caddy, el túnel) llega `x-forwarded-proto: https`;
+  // ahí sí corresponde anunciarlo.
+  const proto = req.headers['x-forwarded-proto'];
+  if (proto === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
 }
 
 function proxy(req, res) {
@@ -107,12 +125,12 @@ function serveStatic(req, res) {
   let filepath = path.join(DIST, pathname);
 
   if (!filepath.startsWith(DIST)) {
-    setSecurityHeaders(res);
+    setSecurityHeaders(res, req);
     res.writeHead(403);
     return res.end('Forbidden');
   }
 
-  setSecurityHeaders(res);
+  setSecurityHeaders(res, req);
 
   fs.stat(filepath, (err, stat) => {
     if (err || !stat.isFile()) {
