@@ -27,6 +27,7 @@ const MIME = {
   '.ttf': 'font/ttf',
   '.txt': 'text/plain; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
+  '.apk': 'application/vnd.android.package-archive',
 };
 
 const PROXY_TIMEOUT_MS = 30_000;
@@ -135,8 +136,45 @@ function serveStatic(req, res) {
   });
 }
 
+/**
+ * Descarga del instalable de Android.
+ *
+ * Vive fuera de `dist/` a propósito: esa carpeta se borra y se regenera en cada
+ * compilación de la web, así que el APK desaparecería en el siguiente deploy.
+ * Se sirve el más reciente de `dist-movil/`, con el tipo MIME que hace que
+ * Android ofrezca instalarlo en vez de guardarlo como un archivo cualquiera.
+ */
+function serveApk(req, res) {
+  const dir = path.join(__dirname, 'dist-movil');
+  let apks = [];
+  try {
+    apks = fs.readdirSync(dir).filter((f) => f.endsWith('.apk'));
+  } catch {
+    /* la carpeta puede no existir todavía */
+  }
+  if (apks.length === 0) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Todavía no hay un APK publicado.');
+  }
+  // El más reciente por fecha de modificación.
+  const elegido = apks
+    .map((f) => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs }))
+    .sort((a, b) => b.t - a.t)[0].f;
+  const ruta = path.join(dir, elegido);
+
+  res.setHeader('Content-Type', MIME['.apk']);
+  res.setHeader('Content-Disposition', `attachment; filename="${elegido}"`);
+  res.setHeader('Content-Length', fs.statSync(ruta).size);
+  // Sin caché: al publicar una versión nueva no debe servirse la vieja.
+  res.setHeader('Cache-Control', 'no-store');
+  fs.createReadStream(ruta)
+    .on('error', () => { res.writeHead(404); res.end('No se pudo leer el APK'); })
+    .pipe(res);
+}
+
 http.createServer((req, res) => {
   if (req.url.startsWith('/api') || req.url.startsWith('/uploads')) return proxy(req, res);
+  if (req.url === '/app.apk' || req.url === '/descargar') return serveApk(req, res);
   return serveStatic(req, res);
 }).listen(WEB_PORT, BIND, () => {
   console.log(`[web] serving ${DIST} on http://${BIND}:${WEB_PORT}`);
