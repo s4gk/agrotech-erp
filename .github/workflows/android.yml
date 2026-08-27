@@ -38,8 +38,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          registry-url: 'https://npm.pkg.github.com'
-          scope: '@s4gk'
 
       # La compilación de Android necesita un JDK; el SDK ya viene en el runner.
       - uses: actions/setup-java@v4
@@ -47,9 +45,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - run: pnpm install --frozen-lockfile
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Solo la web y lo que ella necesita. Instalar todo el workspace
+      # arrastraría @s4gk/wa-agent, que es dependencia del API y no pinta nada
+      # en el APK: además es privado y obligaría a conceder accesos que este
+      # flujo no requiere.
+      - run: pnpm install --frozen-lockfile --filter @agrotech/web... --filter @agrotech/shared
 
       # `shared` primero: la web importa sus tipos y si no se recompila, tsc
       # puede salir con 0 sin emitir y dejar un dist viejo.
