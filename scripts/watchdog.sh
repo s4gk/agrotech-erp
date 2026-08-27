@@ -101,10 +101,18 @@ except Exception:
     pass
 " 2>/dev/null)
   if [ -n "$INFO" ]; then
+    REINICIOS=$(echo "$INFO" | awk '{print $1}')
     UPTIME_MS=$(echo "$INFO" | awk '{print $2}')
     UPTIME_MIN=$(( ($(date +%s%3N) - UPTIME_MS) / 60000 ))
-    if [ "$UPTIME_MIN" -lt 3 ]; then
-      avisar "reinicio-$app" "$app lleva ${UPTIME_MIN} min en pie: puede estar reiniciando en bucle"
+    CONTADOR="$ESTADO_DIR/reinicios-$app"
+    PREVIO=$(cat "$CONTADOR" 2>/dev/null || echo "$REINICIOS")
+    echo "$REINICIOS" > "$CONTADOR"
+
+    NUEVOS=$(( REINICIOS - PREVIO ))
+    if [ "$NUEVOS" -ge 2 ] && [ "$UPTIME_MIN" -lt 5 ]; then
+      # Dos o más reinicios entre corridas Y sigue recién levantado: eso sí es
+      # un bucle, no un despliegue.
+      avisar "reinicio-$app" "$app reinició ${NUEVOS} veces en los últimos minutos: está en bucle"
     else
       resuelto "reinicio-$app"
     fi
