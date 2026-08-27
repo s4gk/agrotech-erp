@@ -40,3 +40,6 @@ apps/web/android/build/
 apps/web/android/.gradle/
 apps/web/android/app/src/main/assets/public/
 apps/web/android/local.properties
+
+# APK descargado de CI: no se versiona el binario
+dist-movil/
