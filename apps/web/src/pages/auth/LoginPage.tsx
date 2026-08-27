@@ -28,13 +28,45 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-/** Mensaje de error diferenciado por status HTTP. */
+/**
+ * Mensaje de error del login.
+ *
+ * Distingue "no llegué al servidor" de "el servidor me contestó mal", que son
+ * problemas completamente distintos y antes caían en el mismo comodín
+ * ("Error del servidor, intenta de nuevo"). Ese mensaje aparecía igual con el
+ * servidor caído, sin señal, con CORS bloqueado o con un 500 — y no daba una
+ * sola pista de por dónde empezar a mirar. Diagnosticar la app instalada se
+ * volvió adivinar.
+ */
 function loginErrorMessage(error: unknown, mfaStep: boolean): string {
   if (mfaStep) return 'Código de verificación de 6 dígitos inválido';
-  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+
+  if (!axios.isAxiosError(error)) return 'Error inesperado, intenta de nuevo';
+
+  const status = error.response?.status;
+
+  // Sin respuesta: la petición ni siquiera llegó a contestarse. Es lo que pasa
+  // sin señal, con el servidor apagado, con el puerto bloqueado por la red
+  // móvil, o cuando el navegador corta la petición (CORS, contenido mixto).
+  if (!error.response) {
+    const destino = apiClient.defaults.baseURL ?? '(sin configurar)';
+    if (error.code === 'ECONNABORTED') {
+      return `El servidor tardó demasiado en responder.\nDestino: ${destino}`;
+    }
+    return (
+      'No se pudo contactar el servidor. Revisa tu conexión.\n' +
+      `Destino: ${destino}\n` +
+      `Detalle: ${error.code ?? error.message}`
+    );
+  }
+
   if (status === 429) return 'Demasiados intentos, espera un momento';
   if (status === 401) return 'Correo o contraseña incorrectos';
-  return 'Error del servidor, intenta de nuevo';
+  if (status === 403) return 'El servidor rechazó la petición (403).';
+  if (status !== undefined && status >= 500) {
+    return `El servidor falló (${status}). Intenta de nuevo.`;
+  }
+  return `Respuesta inesperada del servidor (${status}).`;
 }
 
 interface LoginData {
@@ -186,7 +218,7 @@ export function LoginPage() {
             {mutation.isError && (
               <div className="p-3.5 rounded-xl border border-destructive/20 bg-destructive/5 text-destructive flex items-start gap-2.5">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                <p className="text-xs font-semibold leading-normal">
+                <p className="whitespace-pre-line text-xs font-semibold leading-normal">
                   {loginErrorMessage(mutation.error, mfaStep)}
                 </p>
               </div>
