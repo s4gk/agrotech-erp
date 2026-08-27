@@ -1716,3 +1716,51 @@ model PurchaseItem {
   @@index([supplyId])
   @@map("purchase_items")
 }
+
+// ─── AUDITORÍA ──────────────────────────────────────────────────────────────
+// 52 modelos y ninguno registraba quién cambió qué. Con el agente de WhatsApp
+// escribiendo a lo ancho del ERP eso pasó de ser una deuda a ser un riesgo:
+// una orden por voz que mueve inventario o registra un abono tiene que dejar
+// rastro de quién la dio, por dónde y sobre qué documento.
+
+/// Por dónde entró la acción. Sirve para responder "¿esto lo hizo alguien en la
+/// web o se lo dictó al bot por WhatsApp?", que es la primera pregunta cuando
+/// aparece un movimiento raro.
+enum AuditChannel {
+  WEB
+  API
+  WHATSAPP
+  SYSTEM
+}
+
+model AuditLog {
+  id             String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  /// Id del actor (User.id o Worker.id). Sin FK a propósito: el rastro debe
+  /// sobrevivir al borrado del usuario que lo generó.
+  actorId        String?      @map("actor_id") @db.Uuid
+  actorType      String?      @map("actor_type")
+  /// Nombre en el momento del hecho. Se congela: si la persona se renombra
+  /// después, el registro debe seguir diciendo quién era entonces.
+  actorName      String?      @map("actor_name")
+  channel        AuditChannel @default(WEB)
+  /// Acción en punto: "sales.create", "receivables.payment", "purchases.confirm".
+  action         String
+  /// Entidad afectada y su id, para poder reconstruir la historia de un documento.
+  entity         String?
+  entityId       String?      @map("entity_id")
+  /// Resumen legible: es lo que se lee en la vista de auditoría.
+  summary        String?
+  /// Estado antes/después. Se guardan REDACTADOS (sin contraseñas ni tokens).
+  before         Json?
+  after          Json?
+  ip             String?
+  userAgent      String?      @map("user_agent")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, action, createdAt])
+  @@index([organizationId, entity, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}

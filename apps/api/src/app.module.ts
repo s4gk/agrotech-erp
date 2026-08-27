@@ -5,6 +5,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { validateEnv } from './config/env.validation';
 import { HealthCheckModule } from './common/health/health-check.module';
+import { AuditModule } from './common/audit/audit.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './config/redis.module';
 import { StorageModule } from './common/storage/storage.module';
@@ -49,6 +50,7 @@ import { WhatsappAgentModule } from './modules/whatsapp-agent/whatsapp-agent.mod
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     HealthCheckModule,
     PrismaModule,
+    AuditModule,
     RedisModule,
     StorageModule,
     EmailModule,
