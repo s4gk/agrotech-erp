@@ -30,9 +30,39 @@ async function bootstrap() {
   // aislado por tenant: GET /api/v1/peritajes/:id/files/:kind/:filename
   // (ver PeritajesController + FileAccessGuard). Aquí no se monta nada estático.
 
-  // CORS — solo permite el frontend configurado
+  // CORS — lista blanca explícita de orígenes permitidos.
+  //
+  // No es solo el sitio web: la app empaquetada con Capacitor NO se sirve desde
+  // el servidor, sino desde un origen local del propio dispositivo
+  // (`https://localhost` en Android, `capacitor://localhost` en iOS). Con un
+  // único origen configurado, toda petición desde la app instalada se rechazaba
+  // y la pantalla mostraba "error del servidor" sin más pista.
+  //
+  // Se mantiene la lista blanca en vez de reflejar el origen recibido: eso
+  // último, con `credentials: true`, equivale a no tener CORS.
+  const origenesPermitidos = [
+    config.get<string>('FRONTEND_URL') ?? 'http://localhost:5173',
+    // App nativa (Capacitor). Son orígenes del dispositivo, no direcciones
+    // públicas: nadie puede reclamarlos desde internet.
+    'https://localhost',
+    'capacitor://localhost',
+    // Desarrollo local con Vite.
+    'http://localhost:5173',
+    ...(config.get<string>('CORS_EXTRA_ORIGINS') ?? '')
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
+  ];
+
   app.enableCors({
-    origin: config.get<string>('FRONTEND_URL') ?? 'http://localhost:5173',
+    origin: (origin, callback) => {
+      // Sin cabecera Origin (curl, apps nativas sin webview, health checks):
+      // no hay nada que proteger, CORS solo aplica a peticiones de navegador.
+      if (!origin) return callback(null, true);
+      if (origenesPermitidos.includes(origin)) return callback(null, true);
+      console.warn(`[cors] origen rechazado: ${origin}`);
+      return callback(null, false);
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   });

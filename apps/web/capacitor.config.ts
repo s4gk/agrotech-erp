@@ -24,6 +24,18 @@ const config: CapacitorConfig = {
     // El WebView pide un origen seguro para registrar el service worker y para
     // Web Bluetooth, igual que un navegador. `https` local lo garantiza.
     androidScheme: 'https',
+
+    // ⚠️ TEMPORAL — se quita el día que el servidor tenga HTTPS.
+    //
+    // La app se sirve desde `https://localhost` y el API todavía vive en
+    // `http://…`. El WebView bloquea eso como contenido mixto y toda petición
+    // moría antes de salir: la pantalla decía "error del servidor" sin más.
+    //
+    // Permitirlo abre una ventana real —el tráfico con el API viaja sin cifrar
+    // y alguien en la misma red Wi-Fi de la finca podría leerlo— y por eso va
+    // acompañado de `network_security_config.xml`, que restringe el tráfico sin
+    // cifrar a UN host concreto en vez de a todo internet.
+    allowMixedContent: true,
   },
 
   server: {
