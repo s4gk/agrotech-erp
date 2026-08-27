@@ -306,6 +306,51 @@ export class ReceivablesToolGroup implements ToolGroup {
           return `💵 Abonos:\n${capList(lines, 15)}`;
         },
       },
+
+      {
+        name: 'listar_vencidos',
+        description:
+          'Clientes con facturas vencidas, del más moroso al menos. Es la lista de ' +
+          'gestión de cobranza del día. Usa esta y no cartera_por_edades cuando pregunten ' +
+          '"a quién hay que cobrarle" o "quién está vencido".',
+        roles: CARTERA_ROLES,
+        parameters: {
+          type: 'object',
+          properties: {
+            dias_minimos: {
+              type: 'number',
+              description: 'Solo los que llevan al menos estos días de mora (por defecto 1).',
+            },
+          },
+        },
+        handler: async (args, ctx) => {
+          const minimo = toNum(args.dias_minimos) ?? 1;
+          const r = await this.receivables.aging(ctx.identity.organizationId, {
+            direction: PaymentDirection.INBOUND,
+          });
+          // `total - current` es lo VENCIDO: el saldo corriente no se cobra todavía.
+          const morosos = r.buckets
+            .filter((b) => b.daysOverdue >= minimo && b.total - b.current > 0)
+            .sort((a, b) => b.daysOverdue - a.daysOverdue);
+
+          if (morosos.length === 0) {
+            return minimo > 1
+              ? `Nadie lleva ${minimo} días o más de mora.`
+              : 'No hay cartera vencida: todos al día.';
+          }
+          const lineas = morosos.map(
+            (b) =>
+              `• *${b.legalName}*: ${cop(b.total - b.current)} vencido — ${b.daysOverdue} días` +
+              (b.d90Plus > 0 ? ` (${cop(b.d90Plus)} con más de 90)` : ''),
+          );
+          const total = morosos.reduce((a, b) => a + (b.total - b.current), 0);
+          return (
+            `*Cartera vencida*: ${cop(total)} en ${morosos.length} ${morosos.length === 1 ? 'cliente' : 'clientes'}\n\n` +
+            capList(lineas, 15)
+          );
+        },
+      },
+
     ];
   }
 }

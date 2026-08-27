@@ -81,7 +81,7 @@ export class AgroAgentService implements OnModuleInit {
     const adapter = new LegacyToolsetAdapter(
       this.groups.map((g) => ({ domain: domainOfGroup(g), tools: g.tools() })),
       this.resolvers,
-      (ctx) => this.identityFor(ctx.convKey),
+      (ctx) => this.tryIdentityFor(ctx.convKey),
     );
 
     this.engine = new AgentEngine({
@@ -132,7 +132,19 @@ export class AgroAgentService implements OnModuleInit {
       },
     });
 
-    await this.engine.start();
+    try {
+      await this.engine.start();
+    } catch (err) {
+      // El agente es una función del ERP, no su cimiento: si no levanta, el
+      // resto del sistema tiene que seguir en pie. Antes, una excepción aquí
+      // dejaba a Nest sin arrancar y la API entraba en bucle de reinicio.
+      this.engine = undefined;
+      this.logger.error(
+        `El agente de WhatsApp no pudo iniciar y queda desactivado: ${(err as Error).message}`,
+      );
+      return;
+    }
+
     const toolCount = this.groups.reduce((a, g) => a + g.tools().length, 0);
     this.logger.log(
       `Agente de WhatsApp activo: ${toolCount} herramientas en ${this.groups.length} dominios.`,
@@ -170,12 +182,16 @@ export class AgroAgentService implements OnModuleInit {
     }
   }
 
-  private identityFor(convKey: string): ResolvedIdentity {
-    const found = this.identities.get(convKey);
-    if (found) return found;
-    // No debería ocurrir: el motor solo ejecuta herramientas tras resolver la
-    // identidad. Se falla ruidosamente en vez de operar sin tenant.
-    throw new Error(`Identidad no resuelta para la conversación ${convKey}`);
+  /**
+   * Identidad de la conversación, o `null` si todavía no hay ninguna.
+   *
+   * El motor pide el catálogo de herramientas al ARRANCAR, con un contexto sin
+   * conversación. Lanzar ahí tumbaba el arranque de toda la API — el bot es una
+   * función del ERP, no al revés. Devolver null deja que el adaptador liste el
+   * catálogo sin filtrar por rol, que es lo correcto para un sondeo sin usuario.
+   */
+  private tryIdentityFor(convKey: string): ResolvedIdentity | null {
+    return this.identities.get(convKey) ?? null;
   }
 
   private identityFromUser(user: AgentUser): ResolvedIdentity {

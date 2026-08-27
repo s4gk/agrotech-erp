@@ -97,6 +97,13 @@ export class ToolRegistry {
           `que confirme con SÍ o cancele con NO:\n${summary}`
         );
       },
+      /**
+       * El motor legado no tiene transporte de adjuntos: se responde `false`
+       * para que la herramienta caiga en su texto de respaldo. Devolver `true`
+       * en falso dejaría a la persona esperando un PDF que nadie va a mandar.
+       */
+      sendDocument: async () => false,
+
       resolveAnimal: (tag: string) => this.resolvers.resolveAnimal(tag, identity),
       resolveFarmId: (hint?: string) => this.resolvers.resolveFarmId(identity, hint),
       resolveCounterparty: (name: string, kind?: CounterpartyKind) =>

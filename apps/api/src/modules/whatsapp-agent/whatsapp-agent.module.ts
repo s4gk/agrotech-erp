@@ -15,6 +15,13 @@ import { ConversationStore } from './agent/conversation.store';
 import { PendingActionStore } from './agent/pending-action.store';
 import { BotResolvers } from './agent/bot-resolvers';
 import { ToolRegistry } from './agent/tool-registry.service';
+
+// Motor del agente (@s4gk/wa-agent) y sus piezas de infraestructura.
+import { AgroAgentService } from './engine/agro-agent.service';
+import { RedisSessionStore } from './engine/redis-session.store';
+import { RedisBudgetProvider } from './engine/redis-budget.provider';
+import { WaMediaService } from './engine/wa-media.service';
+import { WaMediaController } from './engine/wa-media.controller';
 import { TOOL_GROUP, ToolGroup } from './agent/tool.types';
 
 // Módulos de dominio cuyos servicios envuelven las herramientas.
@@ -116,7 +123,7 @@ const TOOL_GROUPS = [
     ReportsModule,
     ComplianceModule,
   ],
-  controllers: [WhatsappAgentController, ChatbotAdminController],
+  controllers: [WhatsappAgentController, ChatbotAdminController, WaMediaController],
   providers: [
     // Transporte e identidad.
     WhatsappAgentService,
@@ -124,7 +131,12 @@ const TOOL_GROUPS = [
     AudioProcessorService,
     // Administración (estado + vinculación de teléfonos).
     ChatbotAdminService,
-    // Núcleo del agente.
+    // Motor del agente sobre @s4gk/wa-agent.
+    AgroAgentService,
+    RedisSessionStore,
+    RedisBudgetProvider,
+    WaMediaService,
+    // Núcleo legado: se conserva mientras el motor nuevo se verifica en producción.
     ChatbotService,
     ConversationStore,
     PendingActionStore,

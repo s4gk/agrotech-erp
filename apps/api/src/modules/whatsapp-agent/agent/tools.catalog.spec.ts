@@ -49,7 +49,7 @@ describe('Catálogo de herramientas del chatbot', () => {
     new NutritionToolGroup(s),
     new ReceivablesToolGroup(s),
     new PurchasesToolGroup(s),
-    new ReportsToolGroup(s),
+    new ReportsToolGroup(s, s),
     new ComplianceToolGroup(s),
   ];
 

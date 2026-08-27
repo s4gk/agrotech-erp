@@ -4,7 +4,9 @@ import { AudioProcessorService, TranscriptionError } from './audio-processor.ser
 import { IdentityResolverService, UnknownSenderError } from './identity-resolver.service';
 import { ResolvedIdentity } from './dto/agent-intent';
 import { TwilioWebhookDto } from './dto/twilio-webhook.dto';
+import { ConfigService } from '@nestjs/config';
 import { ChatbotService } from './agent/chatbot.service';
+import { AgroAgentService } from './engine/agro-agent.service';
 import { ConversationStore } from './agent/conversation.store';
 
 /**
@@ -25,15 +27,46 @@ export class WhatsappAgentService {
   private readonly logger = new Logger(WhatsappAgentService.name);
 
   constructor(
+    private readonly config: ConfigService,
     private readonly identityResolver: IdentityResolverService,
     private readonly audioProcessor: AudioProcessorService,
     private readonly chatbot: ChatbotService,
     private readonly conversations: ConversationStore,
     private readonly messaging: MessagingService,
+    private readonly engine: AgroAgentService,
   ) {}
+
+  /**
+   * ¿Se atiende con el motor nuevo (@s4gk/wa-agent) o con el bucle legado?
+   *
+   * El conmutador existe para poder volver atrás SIN desplegar: si el motor
+   * nuevo se comporta raro en producción, se cambia la variable y se recarga.
+   * Por defecto activo; `WHATSAPP_ENGINE=legacy` vuelve al anterior.
+   */
+  private get useEngine(): boolean {
+    if (!this.engine.enabled) return false;
+    return (this.config.get<string>('WHATSAPP_ENGINE') ?? 'v2') !== 'legacy';
+  }
 
   /** Punto de entrada del controller (fire-and-forget). NUNCA lanza. */
   async handleInbound(payload: TwilioWebhookDto): Promise<void> {
+    // El motor nuevo trae SU PROPIA deduplicación, transcripción de voz,
+    // rate-limit y confirmación: recibe el webhook crudo y hace todo el ciclo.
+    // Por eso se deriva antes de la idempotencia de aquí, que duplicaría el
+    // trabajo y además consumiría el MessageSid que el motor necesita ver.
+    if (this.useEngine) {
+      try {
+        await this.engine.handleTwilioWebhook(
+          payload as unknown as Record<string, unknown>,
+        );
+      } catch (err) {
+        this.logger.error(
+          `El motor del agente falló con ${payload.MessageSid}: ${(err as Error).message}`,
+        );
+      }
+      return;
+    }
+
     // 1) Idempotencia: Twilio reintenta; procesamos cada MessageSid una sola vez.
     const first = await this.conversations.markFirstSeen(payload.MessageSid);
     if (!first) {

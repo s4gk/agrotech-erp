@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service';
 import { REDIS_CLIENT } from '../../config/redis.module';
 import { EmailService } from '../email/email.service';
+import { AuditService } from '../../common/audit/audit.service';
 import { WhatsappAgentModule } from './whatsapp-agent.module';
 import { ToolRegistry } from './agent/tool-registry.service';
 
@@ -21,8 +22,11 @@ import { ToolRegistry } from './agent/tool-registry.service';
     { provide: REDIS_CLIENT, useValue: {} },
     { provide: ConfigService, useValue: { get: () => undefined, getOrThrow: () => 'stub' } },
     { provide: EmailService, useValue: {} },
+    // AuditService viene de un módulo @Global de la app; aquí se simula igual
+    // que Prisma/Redis, porque el test arranca el grafo sin AppModule.
+    { provide: AuditService, useValue: { record: async () => undefined } },
   ],
-  exports: [PrismaService, REDIS_CLIENT, ConfigService, EmailService],
+  exports: [PrismaService, REDIS_CLIENT, ConfigService, EmailService, AuditService],
 })
 class GlobalStubsModule {}
 

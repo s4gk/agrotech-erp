@@ -13,6 +13,15 @@ import { ReportsToolGroup } from './reports.tools';
  * riesgo real (lado de la cartera invertido, ítems mal parseados, escrituras que
  * se ejecutan sin pasar por confirmación).
  */
+/**
+ * Doble del ExportService. Solo `enviar_reporte_pdf` lo usa; las herramientas de
+ * lectura que prueba este archivo no lo tocan, así que basta con satisfacer el
+ * constructor sin fingir un PDF.
+ */
+function exporterDouble() {
+  return { toPdf: jest.fn(), toExcel: jest.fn() } as never;
+}
+
 describe('Herramientas financieras del chatbot', () => {
   const identity: ResolvedIdentity = {
     organizationId: 'org-1',
@@ -35,6 +44,9 @@ describe('Herramientas financieras del chatbot', () => {
         prepared.run = run;
         return `PREPARADO (sin ejecutar). ${summary}`;
       },
+      // Por defecto el canal no entrega adjuntos, que es el caso conservador:
+      // una prueba que quiera el camino feliz lo sobrescribe.
+      sendDocument: async () => false,
       resolveAnimal: async () => ({ id: 'a-1', farmId: 'f-1', label: '001' }),
       resolveFarmId: async () => ({ farmId: 'f-1' }),
       resolveCounterparty: async (name) => ({ id: 'cp-1', label: name }),
@@ -282,7 +294,7 @@ describe('Herramientas financieras del chatbot', () => {
         balance: 114_000,
         balanceLabel: 'A pagar',
       });
-      const group = new ReportsToolGroup({ taxSummary } as any);
+      const group = new ReportsToolGroup({ taxSummary } as any, exporterDouble());
       const { ctx } = makeCtx();
 
       const out = await tool(group, 'resumen_iva').handler({}, ctx);
@@ -299,7 +311,7 @@ describe('Herramientas financieras del chatbot', () => {
         openingBalance: 100, closingBalance: 120, totalIn: 60, totalOut: 40,
         rows: [{ txDate: '2026-08-01', type: 'IN', quantityIn: 60, quantityOut: 0, balance: 160, reason: 'Compra' }],
       });
-      const group = new ReportsToolGroup({ kardex } as any);
+      const group = new ReportsToolGroup({ kardex } as any, exporterDouble());
       const { ctx } = makeCtx();
 
       const out = await tool(group, 'kardex_insumo').handler({ insumo: 'Sal mineralizada' }, ctx);
@@ -310,7 +322,7 @@ describe('Herramientas financieras del chatbot', () => {
 
     it('no consulta el kardex si el insumo no existe', async () => {
       const kardex = jest.fn();
-      const group = new ReportsToolGroup({ kardex } as any);
+      const group = new ReportsToolGroup({ kardex } as any, exporterDouble());
       const { ctx } = makeCtx({
         resolveSupply: async () => ({ error: 'No encontré ningún insumo que se llame "melaza".' }),
       });

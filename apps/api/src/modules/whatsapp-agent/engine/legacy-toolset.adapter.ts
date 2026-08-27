@@ -50,7 +50,11 @@ export class LegacyToolsetAdapter implements Toolset {
   constructor(
     groups: Array<{ domain: string; tools: LegacyToolDef[] }>,
     private readonly resolvers: BotResolvers,
-    private readonly identityOf: (ctx: EngineCtx) => ResolvedIdentity,
+    /**
+     * Identidad de la conversación. Devuelve `null` cuando el motor sondea el
+     * catálogo al arrancar, antes de que exista conversación alguna.
+     */
+    private readonly identityOf: (ctx: EngineCtx) => ResolvedIdentity | null,
   ) {
     for (const g of groups) {
       for (const def of g.tools) {
@@ -66,10 +70,13 @@ export class LegacyToolsetAdapter implements Toolset {
 
   /** Solo se le ofrecen al modelo las herramientas que el usuario puede usar. */
   definitions(ctx: EngineCtx): EngineToolDef[] {
-    const role = this.identityOf(ctx).role;
+    // Sin identidad (sondeo del catálogo al arrancar) no se filtra por rol; el
+    // filtro por permiso del motor sigue aplicándose. Nunca se ejecuta nada por
+    // esta vía: `execute` sí exige identidad.
+    const role = this.identityOf(ctx)?.role;
     const out: EngineToolDef[] = [];
     for (const { def, domain } of this.byName.values()) {
-      if (!roleAllowed(role, def.roles)) continue;
+      if (role !== undefined && !roleAllowed(role, def.roles)) continue;
       if (!ctx.can(permissionForTool(def.name, domain))) continue;
       out.push({
         name: def.name,
@@ -90,6 +97,12 @@ export class LegacyToolsetAdapter implements Toolset {
 
     const { def, domain } = entry;
     const identity = this.identityOf(ctx);
+    if (!identity) {
+      // Ejecutar sin tenant resuelto tocaría datos de una organización
+      // indeterminada. Se corta aquí, no se adivina.
+      this.logger.error(`Ejecución sin identidad resuelta: ${name} (${ctx.convKey})`);
+      return 'No pude identificarte para esa operación. Vuelve a escribirme.';
+    }
     const permission = permissionForTool(name, domain);
 
     // Doble verificación: el rol de la herramienta Y el permiso del motor. El
@@ -152,6 +165,14 @@ export class LegacyToolsetAdapter implements Toolset {
           commitInput: { [ORIGINAL_ARGS]: args },
         });
       },
+
+      sendDocument: (doc) =>
+        ctx.sendDocument({
+          data: doc.data,
+          fileName: doc.fileName,
+          mimetype: doc.mimetype,
+          caption: doc.caption,
+        }),
 
       resolveAnimal: (tag) => r.resolveAnimal(tag, identity),
       resolveFarmId: (hint) => r.resolveFarmId(identity, hint),

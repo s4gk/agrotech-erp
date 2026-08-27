@@ -65,6 +65,19 @@ export interface ToolContext {
     kind?: CounterpartyKind,
   ): Promise<{ id: string; label: string } | { error: string }>;
 
+  /**
+   * Envía un archivo (PDF) a la conversación. Devuelve false si el transporte
+   * no puede entregarlo — p. ej. sin URL pública configurada — para que la
+   * herramienta responda con el texto en vez de dejar a la persona esperando
+   * un adjunto que nunca llega.
+   */
+  sendDocument(doc: {
+    data: Buffer;
+    fileName: string;
+    mimetype: string;
+    caption?: string;
+  }): Promise<boolean>;
+
   /** Resuelve un insumo por nombre (para kardex y movimientos de inventario). */
   resolveSupply(
     name: string,

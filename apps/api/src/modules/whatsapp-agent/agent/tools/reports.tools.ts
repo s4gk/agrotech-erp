@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { UserRole } from '@agrotech/shared';
+import { PaymentDirection } from '@prisma/client';
 import { ReportsService } from '../../../reports/reports.service';
+import { ExportService, type ExportDoc } from '../../../reports/export.service';
 import { ToolDef, ToolGroup } from '../tool.types';
 import { capList, cop, isoDateOrUndefined, str } from './_util';
 
@@ -21,7 +23,10 @@ function variation(amount: number, percent: number | null): string {
  */
 @Injectable()
 export class ReportsToolGroup implements ToolGroup {
-  constructor(private readonly reports: ReportsService) {}
+  constructor(
+    private readonly reports: ReportsService,
+    private readonly exporter: ExportService,
+  ) {}
 
   tools(): ToolDef[] {
     return [
@@ -183,6 +188,172 @@ export class ReportsToolGroup implements ToolGroup {
           ].join('\n');
         },
       },
+
+      {
+        name: 'enviar_reporte_pdf',
+        description:
+          'Envía un reporte en PDF por este mismo chat. reporte: "cartera" | "resultados" | ' +
+          '"iva". Úsala cuando pidan el reporte "en PDF", "el archivo", "para imprimir" o ' +
+          '"mándamelo". Para leerlo en el chat usa las otras herramientas.',
+        roles: REPORT_ROLES,
+        parameters: {
+          type: 'object',
+          properties: {
+            reporte: { type: 'string', enum: ['cartera', 'resultados', 'iva'] },
+            desde: { type: 'string', description: 'yyyy-mm-dd' },
+            hasta: { type: 'string', description: 'yyyy-mm-dd' },
+          },
+          required: ['reporte'],
+        },
+        handler: async (args, ctx) => {
+          const tipo = str(args.reporte)?.toLowerCase();
+          const orgId = ctx.identity.organizationId;
+          const from = isoDateOrUndefined(args.desde);
+          const to = isoDateOrUndefined(args.hasta);
+
+          let doc: ExportDoc;
+          let fileName: string;
+
+          if (tipo === 'cartera') {
+            const r = await this.reports.aging(orgId, PaymentDirection.INBOUND);
+            if (r.totals.total <= 0) {
+              return 'No hay cartera pendiente: el reporte saldría vacío.';
+            }
+            doc = this.carteraDoc(r);
+            fileName = `cartera-${r.asOf}.pdf`;
+          } else if (tipo === 'iva') {
+            const r = await this.reports.taxSummary(orgId, { from, to });
+            doc = this.ivaDoc(r);
+            fileName = `iva-${r.period.from}_${r.period.to}.pdf`;
+          } else {
+            const r = await this.reports.incomeStatement(orgId, { from, to });
+            doc = this.resultadosDoc(r);
+            fileName = `resultados-${r.period.from}_${r.period.to}.pdf`;
+          }
+
+          const pdf = await this.exporter.toPdf(doc);
+          const sent = await ctx.sendDocument({
+            data: pdf,
+            fileName,
+            mimetype: 'application/pdf',
+            caption: doc.title,
+          });
+
+          // `sendDocument` devuelve false cuando el transporte no puede
+          // entregar adjuntos. Se dice, en vez de dejar a la persona esperando.
+          return sent
+            ? `📎 Te envié *${doc.title}* en PDF.`
+            : 'No pude enviar el archivo por este canal. Puedes descargarlo desde Reportes en la web.';
+        },
+      },
+
     ];
+  }
+
+  // ─── Documentos exportables ────────────────────────────────────────────────
+  // Reusan el ExportService de la web a propósito: un solo formato de reporte,
+  // sin una variante "para WhatsApp" que se desincronice de la otra.
+
+  private carteraDoc(r: Awaited<ReturnType<ReportsService['aging']>>): ExportDoc {
+    const money = { format: 'money' as const, align: 'right' as const, width: 15 };
+    return {
+      title: 'Cartera por cobrar',
+      subtitle: `Corte al ${r.asOf}`,
+      meta: [['Fecha de corte', r.asOf]],
+      highlights: [
+        ['Saldo total', cop(r.totals.total)],
+        ['Vencido', cop(r.totals.overdue)],
+        ['% vencido', `${r.totals.overduePercent}%`],
+      ],
+      sections: [
+        {
+          title: 'Detalle por cliente',
+          columns: [
+            { header: 'Cliente', key: 'legalName', width: 34 },
+            { header: 'Corriente', key: 'current', ...money },
+            { header: '1–30', key: 'd1_30', ...money },
+            { header: '31–60', key: 'd31_60', ...money },
+            { header: '61–90', key: 'd61_90', ...money },
+            { header: '+90', key: 'd90Plus', ...money },
+            { header: 'Saldo', key: 'total', ...money },
+          ],
+          rows: r.buckets,
+          totals: { legalName: 'TOTAL', ...r.totals },
+        },
+      ],
+      footnote: 'Generado desde WhatsApp. Los tramos se calculan contra la fecha de corte.',
+    };
+  }
+
+  private resultadosDoc(r: Awaited<ReturnType<ReportsService['incomeStatement']>>): ExportDoc {
+    const money = { format: 'money' as const, align: 'right' as const, width: 16 };
+    const cols = [
+      { header: 'Categoría', key: 'category', width: 30 },
+      { header: 'Periodo anterior', key: 'priorAmount', ...money },
+      { header: 'Periodo', key: 'amount', ...money },
+      { header: 'Variación', key: 'variation', ...money },
+    ];
+    return {
+      title: 'Estado de resultados',
+      subtitle: `Del ${r.period.from} al ${r.period.to}`,
+      meta: [['Periodo', `${r.period.from} → ${r.period.to}`]],
+      highlights: [
+        ['Ingresos', cop(r.income.total)],
+        ['Egresos', cop(r.expense.total)],
+        ['Utilidad', cop(r.profit)],
+      ],
+      sections: [
+        {
+          title: 'Ingresos',
+          columns: cols,
+          rows: r.income.lines,
+          totals: { category: 'TOTAL', amount: r.income.total, priorAmount: r.income.priorTotal },
+        },
+        {
+          title: 'Egresos',
+          columns: cols,
+          rows: r.expense.lines,
+          totals: { category: 'TOTAL', amount: r.expense.total, priorAmount: r.expense.priorTotal },
+        },
+      ],
+      footnote:
+        'Generado desde WhatsApp. Agrega movimientos por categoría; no sustituye la contabilidad formal.',
+    };
+  }
+
+  private ivaDoc(r: Awaited<ReturnType<ReportsService['taxSummary']>>): ExportDoc {
+    const money = { format: 'money' as const, align: 'right' as const, width: 16 };
+    const cols = [
+      { header: 'Tarifa', key: 'taxRateLabel', width: 10 },
+      { header: 'Base gravable', key: 'base', ...money },
+      { header: 'IVA', key: 'tax', ...money },
+    ];
+    const label = (lines: Array<{ taxRate: number }>) =>
+      lines.map((l) => ({ ...l, taxRateLabel: `${l.taxRate}%` }));
+    return {
+      title: 'Resumen de IVA',
+      subtitle: `Del ${r.period.from} al ${r.period.to}`,
+      meta: [['Periodo', `${r.period.from} → ${r.period.to}`]],
+      highlights: [
+        ['Generado', cop(r.generated.tax)],
+        ['Descontable', cop(r.deductible.tax)],
+        [r.balanceLabel, cop(Math.abs(r.balance))],
+      ],
+      sections: [
+        {
+          title: 'IVA generado (ventas)',
+          columns: cols,
+          rows: label(r.generated.lines),
+          totals: { taxRateLabel: 'TOTAL', base: r.generated.base, tax: r.generated.tax },
+        },
+        {
+          title: 'IVA descontable (compras)',
+          columns: cols,
+          rows: label(r.deductible.lines),
+          totals: { taxRateLabel: 'TOTAL', base: r.deductible.base, tax: r.deductible.tax },
+        },
+      ],
+      footnote: 'Generado desde WhatsApp. Ordena la información; no liquida el impuesto.',
+    };
   }
 }
