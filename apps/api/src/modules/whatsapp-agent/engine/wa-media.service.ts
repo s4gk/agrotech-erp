@@ -67,7 +67,7 @@ export class WaMediaService implements OnModuleInit {
       );
     }
     const token = crypto.randomBytes(32).toString('hex');
-    const safeName = path.basename(fileName).replace(/[^\w.\-]/g, '_').slice(0, 80);
+    const safeName = path.basename(fileName).replace(/[^\w.-]/g, '_').slice(0, 80);
     const filePath = path.join(this.dir, `${token}-${safeName}`);
 
     await fs.writeFile(filePath, buffer);
