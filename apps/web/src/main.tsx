@@ -5,6 +5,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { AuthProvider } from './components/auth/AuthProvider';
 import { ThemeProvider } from './components/theme/ThemeProvider';
+import { ToastProvider } from './components/ui/toast';
+import { ConfirmProvider } from './components/ui/confirm-dialog';
 import { SyncManager } from './components/pwa/SyncManager';
 import { queryPersister, PERSIST_BUSTER, PERSIST_MAX_AGE } from './lib/query-persister';
 import { router } from './routes';
@@ -47,7 +49,13 @@ createRoot(document.getElementById('root')!).render(
         }}
       >
         <AuthProvider>
-          <RouterProvider router={router} />
+          {/* Avisos y confirmaciones envuelven al router: un aviso con
+              "Deshacer" tiene que sobrevivir a un cambio de pantalla. */}
+          <ToastProvider>
+            <ConfirmProvider>
+              <RouterProvider router={router} />
+            </ConfirmProvider>
+          </ToastProvider>
           <SyncManager />
         </AuthProvider>
         {import.meta.env.DEV && (
