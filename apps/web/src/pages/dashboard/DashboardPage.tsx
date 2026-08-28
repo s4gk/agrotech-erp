@@ -1,28 +1,20 @@
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Beef,
-  MapPin,
-  Heart,
-  ArrowRight,
-  Building2,
-  TrendingUp,
-  TrendingDown,
-  Users,
-  Sun,
-  Coffee,
-  Moon,
-  Plus,
-  Droplets,
-  Scale,
-  Calendar,
-  Activity,
   AlertTriangle,
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
-  DollarSign,
-  Info,
+  ChevronRight,
   Clock,
-  LayoutDashboard,
+  Droplets,
+  Heart,
+  Info,
+  MapPin,
+  Plus,
+  ShieldAlert,
+  Syringe,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -33,20 +25,29 @@ import {
   Tooltip as ChartTooltip,
   CartesianGrid,
 } from 'recharts';
+import { UserRole } from '@agrotech/shared';
 import { useAuthStore } from '@/store/auth.store';
 import { PageContainer } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
-import { StatCard } from '@/components/ui/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Button } from '@/components/ui/button';
 import { useFarms } from '@/hooks/useFarms';
 import { useOrganizations } from '@/hooks/useOrganizations';
-import { useExecutiveDashboard, useKpiTrend } from '@/hooks/useAnalytics';
-import { useNotifications } from '@/hooks/useNotifications';
-import { useTasks } from '@/hooks/useWorkforce';
-import { cn, formatCurrency, formatNumber } from '@/lib/utils';
+import { useExecutiveDashboard, useFarmComparison, useKpiTrend } from '@/hooks/useAnalytics';
+import { useNotifications, type Notification } from '@/hooks/useNotifications';
+import { useTasksByFarms, type Task } from '@/hooks/useWorkforce';
+import { useReceivablesSummary } from '@/hooks/useReceivables';
+import { cn, formatCompactCurrency, formatCurrency, formatNumber } from '@/lib/utils';
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Panel
+
+   Una sola vista, sin pestañas: primero lo que exige una decisión, luego los
+   indicadores, luego el detalle. Reemplaza al panel anterior, que repartía la
+   misma información en tres pestañas y escondía las alertas tras un clic.
+   ────────────────────────────────────────────────────────────────────────── */
 
 const FARM_TYPE_LABELS: Record<string, string> = {
   DUAL_PURPOSE: 'Doble propósito',
@@ -60,48 +61,270 @@ const FARM_TYPE_VARIANTS: Record<string, 'success' | 'warning' | 'info'> = {
   DAIRY: 'info',
 };
 
-const PRIORITY_VARIANTS: Record<string, 'danger' | 'warning' | 'info' | 'default' | 'neutral' | 'success' | null | undefined> = {
-  HIGH: 'danger',
-  MEDIUM: 'warning',
-  LOW: 'info',
+const TREND_RANGES = [
+  { days: 30, label: 'Últimos 30 días' },
+  { days: 90, label: 'Últimos 90 días' },
+  { days: 365, label: 'Últimos 12 meses' },
+];
+
+const FINANCE_ROLES: UserRole[] = [UserRole.OWNER, UserRole.ACCOUNTANT];
+
+/** Tono de estado. El color nunca va solo: siempre lo acompaña un ícono o una etiqueta. */
+type Tone = 'critical' | 'warning' | 'info' | 'muted';
+
+const DOT_TONES: Record<Tone, string> = {
+  critical: 'bg-rose-500',
+  warning: 'bg-amber-500',
+  info: 'bg-blue-500',
+  muted: 'bg-muted-foreground/40',
 };
 
-const PRIORITY_LABELS: Record<string, string> = {
-  HIGH: 'Alta',
-  MEDIUM: 'Media',
-  LOW: 'Baja',
+const CHIP_TONES: Record<Tone, string> = {
+  critical: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  info: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+  muted: 'bg-muted text-muted-foreground',
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  PENDING: 'Pendiente',
-  IN_PROGRESS: 'En curso',
-  DONE: 'Completada',
-  CANCELLED: 'Cancelada',
+const TEXT_TONES: Record<Tone, string> = {
+  critical: 'text-rose-600 dark:text-rose-400',
+  warning: 'text-amber-600 dark:text-amber-400',
+  info: 'text-blue-600 dark:text-blue-400',
+  muted: 'text-muted-foreground',
 };
 
-function getGreeting(firstName?: string) {
-  const h = new Date().getHours();
-  const name = firstName ? `, ${firstName}` : '';
-  if (h < 12) return { text: `Buenos días${name}`, Icon: Sun };
-  if (h < 18) return { text: `Buenas tardes${name}`, Icon: Coffee };
-  return { text: `Buenas noches${name}`, Icon: Moon };
+const SEVERITY_TONE: Record<Notification['severity'], Tone> = {
+  CRITICAL: 'critical',
+  WARNING: 'warning',
+  INFO: 'info',
+};
+
+const NOTIFICATION_ICONS: Record<Notification['type'], React.ComponentType<{ className?: string }>> = {
+  VACCINE_DUE: Syringe,
+  WITHHOLD_ENDING: ShieldAlert,
+  WITHHOLD_ACTIVE: ShieldAlert,
+  PREGNANCY_DIAGNOSIS_DUE: Heart,
+  BIRTH_EXPECTED: Heart,
+  HEAT_EXPECTED: Heart,
+  DRYING_DUE: Droplets,
+  TREATMENT_FOLLOW_UP: Syringe,
+  SYSTEM: Info,
+};
+
+const shortDate = (value: string) =>
+  new Date(value).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+
+/** Días entre hoy y una fecha, en días completos (negativo = ya pasó). */
+function daysUntil(value: string): number {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(value);
+  target.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - today.getTime()) / 86_400_000);
 }
 
-export function DashboardPage() {
-  const { currentOrganizationId, user } = useAuthStore();
-  const [selectedFarmId, setSelectedFarmId] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'general' | 'herd' | 'financial'>('general');
-  
-  const { text: greeting, Icon: GreetingIcon } = getGreeting(user?.firstName);
+/* ── Piezas ──────────────────────────────────────────────────────────────── */
 
-  const today = new Date().toLocaleDateString('es-CO', {
+/** Microtendencia de 64 px. Solo se dibuja si hay serie histórica real. */
+function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const step = 64 / (values.length - 1);
+  const point = (v: number, i: number) => ({
+    x: Number((i * step).toFixed(1)),
+    y: Number((17 - 13 * ((v - min) / range)).toFixed(1)),
+  });
+  const points = values.map(point);
+  const d = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
+  const last = points[points.length - 1]!;
+
+  return (
+    <svg width="67" height="21" viewBox="0 0 67 21" fill="none" aria-hidden className="shrink-0">
+      <path
+        d={d}
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="text-muted-foreground/60"
+      />
+      <circle cx={last.x} cy={last.y} r="2" fill="currentColor" className="text-foreground" />
+    </svg>
+  );
+}
+
+interface KpiCellProps {
+  label: string;
+  value: React.ReactNode;
+  unit?: string;
+  /** Variación en el periodo. Solo se pasa cuando hay serie para calcularla. */
+  delta?: { value: string; direction: 'up' | 'down' };
+  hint?: React.ReactNode;
+  series?: number[];
+  className?: string;
+}
+
+/** Una celda de la franja de indicadores. Sin caja ni ícono de color: el peso lo lleva la cifra. */
+function KpiCell({ label, value, unit, delta, hint, series, className }: KpiCellProps) {
+  return (
+    <div className={cn('bg-card p-4 sm:p-5', className)}>
+      <p className="text-[10px] font-bold uppercase tracking-[0.09em] text-muted-foreground">{label}</p>
+      <div className="mt-2 flex items-end justify-between gap-2">
+        <p className="text-2xl font-bold leading-none tracking-tight text-foreground">
+          {value}
+          {unit && <span className="ml-1 text-[13px] font-semibold text-muted-foreground">{unit}</span>}
+        </p>
+        {series && <Sparkline values={series} />}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+        {delta && (
+          <span
+            className={cn(
+              'flex items-center gap-1 text-[11px] font-bold',
+              delta.direction === 'up'
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-rose-600 dark:text-rose-400',
+            )}
+          >
+            {delta.direction === 'up' ? (
+              <ArrowUpRight className="h-3 w-3" />
+            ) : (
+              <ArrowDownRight className="h-3 w-3" />
+            )}
+            {delta.value}
+          </span>
+        )}
+        {hint && <span className="text-[11px] text-muted-foreground">{hint}</span>}
+      </div>
+    </div>
+  );
+}
+
+interface TriageItemProps {
+  count: number;
+  title: string;
+  subtitle: string;
+  tone: Tone;
+  /** Sin destino se pinta como texto: no todas las categorías tienen página propia. */
+  to?: string;
+  className?: string;
+}
+
+/** Un contador de la franja de triaje. En cero baja a tono neutro en vez de gritar. */
+function TriageItem({ count, title, subtitle, tone, to, className: extra }: TriageItemProps) {
+  const actualTone: Tone = count === 0 ? 'muted' : tone;
+  const className = cn(
+    'flex items-center gap-3 bg-card p-4 sm:p-5',
+    to && 'transition-colors hover:bg-muted/40',
+    extra,
+  );
+  const Wrapper = ({ children }: { children: React.ReactNode }) =>
+    to ? (
+      <Link to={to} className={className}>
+        {children}
+      </Link>
+    ) : (
+      <div className={className}>{children}</div>
+    );
+
+  return (
+    <Wrapper>
+      <span className={cn('h-2 w-2 shrink-0 rounded-full', DOT_TONES[actualTone])} />
+      <span
+        className={cn(
+          'text-2xl font-bold leading-none tracking-tight tabular-nums',
+          count === 0 ? 'text-muted-foreground' : 'text-foreground',
+        )}
+      >
+        {count}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-xs font-semibold text-foreground">{title}</span>
+        <span className="block truncate text-[11px] text-muted-foreground">{subtitle}</span>
+      </span>
+    </Wrapper>
+  );
+}
+
+interface QueueRowProps {
+  icon: React.ComponentType<{ className?: string }>;
+  tone: Tone;
+  title: string;
+  subtitle: string;
+  meta: string;
+  metaTone: Tone;
+  to: string;
+}
+
+function QueueRow({ icon: Icon, tone, title, subtitle, meta, metaTone, to }: QueueRowProps) {
+  return (
+    <Link
+      to={to}
+      className="flex items-start gap-2.5 border-b border-border/60 py-3 last:border-b-0 transition-colors hover:bg-muted/40"
+    >
+      <span
+        className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-md', CHIP_TONES[tone])}
+      >
+        <Icon className="h-3.5 w-3.5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-semibold text-foreground">{title}</span>
+        <span className="block truncate text-[11px] text-muted-foreground">{subtitle}</span>
+      </span>
+      <span className={cn('shrink-0 pt-0.5 text-[10px] font-bold', TEXT_TONES[metaTone])}>{meta}</span>
+    </Link>
+  );
+}
+
+/** Fila de la tarjeta de composición: etiqueta, barra de proporción y cifra. */
+function ProportionRow({ label, value, share }: { label: string; value: number; share: number | null }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="w-28 shrink-0 text-xs text-muted-foreground sm:w-32">{label}</span>
+      <span className="relative block h-1.5 flex-1 rounded-full bg-muted">
+        {share !== null && (
+          <span
+            className="absolute inset-y-0 left-0 rounded-full bg-muted-foreground/50"
+            style={{ width: `${Math.min(100, share * 100).toFixed(1)}%` }}
+          />
+        )}
+      </span>
+      <span className="w-24 shrink-0 text-right text-xs font-bold tabular-nums text-foreground sm:w-28">
+        {formatNumber(value)}
+        {share !== null && (
+          <span className="font-medium text-muted-foreground"> · {formatNumber(share * 100, 1)} %</span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function MoneyRow({ label, value, accent }: { label: React.ReactNode; value: string; accent?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className={cn('text-xs font-bold tabular-nums text-foreground', accent)}>{value}</span>
+    </div>
+  );
+}
+
+/* ── Página ──────────────────────────────────────────────────────────────── */
+
+export function DashboardPage() {
+  const { currentOrganizationId, role } = useAuthStore();
+  const [selectedFarmId, setSelectedFarmId] = useState<string>('');
+  const [trendDays, setTrendDays] = useState<number>(30);
+
+  const rawToday = new Date().toLocaleDateString('es-CO', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
+  const today = rawToday.charAt(0).toUpperCase() + rawToday.slice(1);
 
-  // Queries
   const { data: orgs } = useOrganizations();
   const activeOrg = orgs?.find((o) => o.id === currentOrganizationId);
 
@@ -113,85 +336,202 @@ export function DashboardPage() {
   } = useFarms(currentOrganizationId);
   const activeFarm = farms?.find((f) => f.id === selectedFarmId);
 
-  // Executive Dashboard KPIs
   const { data: dashboard, isLoading: dashboardLoading } = useExecutiveDashboard(
-    selectedFarmId || undefined
+    selectedFarmId || undefined,
   );
-
-  // Trend line chart data
   const { data: trendData, isLoading: trendLoading } = useKpiTrend({
     farmId: selectedFarmId || undefined,
-    days: 30,
+    days: trendDays,
   });
+  const { data: comparison } = useFarmComparison();
 
-  // Alerts
   const { data: alertsData, isLoading: alertsLoading } = useNotifications({
-    limit: 5,
+    limit: 50,
     unreadOnly: true,
   });
 
-  // Tasks (Only when a specific farm is active, or use tasks from first farm if "all" is active)
-  const taskFarmId = selectedFarmId || (farms && farms.length > 0 ? farms[0]?.id : null);
-  const { data: tasksData, isLoading: tasksLoading } = useTasks(taskFarmId);
-
-  // Flat tasks array
-  const recentTasks = useMemo(() => {
-    if (!tasksData) return [];
-    const all = [
-      ...(tasksData.PENDING || []),
-      ...(tasksData.IN_PROGRESS || []),
-      ...(tasksData.DONE || []),
-    ];
-    // Sort tasks: pending first, then by priority (HIGH first)
-    return all
-      .sort((a, b) => {
-        if (a.status !== b.status) {
-          return a.status === 'PENDING' ? -1 : 1;
-        }
-        const priorityWeight = { HIGH: 3, MEDIUM: 2, LOW: 1 };
-        return (priorityWeight[b.priority] || 0) - (priorityWeight[a.priority] || 0);
-      })
-      .slice(0, 5);
-  }, [tasksData]);
+  // Sin finca activa, las tareas se piden para todas las fincas y se juntan.
+  const taskFarmIds = useMemo(() => {
+    if (selectedFarmId) return [selectedFarmId];
+    return (farms ?? []).map((f) => f.id);
+  }, [farms, selectedFarmId]);
+  const { data: allTasks, isLoading: tasksLoading } = useTasksByFarms(taskFarmIds);
 
   const kpis = dashboard?.totals;
   const showContent = farms && farms.length > 0;
   const isGlobalLoading = farmsLoading || dashboardLoading;
 
+  const canSeeReceivables = role != null && FINANCE_ROLES.includes(role);
+  const { data: receivables } = useReceivablesSummary(
+    canSeeReceivables ? selectedFarmId || undefined : undefined,
+  );
+
+  /* Superficie: la de la finca activa, o la suma de todas. Sin ella no hay carga animal. */
+  const hectares = useMemo(() => {
+    if (activeFarm) return activeFarm.hectares ?? null;
+    const withArea = (farms ?? []).filter((f) => f.hectares != null);
+    if (withArea.length === 0) return null;
+    return withArea.reduce((acc, f) => acc + (f.hectares ?? 0), 0);
+  }, [activeFarm, farms]);
+
+  /* Series y variaciones: solo las que el histórico permite calcular de verdad. */
+  const trend = trendData ?? [];
+  const animalSeries = trend.map((p) => p.totalAnimals);
+  const netSeries = trend.map((p) => p.netYtd);
+  const firstPoint = trend[0];
+  const lastPoint = trend[trend.length - 1];
+  const rangeLabel = TREND_RANGES.find((r) => r.days === trendDays)?.label ?? '';
+  const periodHint = trendDays === 365 ? 'en 12 meses' : `en ${trendDays} días`;
+
+  const animalDelta =
+    firstPoint && lastPoint ? lastPoint.totalAnimals - firstPoint.totalAnimals : null;
+  const netDelta = firstPoint && lastPoint ? lastPoint.netYtd - firstPoint.netYtd : null;
+  const stockingDelta =
+    firstPoint && lastPoint && firstPoint.totalAnimals > 0
+      ? (lastPoint.totalAnimals / firstPoint.totalAnimals - 1) * 100
+      : null;
+  const stockingRate = hectares && hectares > 0 ? (kpis?.totalAnimals ?? 0) / hectares : null;
+  const stockingSeries =
+    hectares && hectares > 0 ? animalSeries.map((v) => v / hectares) : undefined;
+
+  /* Triaje: se cuenta por tipo de alerta, que es lo que el backend ya clasifica. */
+  const alerts = useMemo(() => alertsData?.data ?? [], [alertsData]);
+  const countByType = (types: Notification['type'][]) =>
+    alerts.filter((a) => types.includes(a.type)).length;
+  const WITHHOLD_TYPES: Notification['type'][] = ['WITHHOLD_ENDING', 'WITHHOLD_ACTIVE'];
+  const PREGNANCY_TYPES: Notification['type'][] = ['PREGNANCY_DIAGNOSIS_DUE'];
+  const VACCINE_TYPES: Notification['type'][] = ['VACCINE_DUE'];
+  const CLASSIFIED = [...WITHHOLD_TYPES, ...PREGNANCY_TYPES, ...VACCINE_TYPES];
+
+  const withholdCount = countByType(WITHHOLD_TYPES);
+  const pregnancyCount = countByType(PREGNANCY_TYPES);
+  const vaccineCount = countByType(VACCINE_TYPES);
+  // Resto (partos, celos, secado, seguimientos, sistema): sin esta casilla no
+  // aparecerían en ningún contador.
+  const otherAlertsCount = alerts.filter((a) => !CLASSIFIED.includes(a.type)).length;
+
+  const openTasks = useMemo(
+    () => allTasks.filter((t) => t.status === 'PENDING' || t.status === 'IN_PROGRESS'),
+    [allTasks],
+  );
+  const tasksDueToday = openTasks.filter((t) => t.dueDate && daysUntil(t.dueDate) === 0).length;
+  const tasksOverdue = openTasks.filter((t) => t.dueDate && daysUntil(t.dueDate) < 0).length;
+
+  /* Cola única: alertas y tareas mezcladas y ordenadas por urgencia. */
+  type QueueEntry = QueueRowProps & { rank: number; sortKey: number };
+
+  const queue = useMemo<QueueEntry[]>(() => {
+    const fromAlerts: QueueEntry[] = alerts.map((a) => {
+      const tone = SEVERITY_TONE[a.severity];
+      return {
+        icon: NOTIFICATION_ICONS[a.type] ?? Info,
+        tone,
+        title: a.title,
+        subtitle: a.message,
+        meta: shortDate(a.createdAt),
+        metaTone: 'muted' as Tone,
+        to: a.link ?? '/dashboard',
+        rank: a.severity === 'CRITICAL' ? 0 : a.severity === 'WARNING' ? 1 : 2,
+        sortKey: new Date(a.createdAt).getTime(),
+      };
+    });
+
+    const fromTasks: QueueEntry[] = openTasks.map((t: Task) => {
+      const left = t.dueDate ? daysUntil(t.dueDate) : null;
+      const overdue = left !== null && left < 0;
+      const dueToday = left === 0;
+      const meta =
+        left === null
+          ? 'Sin fecha'
+          : overdue
+            ? `Atrasada ${Math.abs(left)} d`
+            : dueToday
+              ? 'Hoy'
+              : left === 1
+                ? 'Mañana'
+                : `En ${left} días`;
+      return {
+        icon: Clock,
+        tone: overdue ? 'critical' : dueToday ? 'warning' : 'info',
+        title: t.title,
+        subtitle: t.worker ? `Tarea · ${t.worker.fullName}` : 'Tarea sin asignar',
+        meta,
+        metaTone: overdue ? 'critical' : dueToday ? 'warning' : 'muted',
+        to: `/farms/${t.farmId}/tasks`,
+        rank: overdue ? 0 : dueToday ? 1 : 2,
+        sortKey: t.dueDate ? new Date(t.dueDate).getTime() : Number.MAX_SAFE_INTEGER,
+      };
+    });
+
+    return [...fromAlerts, ...fromTasks].sort((a, b) => a.rank - b.rank || a.sortKey - b.sortKey);
+  }, [alerts, openTasks]);
+
+  const queueTop = queue.slice(0, 6);
+  const queueLoading = alertsLoading || tasksLoading;
+
+  /* Composición del hato. Los porcentajes son sobre hembras, no sobre el total. */
+  const females = kpis?.females ?? 0;
+  const males = kpis?.males ?? 0;
+  const sexed = females + males;
+  const femaleShare = sexed > 0 ? females / sexed : 0;
+  const shareOfFemales = (n: number) => (females > 0 ? n / females : null);
+  const avgWeight =
+    kpis?.totalWeightKg && kpis.totalAnimals > 0 ? kpis.totalWeightKg / kpis.totalAnimals : null;
+
+  const incomeYtd = kpis?.incomeYtd ?? 0;
+  const expenseYtd = kpis?.expenseYtd ?? 0;
+  const netYtd = kpis?.netYtd ?? 0;
+  const expenseShare = incomeYtd > 0 ? Math.min(1, expenseYtd / incomeYtd) : 0;
+  const netShare = incomeYtd > 0 ? Math.max(0, Math.min(1, netYtd / incomeYtd)) : 0;
+  const milkShare = incomeYtd > 0 ? (kpis?.milkSalesYtd ?? 0) / incomeYtd : null;
+
+  const chartTooltip = (label: string, format: (v: number) => string) =>
+    function TooltipContent({ active, payload }: { active?: boolean; payload?: Array<{ value?: unknown; payload?: { date?: string } }> }) {
+      if (!active || !payload?.length) return null;
+      const point = payload[0];
+      const date = point?.payload?.date;
+      return (
+        <div className="rounded-lg border border-border bg-card p-2.5 shadow-md">
+          {date && (
+            <p className="mb-1 text-[11px] font-semibold text-muted-foreground">
+              {new Date(date).toLocaleDateString('es-CO', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+            </p>
+          )}
+          <p className="text-xs font-bold text-foreground">
+            {label}: {format(Number(point?.value ?? 0))}
+          </p>
+        </div>
+      );
+    };
+
   return (
     <PageContainer>
-      {/* 1. Banner de Bienvenida Premium */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0f172a] via-[#121f3d] to-[#1e2e54] p-6 text-white shadow-xl dark:shadow-black/35 transition-all duration-300">
-        <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/5 blur-2xl" />
-        <div className="absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-white/5 blur-2xl" />
-        
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between relative z-10">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20 shadow-inner">
-                <GreetingIcon className="h-5 w-5 text-amber-300 animate-pulse" />
-              </span>
-              <div>
-                <h1 className="text-xl font-bold tracking-tight md:text-2xl">{greeting}</h1>
-                <p className="text-[10px] font-bold text-slate-300 uppercase tracking-widest mt-0.5">
-                  Organización: {activeOrg?.name ?? 'Cargando...'}
-                </p>
-              </div>
-            </div>
-            <p className="text-xs font-semibold text-slate-300 capitalize pl-13">{today}</p>
-          </div>
+      {/* 1 · Cabecera y filtros. Una sola fila arriba, y alcanza a todo lo de abajo. */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-foreground">Panel</h1>
+          <p className="mt-1 truncate text-sm text-muted-foreground">
+            {activeOrg?.name ? `${activeOrg.name} · ` : ''}
+            {today}
+          </p>
+        </div>
 
-          {/* Selector de Finca Interactivo */}
-          {showContent && (
-            <div className="flex items-center gap-3 self-start md:self-auto bg-black/20 p-2.5 rounded-xl border border-white/10 backdrop-blur-md">
-              <label htmlFor="farm-selector" className="text-xs font-bold text-slate-200 whitespace-nowrap pl-1">
-                Finca activa:
-              </label>
+        {showContent && (
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="farm-selector" className="sr-only">
+              Finca
+            </label>
+            <div className="relative">
+              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <select
                 id="farm-selector"
                 value={selectedFarmId}
                 onChange={(e) => setSelectedFarmId(e.target.value)}
-                className="bg-[#121e36] border border-white/10 text-white rounded-lg text-xs font-bold px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all cursor-pointer min-w-[170px] hover:bg-[#1a2b4c]"
+                className="h-9 cursor-pointer rounded-md border border-input bg-background pl-9 pr-3 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="">Todas las fincas</option>
                 {farms.map((f) => (
@@ -201,13 +541,29 @@ export function DashboardPage() {
                 ))}
               </select>
             </div>
-          )}
-        </div>
+
+            <label htmlFor="range-selector" className="sr-only">
+              Periodo del histórico
+            </label>
+            <select
+              id="range-selector"
+              value={trendDays}
+              onChange={(e) => setTrendDays(Number(e.target.value))}
+              className="h-9 cursor-pointer rounded-md border border-input bg-background px-3 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
+            >
+              {TREND_RANGES.map((r) => (
+                <option key={r.days} value={r.days}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {farmsError && !farms ? (
         <ErrorState
-          title="No se pudo cargar el tablero"
+          title="No se pudo cargar el panel"
           description="Hubo un problema al contactar el servidor. Revisa tu conexión e intenta de nuevo."
           onRetry={() => refetchFarms()}
         />
@@ -217,652 +573,567 @@ export function DashboardPage() {
           title="Sin fincas registradas"
           description="Crea tu primera finca para empezar a gestionar tu hato y finanzas en AgriTech ERP"
           action={
-            <Button asChild className="shadow-lg hover:shadow-primary-950/20">
+            <Button asChild>
               <Link to="/farms/new">
-                <Plus className="h-4 w-4 mr-1.5" />
+                <Plus className="mr-1.5 h-4 w-4" />
                 Crear primera finca
               </Link>
             </Button>
           }
         />
       ) : (
-        <div className="space-y-6 mt-6">
-          
-          {/* Tabs Selector Premium */}
-          <div className="flex border-b border-border/80 overflow-x-auto scrollbar-none gap-2">
-            <button
-              onClick={() => setActiveTab('general')}
-              className={cn(
-                "flex items-center gap-2 px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-all duration-200 whitespace-nowrap outline-none",
-                activeTab === 'general'
-                  ? "border-primary-500 text-primary-600 dark:text-primary-400"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+        <div className="space-y-5">
+          {/* 2 · Triaje: lo que exige una decisión, antes que cualquier indicador. */}
+          <Card className="overflow-hidden">
+            <div className="flex items-center gap-2.5 px-5 py-3.5">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                Requiere decisión
+              </span>
+              <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
+                {formatNumber(alerts.length)} alertas · {formatNumber(openTasks.length)} tareas
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-px border-t border-border bg-border sm:grid-cols-2 xl:grid-cols-5">
+              <TriageItem
+                count={withholdCount}
+                title="Retiros ICA"
+                subtitle="Tiempos de retiro activos o por vencer"
+                tone="critical"
+                to="/compliance"
+              />
+              <TriageItem
+                count={pregnancyCount}
+                title="Preñeces por confirmar"
+                subtitle="Diagnóstico pendiente tras el servicio"
+                tone="warning"
+                {...(selectedFarmId ? { to: `/farms/${selectedFarmId}/reproduction` } : { to: '/farms' })}
+              />
+              <TriageItem
+                count={vaccineCount}
+                title="Vacunaciones"
+                subtitle="Dosis programadas o vencidas"
+                tone="warning"
+                {...(selectedFarmId ? { to: `/farms/${selectedFarmId}/health` } : { to: '/farms' })}
+              />
+              <TriageItem
+                count={otherAlertsCount}
+                title="Otras alertas"
+                subtitle="Partos, celos, secado y avisos del sistema"
+                tone="info"
+              />
+              <TriageItem
+                className="sm:col-span-2 xl:col-span-1"
+                count={openTasks.length}
+                title="Tareas abiertas"
+                subtitle={
+                  tasksOverdue > 0
+                    ? `${tasksDueToday} vencen hoy · ${tasksOverdue} atrasadas`
+                    : `${tasksDueToday} vencen hoy`
+                }
+                tone="info"
+                {...(selectedFarmId ? { to: `/farms/${selectedFarmId}/tasks` } : { to: '/farms' })}
+              />
+            </div>
+          </Card>
+
+          {/* 3 · Indicadores: una sola tarjeta, cinco columnas, sin cajas de color. */}
+          <Card className="overflow-hidden">
+            <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-5">
+              <KpiCell
+                label="Cabezas"
+                value={isGlobalLoading ? '—' : formatNumber(kpis?.totalAnimals ?? 0)}
+                series={animalSeries.length > 1 ? animalSeries : undefined}
+                {...(animalDelta !== null && animalDelta !== 0
+                  ? {
+                      delta: {
+                        value: `${animalDelta > 0 ? '+' : '−'}${formatNumber(Math.abs(animalDelta))}`,
+                        direction: animalDelta > 0 ? ('up' as const) : ('down' as const),
+                      },
+                    }
+                  : {})}
+                hint={periodHint}
+              />
+
+              <KpiCell
+                label="Carga animal"
+                value={isGlobalLoading || stockingRate === null ? '—' : formatNumber(stockingRate, 2)}
+                {...(stockingRate !== null ? { unit: 'cab/ha' } : {})}
+                {...(stockingSeries && stockingSeries.length > 1 ? { series: stockingSeries } : {})}
+                {...(stockingDelta !== null && Math.abs(stockingDelta) >= 0.05
+                  ? {
+                      delta: {
+                        value: `${stockingDelta > 0 ? '+' : '−'}${formatNumber(Math.abs(stockingDelta), 1)} %`,
+                        direction: stockingDelta > 0 ? ('up' as const) : ('down' as const),
+                      },
+                    }
+                  : {})}
+                hint={
+                  hectares && hectares > 0
+                    ? `${formatNumber(hectares, 1)} ha`
+                    : 'Sin superficie registrada'
+                }
+              />
+
+              <KpiCell
+                label="GMD del hato"
+                value={
+                  isGlobalLoading || !kpis?.avgDailyGainKg ? '—' : formatNumber(kpis.avgDailyGainKg, 3)
+                }
+                {...(kpis?.avgDailyGainKg ? { unit: 'kg/d' } : {})}
+                hint="Ganancia media diaria por animal"
+              />
+
+              <KpiCell
+                label="Tasa de preñez"
+                value={isGlobalLoading ? '—' : formatNumber(kpis?.pregnancyRate ?? 0, 1)}
+                unit="%"
+                hint={`${formatNumber(kpis?.pregnant ?? 0)} preñadas de ${formatNumber(females)} hembras`}
+              />
+
+              <KpiCell
+                className="col-span-2 md:col-span-1"
+                label="Utilidad neta YTD"
+                value={isGlobalLoading ? '—' : formatCompactCurrency(netYtd)}
+                series={netSeries.length > 1 ? netSeries : undefined}
+                {...(netDelta !== null && netDelta !== 0
+                  ? {
+                      delta: {
+                        value: `${netDelta > 0 ? '+' : '−'}${formatCompactCurrency(Math.abs(netDelta))}`,
+                        direction: netDelta > 0 ? ('up' as const) : ('down' as const),
+                      },
+                    }
+                  : {})}
+                hint={periodHint}
+              />
+              {/* Relleno del hueco que dejan cinco celdas en una rejilla de tres. */}
+              <div className="hidden bg-card md:block xl:hidden" />
+            </div>
+          </Card>
+
+          {/* 4 · Histórico y cola de pendientes. */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+            {/* Dos gráficas apiladas con una escala cada una: nunca dos ejes Y en un mismo plot. */}
+            <Card className="flex flex-col p-5 lg:col-span-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-sm font-bold tracking-tight text-foreground">Evolución</h2>
+                <span className="text-[11px] text-muted-foreground">
+                  {rangeLabel} · una escala por gráfica
+                </span>
+              </div>
+
+              {trendLoading ? (
+                <div className="mt-4 min-h-[236px] flex-1 animate-pulse rounded-lg bg-muted" />
+              ) : trend.length > 1 ? (
+                <>
+                  <div className="mt-5 flex flex-1 flex-col">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground/70">
+                        Cabezas en inventario
+                      </span>
+                      <span className="text-[11px] tabular-nums text-muted-foreground">
+                        {formatNumber(firstPoint?.totalAnimals ?? 0)} →{' '}
+                        {formatNumber(lastPoint?.totalAnimals ?? 0)}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 min-h-[96px] w-full flex-1">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={trend} margin={{ top: 4, right: 6, bottom: 0, left: 0 }}>
+                          <defs>
+                            <linearGradient id="dashAnimals" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.18} />
+                              <stop offset="100%" stopColor="#3b82f6" stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid vertical={false} className="stroke-border/60" />
+                          <XAxis dataKey="date" hide />
+                          <YAxis hide domain={['dataMin', 'dataMax']} />
+                          <ChartTooltip
+                            content={chartTooltip('Cabezas', (v) => formatNumber(v))}
+                            cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1 }}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="totalAnimals"
+                            stroke="#3b82f6"
+                            strokeWidth={2}
+                            fill="url(#dashAnimals)"
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex flex-1 flex-col border-t border-border pt-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground/70">
+                        Utilidad neta acumulada
+                      </span>
+                      <span className="text-[11px] tabular-nums text-muted-foreground">
+                        {formatCompactCurrency(firstPoint?.netYtd ?? 0)} →{' '}
+                        {formatCompactCurrency(lastPoint?.netYtd ?? 0)}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 min-h-[116px] w-full flex-1">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={trend} margin={{ top: 4, right: 6, bottom: 0, left: 0 }}>
+                          <defs>
+                            <linearGradient id="dashNet" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.18} />
+                              <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid vertical={false} className="stroke-border/60" />
+                          <XAxis
+                            dataKey="date"
+                            tickLine={false}
+                            axisLine={false}
+                            fontSize={10}
+                            minTickGap={40}
+                            className="fill-muted-foreground"
+                            tickFormatter={(str: string) => {
+                              const d = new Date(str);
+                              return Number.isNaN(d.getTime()) ? str : shortDate(str);
+                            }}
+                          />
+                          <YAxis hide domain={['dataMin', 'dataMax']} />
+                          <ChartTooltip
+                            content={chartTooltip('Utilidad', (v) => formatCurrency(v))}
+                            cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1 }}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="netYtd"
+                            stroke="#8b5cf6"
+                            strokeWidth={2}
+                            fill="url(#dashNet)"
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="mt-4 flex min-h-[236px] flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-border p-6 text-center">
+                  <Info className="mb-2 h-7 w-7 text-muted-foreground" />
+                  <p className="text-xs font-bold text-foreground">Sin histórico todavía</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Registra pesajes y movimientos financieros para ver la evolución
+                  </p>
+                </div>
               )}
-            >
-              <LayoutDashboard className="h-4 w-4" />
-              Vista General
-            </button>
-            <button
-              onClick={() => setActiveTab('herd')}
-              className={cn(
-                "flex items-center gap-2 px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-all duration-200 whitespace-nowrap outline-none",
-                activeTab === 'herd'
-                  ? "border-primary-500 text-primary-600 dark:text-primary-400"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Beef className="h-4 w-4" />
-              Hato & Operaciones
-            </button>
-            <button
-              onClick={() => setActiveTab('financial')}
-              className={cn(
-                "flex items-center gap-2 px-5 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-all duration-200 whitespace-nowrap outline-none",
-                activeTab === 'financial'
-                  ? "border-primary-500 text-primary-600 dark:text-primary-400"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <DollarSign className="h-4 w-4" />
-              Finanzas & Rendimiento
-            </button>
+            </Card>
+
+            {/* Alertas y tareas en una sola cola, ordenada por urgencia. */}
+            <Card className="flex flex-col p-5">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-sm font-bold tracking-tight text-foreground">Cola de pendientes</h2>
+                <span className="text-[11px] text-muted-foreground">
+                  {queue.length > 0 ? `${queue.length} en total` : 'al día'}
+                </span>
+              </div>
+
+              <div className="mt-2 flex-1">
+                {queueLoading ? (
+                  <div className="space-y-2 pt-2">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
+                    ))}
+                  </div>
+                ) : queueTop.length === 0 ? (
+                  <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-lg border border-dashed border-border p-6 text-center">
+                    <CheckCircle2 className="mb-2 h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+                    <p className="text-xs font-bold text-foreground">Sin pendientes</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      Ni alertas sanitarias ni tareas abiertas
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col">
+                    {queueTop.map((entry, i) => (
+                      <QueueRow key={`${entry.title}-${i}`} {...entry} />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <Button asChild variant="outline" className="mt-4 w-full">
+                <Link to={selectedFarmId ? `/farms/${selectedFarmId}/tasks` : '/farms'}>
+                  Abrir tablero de tareas
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </Card>
           </div>
 
-          {/* VISTA GENERAL */}
-          {activeTab === 'general' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-200">
-              {/* 4 Métricas Clave */}
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <StatCard
-                  label="Total animales"
-                  value={isGlobalLoading ? '—' : formatNumber(kpis?.totalAnimals ?? 0)}
-                  icon={Beef}
-                  tone="primary"
-                  className="hover:-translate-y-1 hover:shadow-md transition-all duration-300 border-primary-500/10 dark:border-primary-500/5"
-                  hint="Inventario activo"
-                />
-                <StatCard
-                  label="Carga Animal"
-                  value={
-                    isGlobalLoading
-                      ? '—'
-                      : activeFarm && activeFarm.hectares
-                      ? `${formatNumber((kpis?.totalAnimals ?? 0) / activeFarm.hectares, 2)} cab/ha`
-                      : '—'
-                  }
-                  icon={Activity}
-                  tone="amber"
-                  className="hover:-translate-y-1 hover:shadow-md transition-all duration-300"
-                  hint={activeFarm && activeFarm.hectares ? `${formatNumber(activeFarm.hectares, 1)} ha en uso` : 'Carga de pradera'}
-                />
-                <StatCard
-                  label="Ganancia Diaria (GMD)"
-                  value={isGlobalLoading ? '—' : kpis?.avgDailyGainKg ? `${formatNumber(kpis.avgDailyGainKg, 3)} kg` : '—'}
-                  icon={TrendingUp}
-                  tone="blue"
-                  className="hover:-translate-y-1 hover:shadow-md transition-all duration-300"
-                  hint="Promedio peso hato / día"
-                />
-                <StatCard
-                  label="Tasa de Preñez"
-                  value={isGlobalLoading ? '—' : kpis?.pregnant ? `${formatNumber(kpis.pregnant)} preñadas` : '—'}
-                  icon={Heart}
-                  tone="violet"
-                  className="hover:-translate-y-1 hover:shadow-md transition-all duration-300"
-                  hint={`${formatNumber(kpis?.pregnancyRate ?? 0, 1)}% Tasa de Preñez`}
-                />
+          {/* 5 · Composición del hato y finanzas del año. */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Card className="p-5">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-sm font-bold tracking-tight text-foreground">Composición del hato</h2>
+                <span className="text-[11px] tabular-nums text-muted-foreground">
+                  {formatNumber(kpis?.totalAnimals ?? 0)} cabezas
+                </span>
               </div>
 
-              {/* Split Layout: Gráfico principal y alertas principales */}
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                {/* Gráfico de Evolución Histórica */}
-                <div className="lg:col-span-2">
-                  <Card className="p-5 flex flex-col justify-between h-full">
-                    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-                      <div>
-                        <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">
-                          Evolución del Hato & Balance YTD
-                        </h3>
-                        <p className="text-xs text-muted-foreground">Histórico de animales registrados y utilidad neta acumulada</p>
-                      </div>
-                      <div className="flex items-center gap-4 text-[11px] font-semibold text-muted-foreground">
-                        <span className="flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded bg-blue-500" /> Animales (Cabezas)
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <span className="h-2.5 w-2.5 rounded bg-violet-600" /> Utilidad Acumulada (COP)
-                        </span>
-                      </div>
-                    </div>
-
-                    {trendLoading ? (
-                      <div className="h-[280px] w-full animate-pulse rounded bg-muted flex items-center justify-center">
-                        <p className="text-xs text-muted-foreground">Cargando gráfico de tendencias...</p>
-                      </div>
-                    ) : trendData && trendData.length > 0 ? (
-                      <div className="h-[280px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <AreaChart data={trendData} margin={{ left: -10, right: 10, top: 10, bottom: 0 }}>
-                            <defs>
-                              <linearGradient id="colorAnimals" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2} />
-                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0} />
-                              </linearGradient>
-                              <linearGradient id="colorNet" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.2} />
-                                <stop offset="95%" stopColor="#7c3aed" stopOpacity={0.0} />
-                              </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                            <XAxis
-                              dataKey="date"
-                              fontSize={10}
-                              tickLine={false}
-                              className="text-muted-foreground font-semibold"
-                              tickFormatter={(str) => {
-                                try {
-                                  const dateObj = new Date(str);
-                                  if (isNaN(dateObj.getTime())) return str;
-                                  return dateObj.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
-                                } catch {
-                                  return str;
-                                }
-                              }}
-                            />
-                            <YAxis yAxisId="left" fontSize={10} tickLine={false} axisLine={false} className="font-semibold text-muted-foreground" />
-                            <YAxis yAxisId="right" orientation="right" fontSize={10} tickLine={false} axisLine={false} className="font-semibold text-muted-foreground" tickFormatter={(v) => `$${formatNumber(v / 1e6, 0)}M`} />
-                            <ChartTooltip
-                              content={({ active, payload, label }) => {
-                                if (active && payload && payload.length) {
-                                  return (
-                                    <div className="rounded-xl border border-border bg-card p-3 shadow-xl backdrop-blur-md">
-                                      <p className="text-[11px] font-bold text-muted-foreground mb-1.5">
-                                        {new Date(label).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}
-                                      </p>
-                                      <div className="space-y-1">
-                                        <p className="text-xs font-bold text-blue-600 dark:text-blue-400">
-                                          Cabezas: {payload[0]?.value} cab
-                                        </p>
-                                        <p className="text-xs font-bold text-violet-600 dark:text-violet-400">
-                                          Utilidad: {formatCurrency(payload[1]?.value as number)}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  );
-                                }
-                                return null;
-                              }}
-                            />
-                            <Area
-                              yAxisId="left"
-                              type="monotone"
-                              dataKey="totalAnimals"
-                              stroke="#3b82f6"
-                              strokeWidth={2.5}
-                              fillOpacity={1}
-                              fill="url(#colorAnimals)"
-                            />
-                            <Area
-                              yAxisId="right"
-                              type="monotone"
-                              dataKey="netYtd"
-                              stroke="#7c3aed"
-                              strokeWidth={2.5}
-                              fillOpacity={1}
-                              fill="url(#colorNet)"
-                            />
-                          </AreaChart>
-                        </ResponsiveContainer>
-                      </div>
-                    ) : (
-                      <div className="h-[280px] w-full rounded bg-muted/20 flex flex-col items-center justify-center p-6 text-center border border-dashed border-border">
-                        <Info className="h-8 w-8 text-muted-foreground mb-2" />
-                        <p className="text-xs font-bold text-foreground">Sin datos de tendencia históricos</p>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">Realiza pesajes e ingresa transacciones financieras para ver esta gráfica</p>
-                      </div>
-                    )}
-                  </Card>
-                </div>
-
-                {/* Alertas Médicas e ICA */}
-                <div>
-                  <Card className="p-5 flex flex-col justify-between h-full">
-                    <div>
-                      <h3 className="text-sm font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5 mb-1">
-                        <AlertTriangle className="h-4 w-4 text-amber-500 animate-bounce" />
-                        Alertas Sanitarias
-                      </h3>
-                      <p className="text-xs text-muted-foreground mb-4">Vacunación y tiempos de retiro ICA</p>
-                    </div>
-
-                    <div className="space-y-3 flex-1 overflow-auto max-h-[260px] scrollbar-none">
-                      {alertsLoading ? (
-                        Array.from({ length: 3 }).map((_, i) => (
-                          <div key={i} className="h-14 animate-pulse rounded bg-muted" />
-                        ))
-                      ) : !alertsData || alertsData.data.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-10 text-center bg-muted/10 rounded-xl border border-dashed border-border h-full min-h-[180px]">
-                          <CheckCircle2 className="h-7 w-7 text-emerald-500 mb-2" />
-                          <p className="text-xs font-bold">Sin alertas pendientes</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">Hato totalmente al día</p>
-                        </div>
-                      ) : (
-                        alertsData.data.map((alert) => (
-                          <div
-                            key={alert.id}
-                            className={cn(
-                              "p-3 rounded-xl border transition-all duration-150 flex items-start gap-2.5 text-left",
-                              alert.severity === 'CRITICAL'
-                                ? "bg-rose-500/5 border-rose-500/20 hover:border-rose-500/40"
-                                : alert.severity === 'WARNING'
-                                ? "bg-amber-500/5 border-amber-500/20 hover:border-amber-500/40"
-                                : "bg-blue-500/5 border-blue-500/20 hover:border-blue-500/40"
-                            )}
-                          >
-                            <span className={cn(
-                              "h-6 w-6 shrink-0 rounded-lg flex items-center justify-center mt-0.5",
-                              alert.severity === 'CRITICAL'
-                                ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                                : alert.severity === 'WARNING'
-                                ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                                : "bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                            )}>
-                              <AlertTriangle className="h-3.5 w-3.5" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="text-xs font-bold text-foreground truncate">{alert.title}</p>
-                                <span className="text-[9px] text-muted-foreground">
-                                  {new Date(alert.createdAt).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}
-                                </span>
-                              </div>
-                              <p className="text-[10px] text-muted-foreground truncate mt-0.5">{alert.message}</p>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </Card>
-                </div>
-              </div>
-
-              {/* Fincas del Grupo Agrícola */}
-              <div className="pt-4">
-                <div className="mb-4 flex items-center justify-between">
-                  <div>
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground pl-1">
-                      Fincas del Grupo Agrícola
-                    </h2>
-                    <p className="text-xs text-muted-foreground pl-1">Predios y ganadería asociada bajo tu gestión</p>
+              {sexed > 0 ? (
+                <>
+                  <div className="mt-4 flex h-9 gap-0.5">
+                    <div
+                      className="rounded-l-md rounded-r-sm bg-violet-600 dark:bg-violet-500"
+                      style={{ width: `calc(${(femaleShare * 100).toFixed(1)}% - 1px)` }}
+                    />
+                    <div
+                      className="rounded-l-sm rounded-r-md bg-amber-500 dark:bg-amber-600"
+                      style={{ width: `calc(${((1 - femaleShare) * 100).toFixed(1)}% - 1px)` }}
+                    />
                   </div>
-                  <span className="text-xs text-muted-foreground font-bold bg-muted/50 px-2.5 py-1 rounded-lg border border-border">{farms?.length} Predios</span>
-                </div>
+                  <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1">
+                    <span className="flex items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-violet-600 dark:bg-violet-500" />
+                      Hembras · <strong className="font-bold text-foreground">{formatNumber(females)}</strong> ·{' '}
+                      {formatNumber(femaleShare * 100, 1)} %
+                    </span>
+                    <span className="flex items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-amber-500 dark:bg-amber-600" />
+                      Machos · <strong className="font-bold text-foreground">{formatNumber(males)}</strong> ·{' '}
+                      {formatNumber((1 - femaleShare) * 100, 1)} %
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p className="mt-4 text-xs text-muted-foreground">Sin animales registrados todavía.</p>
+              )}
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {farms?.map((farm) => {
+              <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4">
+                <ProportionRow
+                  label="En ordeño"
+                  value={kpis?.lactating ?? 0}
+                  share={shareOfFemales(kpis?.lactating ?? 0)}
+                />
+                <ProportionRow
+                  label="Preñadas"
+                  value={kpis?.pregnant ?? 0}
+                  share={shareOfFemales(kpis?.pregnant ?? 0)}
+                />
+                <ProportionRow
+                  label="Crías últ. 12 meses"
+                  value={kpis?.birthsLast12m ?? 0}
+                  share={shareOfFemales(kpis?.birthsLast12m ?? 0)}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Los porcentajes son sobre las {formatNumber(females)} hembras.
+                </p>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-4">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                    Intervalo entre partos
+                  </p>
+                  <p className="mt-1 text-[15px] font-bold tabular-nums text-foreground">
+                    {kpis?.avgCalvingInterval
+                      ? `${formatNumber(kpis.avgCalvingInterval)} días`
+                      : '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                    Biomasa estimada
+                  </p>
+                  <p className="mt-1 text-[15px] font-bold tabular-nums text-foreground">
+                    {kpis?.totalWeightKg ? `${formatNumber(kpis.totalWeightKg)} kg` : '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                    Peso promedio
+                  </p>
+                  <p className="mt-1 text-[15px] font-bold tabular-nums text-foreground">
+                    {avgWeight ? `${formatNumber(avgWeight, 1)} kg` : '—'}
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            {/* El color no distingue categorías aquí: solo destaca la utilidad. */}
+            <Card className="p-5">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-sm font-bold tracking-tight text-foreground">
+                  Finanzas del año en curso
+                </h2>
+                <span className="text-[11px] text-muted-foreground">acumulado YTD</span>
+              </div>
+
+              <div className="mt-4 flex flex-col gap-3.5">
+                <div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-xs text-muted-foreground">Ingresos</span>
+                    <span className="text-sm font-bold tabular-nums text-foreground">
+                      {isGlobalLoading ? '—' : formatCurrency(incomeYtd)}
+                    </span>
+                  </div>
+                  <span className="mt-1.5 block h-2 rounded-full bg-muted-foreground/25" />
+                </div>
+                <div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-xs text-muted-foreground">Egresos</span>
+                    <span className="text-sm font-bold tabular-nums text-foreground">
+                      {isGlobalLoading ? '—' : formatCurrency(expenseYtd)}
+                    </span>
+                  </div>
+                  <span className="relative mt-1.5 block h-2 rounded-full bg-muted">
+                    <span
+                      className="absolute inset-y-0 left-0 rounded-full bg-muted-foreground/25"
+                      style={{ width: `${(expenseShare * 100).toFixed(1)}%` }}
+                    />
+                  </span>
+                </div>
+                <div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-xs font-semibold text-foreground">Utilidad neta</span>
+                    <span className="text-sm font-bold tabular-nums text-violet-700 dark:text-violet-400">
+                      {isGlobalLoading ? '—' : formatCurrency(netYtd)}
+                    </span>
+                  </div>
+                  <span className="relative mt-1.5 block h-2 rounded-full bg-muted">
+                    <span
+                      className="absolute inset-y-0 left-0 rounded-full bg-violet-600 dark:bg-violet-500"
+                      style={{ width: `${(netShare * 100).toFixed(1)}%` }}
+                    />
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-col gap-2.5 border-t border-border pt-4">
+                <MoneyRow
+                  label="Margen neto"
+                  value={incomeYtd > 0 ? `${formatNumber((netYtd / incomeYtd) * 100, 1)} %` : '—'}
+                />
+                <MoneyRow
+                  label={
+                    milkShare !== null
+                      ? `Venta de leche · ${formatNumber(milkShare * 100, 1)} % de los ingresos`
+                      : 'Venta de leche'
+                  }
+                  value={formatCurrency(kpis?.milkSalesYtd ?? 0)}
+                />
+                <MoneyRow
+                  label="Ingreso por hectárea"
+                  value={
+                    hectares && hectares > 0 ? formatCurrency(incomeYtd / hectares) : '—'
+                  }
+                />
+                <MoneyRow
+                  label="Costo operativo por cabeza"
+                  value={
+                    kpis?.totalAnimals ? formatCurrency(expenseYtd / kpis.totalAnimals) : '—'
+                  }
+                />
+                {canSeeReceivables && receivables && (
+                  <MoneyRow
+                    label="Cartera vencida"
+                    value={formatCurrency(receivables.receivable.overdue)}
+                    accent="text-rose-600 dark:text-rose-400"
+                  />
+                )}
+              </div>
+            </Card>
+          </div>
+
+          {/* 6 · Fincas en tabla: con más de dos predios, las tarjetas no dejan comparar. */}
+          <Card className="p-5">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-sm font-bold tracking-tight text-foreground">Fincas</h2>
+              <span className="text-[11px] tabular-nums text-muted-foreground">
+                {formatNumber(farms?.length ?? 0)} {farms?.length === 1 ? 'predio' : 'predios'}
+                {hectares && hectares > 0 ? ` · ${formatNumber(hectares, 1)} ha` : ''}
+              </span>
+            </div>
+
+            <div className="-mx-5 mt-3 overflow-x-auto px-5">
+              <table className="w-full min-w-[860px] border-collapse">
+                <thead>
+                  <tr className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                    <th className="pb-2.5 text-left font-bold">Finca</th>
+                    <th className="pb-2.5 text-left font-bold">Tipo</th>
+                    <th className="pb-2.5 pl-4 text-right font-bold">Cabezas</th>
+                    <th className="pb-2.5 pl-4 text-right font-bold">Preñez</th>
+                    <th className="pb-2.5 pl-4 text-right font-bold">GMD kg/d</th>
+                    <th className="pb-2.5 pl-4 text-right font-bold">Carga cab/ha</th>
+                    <th className="pb-2.5 pl-4 text-right font-bold">IEP días</th>
+                    <th className="pb-2.5 pl-4 text-right font-bold">Utilidad YTD</th>
+                    <th className="w-7 pb-2.5" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {(farms ?? []).map((farm) => {
+                    const row = comparison?.find((c) => c.farmId === farm.id);
                     const isCurrent = farm.id === selectedFarmId;
-                    const farmKpis = dashboard?.farms?.find((f) => f.id === farm.id)?.kpis;
-                    
+                    const place = [farm.municipality, farm.department].filter(Boolean).join(', ');
                     return (
-                      <Card
+                      <tr
                         key={farm.id}
                         className={cn(
-                          "flex flex-col p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-md border",
-                          isCurrent
-                            ? "border-primary-500 shadow-sm shadow-primary-500/5 bg-primary-650/5 dark:bg-primary-950/10"
-                            : "border-border hover:border-muted-foreground/30"
+                          'border-t border-border transition-colors hover:bg-muted/40',
+                          isCurrent && 'bg-muted/50',
                         )}
                       >
-                        <div className="mb-3.5 flex items-start justify-between">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <h3 className="font-bold text-foreground truncate">{farm.name}</h3>
-                              {isCurrent && (
-                                <span className="h-2 w-2 rounded-full bg-primary-500 animate-ping shrink-0" />
-                              )}
-                            </div>
-                            {(farm.municipality || farm.department) && (
-                              <div className="mt-0.5 flex items-center gap-1">
-                                <MapPin className="h-3 w-3 shrink-0 text-muted-foreground" />
-                                <p className="truncate text-xs text-muted-foreground">
-                                  {[farm.municipality, farm.department].filter(Boolean).join(', ')}
-                                </p>
-                              </div>
-                            )}
-                          </div>
+                        <td className="py-3">
+                          <Link
+                            to={`/farms/${farm.id}/animals`}
+                            className="block text-[13px] font-semibold text-foreground hover:underline"
+                          >
+                            {farm.name}
+                          </Link>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {place || 'Sin ubicación'}
+                            {farm.hectares ? ` · ${formatNumber(farm.hectares, 1)} ha` : ''}
+                          </p>
+                        </td>
+                        <td className="py-3">
                           <Badge
                             variant={FARM_TYPE_VARIANTS[farm.farmType] ?? 'neutral'}
-                            className="ml-2 shrink-0 font-semibold uppercase text-[9px] tracking-wide"
+                            className="text-[10px]"
                           >
                             {FARM_TYPE_LABELS[farm.farmType] ?? farm.farmType}
                           </Badge>
-                        </div>
-
-                        <div className="mb-4 grid grid-cols-3 gap-2 text-center">
-                          <div className="rounded-xl bg-muted p-2.5">
-                            <p className="text-base font-extrabold text-foreground">
-                              {isGlobalLoading ? '—' : farmKpis?.totalAnimals ?? farm._count?.animals ?? 0}
-                            </p>
-                            <p className="text-[9px] font-bold text-muted-foreground uppercase">Cabezas</p>
-                          </div>
-                          <div className="rounded-xl bg-rose-500/10 p-2.5">
-                            <p className="text-base font-extrabold text-rose-600 dark:text-rose-400">
-                              {isGlobalLoading ? '—' : farmKpis?.females ?? 0}
-                            </p>
-                            <p className="text-[9px] font-bold text-rose-600/80 dark:text-rose-400/80 uppercase">Hembras</p>
-                          </div>
-                          <div className="rounded-xl bg-violet-500/10 p-2.5">
-                            <p className="text-base font-extrabold text-violet-600 dark:text-violet-400">
-                              {isGlobalLoading ? '—' : farmKpis?.pregnant ?? 0}
-                            </p>
-                            <p className="text-[9px] font-bold text-violet-600/80 dark:text-violet-400/80 uppercase">Preñadas</p>
-                          </div>
-                        </div>
-
-                        <Button asChild variant="secondary" className="mt-auto w-full gap-1.5 font-bold shadow-sm hover:bg-muted">
-                          <Link to={`/farms/${farm.id}/animals`}>
-                            Gestionar finca
-                            <ArrowRight className="h-4 w-4" />
+                        </td>
+                        <td className="py-3 pl-4 text-right text-[13px] font-bold tabular-nums text-foreground">
+                          {formatNumber(row?.totalAnimals ?? farm._count?.animals ?? 0)}
+                        </td>
+                        <td className="py-3 pl-4 text-right text-[13px] tabular-nums text-foreground/80">
+                          {row ? `${formatNumber(row.pregnancyRate, 1)} %` : '—'}
+                        </td>
+                        <td className="py-3 pl-4 text-right text-[13px] tabular-nums text-foreground/80">
+                          {row?.avgDailyGainKg ? formatNumber(row.avgDailyGainKg, 3) : '—'}
+                        </td>
+                        <td className="py-3 pl-4 text-right text-[13px] tabular-nums text-foreground/80">
+                          {row?.stockingRate ? formatNumber(row.stockingRate, 2) : '—'}
+                        </td>
+                        <td className="py-3 pl-4 text-right text-[13px] tabular-nums text-foreground/80">
+                          {row?.avgCalvingInterval ? formatNumber(row.avgCalvingInterval) : '—'}
+                        </td>
+                        <td className="py-3 pl-4 text-right text-[13px] font-bold tabular-nums text-foreground">
+                          {row ? formatCompactCurrency(row.netYtd) : '—'}
+                        </td>
+                        <td className="py-3 pl-4 text-right">
+                          <Link
+                            to={`/farms/${farm.id}/animals`}
+                            aria-label={`Abrir ${farm.name}`}
+                            className="inline-flex text-muted-foreground transition-colors hover:text-foreground"
+                          >
+                            <ChevronRight className="h-4 w-4" />
                           </Link>
-                        </Button>
-                      </Card>
+                        </td>
+                      </tr>
                     );
                   })}
-                </div>
-              </div>
+                </tbody>
+              </table>
             </div>
-          )}
-
-          {/* HATO & OPERACIONES */}
-          {activeTab === 'herd' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 animate-in fade-in-50 duration-200">
-              {/* Inventario Detallado (Izquierda 2/3) */}
-              <div className="lg:col-span-2 space-y-6">
-                <Card className="p-5">
-                  <div className="mb-4">
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">
-                      Distribución Biológica del Ganado
-                    </h3>
-                    <p className="text-xs text-muted-foreground">Inventario consolidado y clasificación actual del hato</p>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                    <div className="p-4 rounded-xl border border-border bg-muted/20 flex flex-col items-center justify-center hover:bg-muted/40 transition-all duration-200">
-                      <div className="h-8 w-8 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center mb-2">
-                        <Users className="h-4 w-4" />
-                      </div>
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase text-center">Hembras</span>
-                      <span className="text-xl font-extrabold text-foreground mt-1">
-                        {isGlobalLoading ? '—' : formatNumber(kpis?.females ?? 0)}
-                      </span>
-                      <span className="text-[9px] text-muted-foreground mt-0.5 text-center">Vacas y novillas</span>
-                    </div>
-
-                    <div className="p-4 rounded-xl border border-border bg-muted/20 flex flex-col items-center justify-center hover:bg-muted/40 transition-all duration-200">
-                      <div className="h-8 w-8 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center mb-2">
-                        <TrendingUp className="h-4 w-4" />
-                      </div>
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase text-center">Machos</span>
-                      <span className="text-xl font-extrabold text-foreground mt-1">
-                        {isGlobalLoading ? '—' : formatNumber(kpis?.males ?? 0)}
-                      </span>
-                      <span className="text-[9px] text-muted-foreground mt-0.5 text-center">Toros y novillos</span>
-                    </div>
-
-                    <div className="p-4 rounded-xl border border-border bg-muted/20 flex flex-col items-center justify-center hover:bg-muted/40 transition-all duration-200">
-                      <div className="h-8 w-8 rounded-lg bg-sky-500/10 text-sky-600 flex items-center justify-center mb-2">
-                        <Droplets className="h-4 w-4" />
-                      </div>
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase text-center">En Ordeño</span>
-                      <span className="text-xl font-extrabold text-foreground mt-1">
-                        {isGlobalLoading ? '—' : formatNumber(kpis?.lactating ?? 0)}
-                      </span>
-                      <span className="text-[9px] text-muted-foreground mt-0.5 text-center">Hembras lactantes</span>
-                    </div>
-
-                    <div className="p-4 rounded-xl border border-border bg-muted/20 flex flex-col items-center justify-center hover:bg-muted/40 transition-all duration-200">
-                      <div className="h-8 w-8 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center mb-2">
-                        <Beef className="h-4 w-4" />
-                      </div>
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase text-center">Crías YTD</span>
-                      <span className="text-xl font-extrabold text-foreground mt-1">
-                        {isGlobalLoading ? '—' : formatNumber(kpis?.calvesYtd ?? 0)}
-                      </span>
-                      <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 text-center">
-                        +{formatNumber(kpis?.birthsLast12m ?? 0)} ult. 12m
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-border">
-                    <div className="flex items-center justify-between text-xs p-3 rounded-xl bg-muted/10 border border-border/50">
-                      <span className="font-semibold text-muted-foreground">Intervalo entre Partos (IEP):</span>
-                      <span className="font-extrabold text-foreground">{isGlobalLoading ? '—' : kpis?.avgCalvingInterval ? `${formatNumber(kpis.avgCalvingInterval, 0)} días` : '—'}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs p-3 rounded-xl bg-muted/10 border border-border/50">
-                      <span className="font-semibold text-muted-foreground">Tasa de Nacimientos (12m):</span>
-                      <span className="font-extrabold text-foreground">{isGlobalLoading ? '—' : formatNumber(kpis?.birthsLast12m ?? 0)} crías</span>
-                    </div>
-                  </div>
-                </Card>
-
-                {/* Carga y Rendimiento Físico */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Card className="p-4 flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
-                      <Activity className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Carga Hato Promedio</p>
-                      <p className="text-base font-extrabold text-foreground mt-0.5">
-                        {isGlobalLoading ? '—' : activeFarm && activeFarm.hectares ? `${formatNumber((kpis?.totalAnimals ?? 0) / activeFarm.hectares, 2)} cab/ha` : '—'}
-                      </p>
-                      <p className="text-[9px] text-muted-foreground mt-0.5">{activeFarm && activeFarm.hectares ? `${formatNumber(activeFarm.hectares, 1)} ha del predio` : 'Sin superficie'}</p>
-                    </div>
-                  </Card>
-
-                  <Card className="p-4 flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0">
-                      <Scale className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Peso Consolidado</p>
-                      <p className="text-base font-extrabold text-foreground mt-0.5">
-                        {isGlobalLoading ? '—' : kpis?.totalWeightKg ? `${formatNumber(kpis.totalWeightKg, 0)} kg` : '—'}
-                      </p>
-                      <p className="text-[9px] text-muted-foreground mt-0.5">Biomasa total estimada</p>
-                    </div>
-                  </Card>
-                </div>
-              </div>
-
-              {/* Tareas y Kanban rápido (Derecha 1/3) */}
-              <div className="space-y-6">
-                <Card className="p-5 flex flex-col justify-between">
-                  <div className="mb-4 flex items-center justify-between">
-                    <div>
-                      <h3 className="text-sm font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
-                        <Clock className="h-4 w-4 text-violet-500" />
-                        Tareas Pendientes
-                      </h3>
-                      <p className="text-xs text-muted-foreground">Kanban rápido de vacunación y labores</p>
-                    </div>
-                    <Button asChild size="sm" variant="ghost" className="h-7 text-xs pr-1">
-                      <Link to={selectedFarmId ? `/farms/${selectedFarmId}/tasks` : '/dashboard'}>
-                        Ver Kanban
-                        <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                      </Link>
-                    </Button>
-                  </div>
-
-                  <div className="space-y-3 flex-1 overflow-auto max-h-[360px] scrollbar-none">
-                    {tasksLoading ? (
-                      Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="h-14 animate-pulse rounded bg-muted" />
-                      ))
-                    ) : recentTasks.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-8 text-center bg-muted/10 rounded-xl border border-dashed border-border h-full min-h-[180px]">
-                        <CheckCircle2 className="h-7 w-7 text-emerald-500 mb-2" />
-                        <p className="text-xs font-bold">Sin tareas asignadas</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">Hato totalmente al día</p>
-                      </div>
-                    ) : (
-                      recentTasks.map((task) => (
-                        <div
-                          key={task.id}
-                          className="p-3 rounded-xl border border-border hover:border-muted-foreground/30 bg-card hover:bg-muted/5 transition-all duration-150 flex items-center justify-between gap-3 shadow-inner shadow-muted/5"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <Badge variant={PRIORITY_VARIANTS[task.priority] ?? 'neutral'} className="text-[8px] px-1.5 py-0 scale-90 uppercase font-extrabold">
-                                {PRIORITY_LABELS[task.priority] ?? task.priority}
-                              </Badge>
-                              <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wide">
-                                {STATUS_LABELS[task.status] ?? task.status}
-                              </span>
-                            </div>
-                            <p className="text-xs font-bold text-foreground mt-1 truncate">{task.title}</p>
-                            {task.worker && (
-                              <p className="text-[10px] text-muted-foreground mt-0.5">
-                                Operario: {task.worker.fullName}
-                              </p>
-                            )}
-                          </div>
-
-                          {task.dueDate && (
-                            <div className="text-right shrink-0">
-                              <span className="text-[9px] font-bold text-muted-foreground block uppercase">Vence</span>
-                              <span className="text-[10px] font-extrabold text-foreground">
-                                {new Date(task.dueDate).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </Card>
-              </div>
-            </div>
-          )}
-
-          {/* FINANZAS & RENDIMIENTO */}
-          {activeTab === 'financial' && (
-            <div className="space-y-6 animate-in fade-in-50 duration-200">
-              {/* Balance Financiero Principal */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {/* Ingresos */}
-                <div className="p-5 rounded-xl border border-border bg-card flex flex-col justify-between hover:shadow-md transition-all duration-200">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Ingresos YTD</span>
-                    <span className="text-emerald-600 bg-emerald-500/10 p-1.5 rounded-lg">
-                      <TrendingUp className="h-4 w-4" />
-                    </span>
-                  </div>
-                  <div className="mt-5">
-                    <p className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                      {isGlobalLoading ? '—' : formatCurrency(kpis?.incomeYtd ?? 0)}
-                    </p>
-                    <p className="text-[9px] text-muted-foreground mt-0.5">Ventas YTD acumuladas</p>
-                  </div>
-                </div>
-
-                {/* Egresos */}
-                <div className="p-5 rounded-xl border border-border bg-card flex flex-col justify-between hover:shadow-md transition-all duration-200">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Egresos YTD</span>
-                    <span className="text-rose-600 bg-rose-500/10 p-1.5 rounded-lg">
-                      <TrendingDown className="h-4 w-4" />
-                    </span>
-                  </div>
-                  <div className="mt-5">
-                    <p className="text-xl font-extrabold text-rose-600 dark:text-rose-400">
-                      {isGlobalLoading ? '—' : formatCurrency(kpis?.expenseYtd ?? 0)}
-                    </p>
-                    <p className="text-[9px] text-muted-foreground mt-0.5">Gastos operativos YTD</p>
-                  </div>
-                </div>
-
-                {/* Utilidad */}
-                <div className="p-5 rounded-xl border border-primary-500/20 bg-card flex flex-col justify-between hover:shadow-md transition-all duration-200">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Utilidad Neta YTD</span>
-                    <span className="text-violet-600 bg-violet-500/10 p-1.5 rounded-lg">
-                      <DollarSign className="h-4 w-4" />
-                    </span>
-                  </div>
-                  <div className="mt-5">
-                    <p className="text-xl font-extrabold text-violet-600 dark:text-violet-400">
-                      {isGlobalLoading ? '—' : formatCurrency(kpis?.netYtd ?? 0)}
-                    </p>
-                    <p className="text-[9px] text-muted-foreground mt-0.5">Ganancia neta acumulada</p>
-                  </div>
-                </div>
-
-                {/* Ventas Leche */}
-                <div className="p-5 rounded-xl border border-border bg-card flex flex-col justify-between hover:shadow-md transition-all duration-200">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Ventas Leche YTD</span>
-                    <span className="text-sky-600 bg-sky-500/10 p-1.5 rounded-lg">
-                      <Droplets className="h-4 w-4" />
-                    </span>
-                  </div>
-                  <div className="mt-5">
-                    <p className="text-xl font-extrabold text-sky-600 dark:text-sky-400">
-                      {isGlobalLoading ? '—' : formatCurrency(kpis?.milkSalesYtd ?? 0)}
-                    </p>
-                    <p className="text-[9px] text-muted-foreground mt-0.5">Producción láctea comercializada</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Eficiencia Financiera y Productiva */}
-              <Card className="p-5">
-                <div className="mb-4">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">
-                    Indicadores de Eficiencia y Conversión
-                  </h3>
-                  <p className="text-xs text-muted-foreground">KPIs que combinan la biomasa animal y la rentabilidad del predio</p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="p-4 rounded-xl border border-border bg-muted/10">
-                    <div className="flex items-center gap-2 text-primary-600 dark:text-primary-400">
-                      <TrendingUp className="h-4 w-4" />
-                      <span className="text-xs font-bold uppercase">GMD Hato Promedio</span>
-                    </div>
-                    <p className="text-2xl font-extrabold text-foreground mt-2">
-                      {isGlobalLoading ? '—' : kpis?.avgDailyGainKg ? `${formatNumber(kpis.avgDailyGainKg, 3)} kg` : '—'}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground mt-1">Ganancia Media Diaria por animal para el engorde óptimo.</p>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-border bg-muted/10">
-                    <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                      <Activity className="h-4 w-4" />
-                      <span className="text-xs font-bold uppercase">Eficiencia de Hectárea</span>
-                    </div>
-                    <p className="text-2xl font-extrabold text-foreground mt-2">
-                      {isGlobalLoading ? '—' : activeFarm && activeFarm.hectares ? `${formatNumber(kpis?.incomeYtd ? kpis.incomeYtd / activeFarm.hectares : 0, 0)} COP/ha` : '—'}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground mt-1">Ingreso generado YTD por cada hectárea del predio activo.</p>
-                  </div>
-
-                  <div className="p-4 rounded-xl border border-border bg-muted/10">
-                    <div className="flex items-center gap-2 text-violet-600 dark:text-violet-400">
-                      <DollarSign className="h-4 w-4" />
-                      <span className="text-xs font-bold uppercase">Inversión por Cabeza</span>
-                    </div>
-                    <p className="text-2xl font-extrabold text-foreground mt-2">
-                      {isGlobalLoading ? '—' : kpis?.totalAnimals ? `${formatCurrency(kpis.expenseYtd / kpis.totalAnimals)}/cab` : '—'}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground mt-1">Costo operativo YTD promedio invertido por cada animal registrado.</p>
-                  </div>
-                </div>
-              </Card>
-            </div>
-          )}
-
+          </Card>
         </div>
       )}
     </PageContainer>

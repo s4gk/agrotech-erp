@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
 export type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
@@ -149,6 +149,28 @@ export function useTasks(farmId: string | null | undefined) {
         .then((r) => r.data.data),
     enabled: !!farmId,
     staleTime: 15_000,
+  });
+}
+
+/**
+ * Tareas de varias fincas a la vez, para el panel cuando no hay una finca
+ * activa. Comparte `queryKey` con `useTasks`, así que la caché es la misma y no
+ * se piden dos veces los mismos datos.
+ */
+export function useTasksByFarms(farmIds: string[]) {
+  return useQueries({
+    queries: farmIds.map((farmId) => ({
+      queryKey: ['tasks', farmId],
+      queryFn: () =>
+        apiClient
+          .get<{ data: Record<TaskStatus, Task[]> }>(`/farms/${farmId}/tasks`)
+          .then((r) => r.data.data),
+      staleTime: 15_000,
+    })),
+    combine: (results) => ({
+      data: results.flatMap((r) => (r.data ? Object.values(r.data).flat() : [])),
+      isLoading: results.some((r) => r.isLoading),
+    }),
   });
 }
 
