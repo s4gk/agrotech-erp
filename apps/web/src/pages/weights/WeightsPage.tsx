@@ -260,8 +260,8 @@ export function WeightsPage() {
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={chartData} margin={{ left: -10, right: 10, top: 5, bottom: 5 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                          <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} />
-                          <YAxis stroke="#94a3b8" fontSize={11} unit=" kg" />
+                          <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} />
+                          <YAxis stroke="#94a3b8" fontSize={12} unit=" kg" />
                           <Tooltip
                             contentStyle={{
                               fontSize: 12,
@@ -296,7 +296,7 @@ export function WeightsPage() {
                             key={p.days}
                             className="rounded-lg bg-amber-500/10 p-2 text-center"
                           >
-                            <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">+{p.days} días</p>
+                            <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">+{p.days} días</p>
                             <p className="mt-1 text-sm font-bold text-foreground">
                               {Math.round(p.weight)} kg
                             </p>

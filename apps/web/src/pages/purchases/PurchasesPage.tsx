@@ -345,7 +345,7 @@ export function PurchasesPage() {
                       disabled={items.length === 1}
                       onClick={() => setItems((p) => p.filter((_, i) => i !== idx))}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-5 w-5" />
                     </Button>
                   </div>
                 </div>
@@ -364,11 +364,11 @@ export function PurchasesPage() {
                 <Textarea rows={1} value={notes} onChange={(e) => setNotes(e.target.value)} />
               </Field>
               <div className="flex flex-col justify-end gap-1 text-right">
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Subtotal {formatCurrency(subtotal)}
                 </p>
                 {taxAmount > 0 && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     IVA {taxRate}% {formatCurrency(taxAmount)}
                   </p>
                 )}
@@ -389,7 +389,7 @@ export function PurchasesPage() {
                 {createMutation.isPending ? 'Guardando…' : 'Guardar borrador'}
               </Button>
             </div>
-            <p className="text-right text-xs text-muted-foreground">
+            <p className="text-right text-sm text-muted-foreground">
               Se guarda como borrador. Nada entra a inventario hasta que la confirmes.
             </p>
           </div>
@@ -438,7 +438,7 @@ export function PurchasesPage() {
                         <span className="font-medium text-foreground">
                           {p.invoiceNumber ?? p.id.slice(0, 8)}
                         </span>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           {p.items.length} {p.items.length === 1 ? 'ítem' : 'ítems'}
                         </p>
                       </td>
@@ -453,7 +453,7 @@ export function PurchasesPage() {
                       <td className="px-4 py-3">
                         <span
                           className={cn(
-                            'text-xs',
+                            'text-sm',
                             overdue ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground',
                           )}
                         >
@@ -504,7 +504,7 @@ export function PurchasesPage() {
                                   )
                                 }
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="h-5 w-5" />
                               </Button>
                             </>
                           )}

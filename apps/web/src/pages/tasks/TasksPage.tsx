@@ -36,7 +36,7 @@ import { cn } from '@/lib/utils';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Textarea, Select, Field } from '@/components/ui/input';
 
 const STATUS_INFO: Record<
@@ -227,7 +227,7 @@ function KanbanColumn({
       </div>
       <div className="space-y-2">
         {tasks.length === 0 ? (
-          <p className="py-6 text-center text-xs text-muted-foreground">
+          <p className="py-6 text-center text-sm text-muted-foreground">
             Suelta tareas aquí
           </p>
         ) : (
@@ -289,28 +289,28 @@ function TaskCardView({
         {dragHandleProps && (
           <button
             {...dragHandleProps}
-            className="mt-0.5 cursor-grab text-muted-foreground/40 hover:text-muted-foreground active:cursor-grabbing"
+            className={cn(iconActionClass, 'cursor-grab text-muted-foreground/40 hover:text-muted-foreground active:cursor-grabbing')}
             title="Arrastrar"
             type="button"
           >
-            <GripVertical className="h-3.5 w-3.5" />
+            <GripVertical className="h-5 w-5" />
           </button>
         )}
         <p className="flex-1 text-sm font-medium text-foreground">{task.title}</p>
         {onDelete && (
           <button
             onClick={() => onDelete(task.id)}
-            className="text-muted-foreground/40 opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+            className={cn(iconActionClass, 'text-muted-foreground/40 hover:text-destructive')}
             title="Eliminar"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-5 w-5" />
           </button>
         )}
       </div>
       {task.description && (
-        <p className="mb-2 line-clamp-2 text-xs text-muted-foreground">{task.description}</p>
+        <p className="mb-2 line-clamp-2 text-sm text-muted-foreground">{task.description}</p>
       )}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant={priority.variant}>{priority.label}</Badge>
         {task.worker && (
           <span className="truncate text-muted-foreground">{task.worker.fullName}</span>

@@ -13,7 +13,7 @@ import { cn, formatCurrency, formatNumber } from '@/lib/utils';
 import { exportToExcel } from '@/lib/export';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ErrorState } from '@/components/ui/error-state';
 
@@ -162,13 +162,17 @@ export function PartnersPage() {
                   <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: SHARE_COLORS[i % SHARE_COLORS.length] }} />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-foreground">{p.fullName}</p>
-                    {p.role && <p className="text-[11px] text-muted-foreground">{p.role}</p>}
+                    {p.role && <p className="text-sm text-muted-foreground">{p.role}</p>}
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-bold text-foreground">{formatNumber(Number(p.sharePercent), 2)}%</span>
-                  <button onClick={() => deletePartner.mutate(p.id)} className="text-muted-foreground/50 hover:text-destructive">
-                    <Trash2 className="h-4 w-4" />
+                  <button
+                    onClick={() => deletePartner.mutate(p.id)}
+                    title="Quitar socio"
+                    className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
+                  >
+                    <Trash2 className="h-5 w-5" />
                   </button>
                 </div>
               </div>
@@ -209,7 +213,7 @@ export function PartnersPage() {
                 <div className="mb-2 flex items-center justify-between">
                   <div>
                     <p className="text-sm font-semibold text-foreground">{d.periodLabel}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {d.periodFrom?.slice(0, 10)} → {d.periodTo?.slice(0, 10)} · Total {formatCurrency(Number(d.totalProfit))}
                     </p>
                   </div>
@@ -226,19 +230,23 @@ export function PartnersPage() {
                           `distribucion_${d.periodLabel}`,
                         )
                       }
-                      className="text-muted-foreground hover:text-primary"
+                      className={cn(iconActionClass, 'text-muted-foreground hover:text-primary')}
                       title="Exportar Excel"
                     >
-                      <Download className="h-4 w-4" />
+                      <Download className="h-5 w-5" />
                     </button>
-                    <button onClick={() => deleteDist.mutate(d.id)} className="text-muted-foreground/50 hover:text-destructive">
-                      <Trash2 className="h-4 w-4" />
+                    <button
+                      onClick={() => deleteDist.mutate(d.id)}
+                      title="Borrar distribución"
+                      className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
+                    >
+                      <Trash2 className="h-5 w-5" />
                     </button>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {d.shares.map((s) => (
-                    <div key={s.id} className="flex items-center justify-between rounded bg-muted/40 px-2 py-1.5 text-xs">
+                    <div key={s.id} className="flex items-center justify-between rounded bg-muted/40 px-2 py-1.5 text-sm">
                       <span className="text-muted-foreground">{s.partnerName} ({formatNumber(Number(s.sharePercent), 1)}%)</span>
                       <span className="font-medium text-foreground">{formatCurrency(Number(s.amount))}</span>
                     </div>

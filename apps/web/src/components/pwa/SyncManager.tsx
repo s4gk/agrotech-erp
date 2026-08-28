@@ -86,7 +86,7 @@ export function SyncManager() {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed inset-x-0 bottom-0 z-[60] flex items-center justify-center gap-2 px-4 py-2 text-center text-[13px] font-semibold shadow-lg ${tone}`}
+      className={`fixed inset-x-0 bottom-0 z-[60] flex items-center justify-center gap-2 px-4 py-2 text-center text-sm font-semibold shadow-lg ${tone}`}
     >
       {content}
     </div>

@@ -184,7 +184,7 @@ function KpisPanel({ farmId }: { farmId: string }) {
                 ? <span className="text-base text-muted-foreground">Sin datos</span>
                 : card.formatter(card.value)}
             </p>
-            <p className="mt-2 text-xs leading-snug text-muted-foreground">{card.hint}</p>
+            <p className="mt-2 text-sm leading-snug text-muted-foreground">{card.hint}</p>
             {card.value != null && (
               <Badge variant={card.variant} className="mt-2">
                 {card.label.includes('IEP') || card.label.includes('Días') ? 'Valor actual' : 'Eficiencia'}
@@ -193,7 +193,7 @@ function KpisPanel({ farmId }: { farmId: string }) {
           </Card>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Se analizaron <strong>{data?.animalsAnalyzed ?? 0}</strong> hembras del hato.
         Los KPIs requieren al menos un parto registrado y eventos posteriores para empezar a tener valor.
       </p>
@@ -271,7 +271,7 @@ function CalendarPanel({ farmId }: { farmId: string }) {
       </Card>
 
       <Card className="overflow-hidden p-2">
-        <div className="grid grid-cols-7 gap-1 px-1 pb-1 text-xs font-semibold text-muted-foreground">
+        <div className="grid grid-cols-7 gap-1 px-1 pb-1 text-sm font-semibold text-muted-foreground">
           {['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'].map((d) => (
             <div key={d} className="text-center">
               {d}
@@ -287,7 +287,7 @@ function CalendarPanel({ farmId }: { farmId: string }) {
               <div
                 key={idx}
                 className={cn(
-                  'aspect-square overflow-hidden rounded-md border p-1.5 text-xs',
+                  'aspect-square overflow-hidden rounded-md border p-1.5 text-sm',
                   isToday
                     ? 'border-primary/40 bg-primary/10'
                     : evts.length > 0
@@ -302,7 +302,7 @@ function CalendarPanel({ farmId }: { farmId: string }) {
                       key={e.id}
                       to={e.link ?? '#'}
                       className={cn(
-                        'block truncate rounded px-1 py-0.5 text-[10px]',
+                        'block truncate rounded px-1 py-0.5 text-sm',
                         e.kind === 'birth'
                           ? 'bg-pink-500/15 text-pink-700 dark:text-pink-400'
                           : 'bg-violet-500/15 text-violet-700 dark:text-violet-400',
@@ -313,7 +313,7 @@ function CalendarPanel({ farmId }: { farmId: string }) {
                     </Link>
                   ))}
                   {evts.length > 2 && (
-                    <span className="block text-[10px] text-muted-foreground">
+                    <span className="block text-sm text-muted-foreground">
                       +{evts.length - 2} más
                     </span>
                   )}
@@ -324,7 +324,7 @@ function CalendarPanel({ farmId }: { farmId: string }) {
         </div>
       </Card>
 
-      <div className="flex gap-3 text-xs text-muted-foreground">
+      <div className="flex gap-3 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <span className="h-3 w-3 rounded bg-pink-500/40" /> Parto esperado
         </span>
@@ -437,7 +437,7 @@ function EventForm({ farmId }: { farmId: string }) {
                   >
                     <span className="font-medium text-foreground">{tag}</span>
                     {a.name && <span className="text-muted-foreground">· {a.name}</span>}
-                    <span className="ml-auto text-xs text-muted-foreground">
+                    <span className="ml-auto text-sm text-muted-foreground">
                       {a.sex === 'FEMALE' ? 'Hembra' : 'Macho'}
                     </span>
                   </button>
@@ -446,10 +446,10 @@ function EventForm({ farmId }: { farmId: string }) {
           )}
         </div>
         {errors.animalId && (
-          <p className="mt-2 text-xs text-destructive">{errors.animalId.message}</p>
+          <p className="mt-2 text-sm text-destructive">{errors.animalId.message}</p>
         )}
         {selectedAnimal && (
-          <p className="mt-2 text-xs text-primary">
+          <p className="mt-2 text-sm text-primary">
             Seleccionada:{' '}
             <strong>
               {selectedAnimal.officialTag ?? selectedAnimal.privateTag ?? selectedAnimal.id.slice(0, 8)}

@@ -36,7 +36,7 @@ export function ForgotPasswordPage() {
           </span>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-foreground">AgriTech ERP</h1>
-            <p className="text-[10px] font-bold uppercase leading-none tracking-widest text-muted-foreground">
+            <p className="text-xs font-bold uppercase leading-none tracking-widest text-muted-foreground">
               Recuperar acceso
             </p>
           </div>
@@ -65,7 +65,7 @@ export function ForgotPasswordPage() {
               <h2 className="text-2xl font-bold tracking-tight text-foreground">
                 ¿Olvidaste tu contraseña?
               </h2>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Ingresa tu correo y te enviaremos un enlace para crear una nueva.
               </p>
             </div>
@@ -87,7 +87,7 @@ export function ForgotPasswordPage() {
               {mutation.isError && (
                 <div className="flex items-start gap-2.5 rounded-xl border border-destructive/20 bg-destructive/5 p-3.5 text-destructive">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p className="text-xs font-semibold leading-normal">
+                  <p className="text-sm font-semibold leading-normal">
                     No pudimos procesar la solicitud. Intenta de nuevo en un momento.
                   </p>
                 </div>
@@ -109,7 +109,7 @@ export function ForgotPasswordPage() {
               </Button>
             </form>
 
-            <p className="mt-8 text-center text-xs font-semibold text-muted-foreground">
+            <p className="mt-8 text-center text-sm font-semibold text-muted-foreground">
               <Link
                 to="/login"
                 className="inline-flex items-center gap-1.5 font-bold text-primary-600 hover:underline dark:text-primary-400"

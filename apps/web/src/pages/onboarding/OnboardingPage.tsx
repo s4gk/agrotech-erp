@@ -185,7 +185,7 @@ export function OnboardingPage() {
                           className="sr-only"
                         />
                         <p className="text-sm font-semibold text-foreground">{ft.label}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{ft.desc}</p>
+                        <p className="mt-0.5 text-sm text-muted-foreground">{ft.desc}</p>
                       </label>
                     );
                   })}
@@ -235,7 +235,7 @@ export function OnboardingPage() {
           )}
         </Card>
 
-        <p className="mt-6 text-center text-xs text-muted-foreground">
+        <p className="mt-6 text-center text-sm text-muted-foreground">
           Todos los datos se guardan asociados a tu organización. Tú decides quién más puede acceder.
         </p>
       </div>

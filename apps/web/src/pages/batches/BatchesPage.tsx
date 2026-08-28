@@ -146,7 +146,7 @@ function CreateBatchForm({ farmId, onDone }: { farmId: string; onDone: () => voi
         </Field>
         <Field label="Tipo">
           <select
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base"
             value={form.batchType}
             onChange={(e) => setForm((s) => ({ ...s, batchType: e.target.value as BatchType }))}
           >
@@ -345,7 +345,7 @@ function TransferPanel({
     <Card className="p-5 space-y-3">
       <h3 className="text-sm font-semibold">Transferir animales a otro lote</h3>
       <Field label="Lote destino">
-        <select className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" value={toBatchId} onChange={(e) => setTo(e.target.value)}>
+        <select className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base" value={toBatchId} onChange={(e) => setTo(e.target.value)}>
           <option value="">Seleccionar…</option>
           {targets.map((b) => (
             <option key={b.id} value={b.id}>{b.code}</option>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { iconActionClass } from '@/components/ui/button';
 import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
 import { Search, Bell, ChevronRight, LogOut, User, X, Sun, Moon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -161,15 +162,19 @@ function GlobalSearch({ farmId }: { farmId?: string }) {
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
-          className="flex-1 bg-transparent text-sm text-gray-700 placeholder:text-gray-400 outline-none min-w-0 disabled:cursor-not-allowed"
+          className="flex-1 bg-transparent text-base text-gray-700 placeholder:text-gray-400 outline-none min-w-0 disabled:cursor-not-allowed"
         />
         {query && (
-          <button onClick={() => { setQuery(''); setOpen(false); }} className="text-gray-400 hover:text-gray-600">
-            <X className="w-3.5 h-3.5" />
+          <button
+            onClick={() => { setQuery(''); setOpen(false); }}
+            aria-label="Limpiar búsqueda"
+            className={cn(iconActionClass, '-my-1.5 -mr-1.5 text-gray-400 hover:text-gray-600')}
+          >
+            <X className="w-5 h-5" />
           </button>
         )}
         {!query && (
-          <kbd className="hidden sm:inline-flex text-[10px] text-gray-400 border border-gray-300 rounded px-1.5 py-0.5 font-mono">
+          <kbd className="hidden sm:inline-flex text-xs text-gray-400 border border-gray-300 rounded px-1.5 py-0.5 font-mono">
             ⌘K
           </kbd>
         )}
@@ -190,7 +195,7 @@ function GlobalSearch({ farmId }: { farmId?: string }) {
                     className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-secondary text-left transition-colors"
                   >
                     <div className="w-7 h-7 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
-                      <span className="text-[10px] font-bold text-primary-700">
+                      <span className="text-sm font-bold text-primary-700">
                         {animal.sex === 'FEMALE' ? '♀' : '♂'}
                       </span>
                     </div>
@@ -198,7 +203,7 @@ function GlobalSearch({ farmId }: { farmId?: string }) {
                       <p className="text-sm font-semibold text-gray-900 dark:text-foreground truncate">
                         {animal.officialTag ?? animal.privateTag ?? 'Sin chapeta'}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-muted-foreground truncate">
+                      <p className="text-sm text-gray-500 dark:text-muted-foreground truncate">
                         {[animal.name, animal.breed].filter(Boolean).join(' · ') || 'Sin nombre'}
                       </p>
                     </div>
@@ -239,7 +244,7 @@ function AlertsBell() {
       >
         <Bell className="w-5 h-5 text-gray-500 dark:text-muted-foreground" />
         {unread > 0 && (
-          <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-red-500 rounded-full text-[10px] text-white font-bold flex items-center justify-center">
+          <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-red-500 rounded-full text-xs text-white font-bold flex items-center justify-center">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -250,7 +255,7 @@ function AlertsBell() {
           <div className="px-4 py-2.5 border-b border-gray-100 dark:border-border flex items-center justify-between">
             <span className="text-sm font-semibold text-gray-900 dark:text-foreground">Notificaciones</span>
             {unread > 0 && (
-              <span className="text-xs text-primary-600 dark:text-primary font-medium">
+              <span className="text-sm text-primary-600 dark:text-primary font-medium">
                 {unread} sin leer
               </span>
             )}
@@ -284,7 +289,7 @@ function AlertsBell() {
                       >
                         {n.title}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-muted-foreground truncate">{n.message}</p>
+                      <p className="text-sm text-gray-500 dark:text-muted-foreground truncate">{n.message}</p>
                     </div>
                   </div>
                 </Link>
@@ -346,7 +351,7 @@ export function TopBar() {
       <div className="flex items-center gap-1">
         <button
           onClick={toggleTheme}
-          className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors"
+          className="p-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors"
           title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
         >
           {theme === 'dark'
@@ -360,7 +365,7 @@ export function TopBar() {
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-2 ml-1 p-1 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors">
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
-                <span className="text-xs font-bold text-white">{initials}</span>
+                <span className="text-sm font-bold text-white">{initials}</span>
               </div>
               <span className="hidden sm:block text-sm font-semibold text-gray-700 dark:text-foreground">
                 {user?.firstName}
@@ -371,7 +376,7 @@ export function TopBar() {
             <DropdownMenuLabel>Mi cuenta</DropdownMenuLabel>
             <div className="px-3 py-1.5 mb-1">
               <p className="text-sm font-semibold text-gray-900 dark:text-foreground">{user?.firstName} {user?.lastName}</p>
-              <p className="text-xs text-gray-500 dark:text-muted-foreground truncate">{user?.email}</p>
+              <p className="text-sm text-gray-500 dark:text-muted-foreground truncate">{user?.email}</p>
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => navigate('/dashboard')}>

@@ -218,7 +218,7 @@ function PersonCard({ person }: { person: PersonProfile }) {
         </div>
       ) : (
         <div className="mt-auto space-y-2 border-t border-border pt-3">
-          <label className="block text-xs font-medium text-foreground">
+          <label className="block text-sm font-medium text-foreground">
             Teléfono <span className="text-destructive">*</span>
           </label>
           <div className="flex items-center gap-2">
@@ -234,20 +234,20 @@ function PersonCard({ person }: { person: PersonProfile }) {
               />
             </div>
             <Button type="button" size="sm" onClick={save} disabled={!valid || setPersonPhone.isPending}>
-              {setPersonPhone.isPending ? '…' : <Check className="h-4 w-4" />}
+              {setPersonPhone.isPending ? '…' : <Check className="h-5 w-5" />}
             </Button>
             <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </Button>
           </div>
           {!valid && phone.length > 0 && (
-            <p className="text-xs text-destructive">Número inválido (mínimo 7 dígitos).</p>
+            <p className="text-sm text-destructive">Número inválido (mínimo 7 dígitos).</p>
           )}
           {phone.length === 0 && (
-            <p className="text-xs text-muted-foreground">El teléfono es obligatorio.</p>
+            <p className="text-sm text-muted-foreground">El teléfono es obligatorio.</p>
           )}
           {setPersonPhone.isError && (
-            <p className="text-xs text-destructive">No se pudo guardar. Intenta de nuevo.</p>
+            <p className="text-sm text-destructive">No se pudo guardar. Intenta de nuevo.</p>
           )}
         </div>
       )}

@@ -170,11 +170,11 @@ interface KpiCellProps {
 function KpiCell({ label, value, unit, delta, hint, series, className }: KpiCellProps) {
   return (
     <div className={cn('bg-card p-4 sm:p-5', className)}>
-      <p className="text-[10px] font-bold uppercase tracking-[0.09em] text-muted-foreground">{label}</p>
+      <p className="text-xs font-bold uppercase tracking-[0.09em] text-muted-foreground">{label}</p>
       <div className="mt-2 flex items-end justify-between gap-2">
         <p className="text-2xl font-bold leading-none tracking-tight text-foreground">
           {value}
-          {unit && <span className="ml-1 text-[13px] font-semibold text-muted-foreground">{unit}</span>}
+          {unit && <span className="ml-1 text-sm font-semibold text-muted-foreground">{unit}</span>}
         </p>
         {series && <Sparkline values={series} />}
       </div>
@@ -182,7 +182,7 @@ function KpiCell({ label, value, unit, delta, hint, series, className }: KpiCell
         {delta && (
           <span
             className={cn(
-              'flex items-center gap-1 text-[11px] font-bold',
+              'flex items-center gap-1 text-sm font-bold',
               delta.direction === 'up'
                 ? 'text-emerald-600 dark:text-emerald-400'
                 : 'text-rose-600 dark:text-rose-400',
@@ -196,7 +196,7 @@ function KpiCell({ label, value, unit, delta, hint, series, className }: KpiCell
             {delta.value}
           </span>
         )}
-        {hint && <span className="text-[11px] text-muted-foreground">{hint}</span>}
+        {hint && <span className="text-sm text-muted-foreground">{hint}</span>}
       </div>
     </div>
   );
@@ -241,8 +241,11 @@ function TriageItem({ count, title, subtitle, tone, to, className: extra }: Tria
         {count}
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-xs font-semibold text-foreground">{title}</span>
-        <span className="block truncate text-[11px] text-muted-foreground">{subtitle}</span>
+        {/* line-clamp en vez de truncate: con la letra a 14 px el título de la
+            fila de triaje ya no cabe en una línea y «Preñeces por confirmar»
+            se cortaba en «Preñeces por confir…», que no dice nada. */}
+        <span className="block line-clamp-2 text-sm font-semibold text-foreground">{title}</span>
+        <span className="block line-clamp-2 text-sm text-muted-foreground">{subtitle}</span>
       </span>
     </Wrapper>
   );
@@ -270,10 +273,10 @@ function QueueRow({ icon: Icon, tone, title, subtitle, meta, metaTone, to }: Que
         <Icon className="h-3.5 w-3.5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-semibold text-foreground">{title}</span>
-        <span className="block truncate text-[11px] text-muted-foreground">{subtitle}</span>
+        <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
+        <span className="block truncate text-sm text-muted-foreground">{subtitle}</span>
       </span>
-      <span className={cn('shrink-0 pt-0.5 text-[10px] font-bold', TEXT_TONES[metaTone])}>{meta}</span>
+      <span className={cn('shrink-0 pt-0.5 text-sm font-bold', TEXT_TONES[metaTone])}>{meta}</span>
     </Link>
   );
 }
@@ -282,7 +285,7 @@ function QueueRow({ icon: Icon, tone, title, subtitle, meta, metaTone, to }: Que
 function ProportionRow({ label, value, share }: { label: string; value: number; share: number | null }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-28 shrink-0 text-xs text-muted-foreground sm:w-32">{label}</span>
+      <span className="w-28 shrink-0 text-sm text-muted-foreground sm:w-32">{label}</span>
       <span className="relative block h-1.5 flex-1 rounded-full bg-muted">
         {share !== null && (
           <span
@@ -291,7 +294,7 @@ function ProportionRow({ label, value, share }: { label: string; value: number; 
           />
         )}
       </span>
-      <span className="w-24 shrink-0 text-right text-xs font-bold tabular-nums text-foreground sm:w-28">
+      <span className="w-24 shrink-0 text-right text-sm font-bold tabular-nums text-foreground sm:w-28">
         {formatNumber(value)}
         {share !== null && (
           <span className="font-medium text-muted-foreground"> · {formatNumber(share * 100, 1)} %</span>
@@ -304,8 +307,8 @@ function ProportionRow({ label, value, share }: { label: string; value: number; 
 function MoneyRow({ label, value, accent }: { label: React.ReactNode; value: string; accent?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={cn('text-xs font-bold tabular-nums text-foreground', accent)}>{value}</span>
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className={cn('text-sm font-bold tabular-nums text-foreground', accent)}>{value}</span>
     </div>
   );
 }
@@ -493,7 +496,7 @@ export function DashboardPage() {
       return (
         <div className="rounded-lg border border-border bg-card p-2.5 shadow-md">
           {date && (
-            <p className="mb-1 text-[11px] font-semibold text-muted-foreground">
+            <p className="mb-1 text-sm font-semibold text-muted-foreground">
               {new Date(date).toLocaleDateString('es-CO', {
                 day: 'numeric',
                 month: 'long',
@@ -501,7 +504,7 @@ export function DashboardPage() {
               })}
             </p>
           )}
-          <p className="text-xs font-bold text-foreground">
+          <p className="text-sm font-bold text-foreground">
             {label}: {format(Number(point?.value ?? 0))}
           </p>
         </div>
@@ -587,10 +590,10 @@ export function DashboardPage() {
           <Card className="overflow-hidden">
             <div className="flex items-center gap-2.5 px-5 py-3.5">
               <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+              <span className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
                 Requiere decisión
               </span>
-              <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
+              <span className="ml-auto text-sm tabular-nums text-muted-foreground">
                 {formatNumber(alerts.length)} alertas · {formatNumber(openTasks.length)} tareas
               </span>
             </div>
@@ -718,7 +721,7 @@ export function DashboardPage() {
             <Card className="flex flex-col p-5 lg:col-span-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Evolución</h2>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {rangeLabel} · una escala por gráfica
                 </span>
               </div>
@@ -729,10 +732,10 @@ export function DashboardPage() {
                 <>
                   <div className="mt-5 flex flex-1 flex-col">
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground/70">
+                      <span className="text-xs font-bold uppercase tracking-[0.06em] text-foreground/70">
                         Cabezas en inventario
                       </span>
-                      <span className="text-[11px] tabular-nums text-muted-foreground">
+                      <span className="text-sm tabular-nums text-muted-foreground">
                         {formatNumber(firstPoint?.totalAnimals ?? 0)} →{' '}
                         {formatNumber(lastPoint?.totalAnimals ?? 0)}
                       </span>
@@ -767,10 +770,10 @@ export function DashboardPage() {
 
                   <div className="mt-5 flex flex-1 flex-col border-t border-border pt-4">
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground/70">
+                      <span className="text-xs font-bold uppercase tracking-[0.06em] text-foreground/70">
                         Utilidad neta acumulada
                       </span>
-                      <span className="text-[11px] tabular-nums text-muted-foreground">
+                      <span className="text-sm tabular-nums text-muted-foreground">
                         {formatCompactCurrency(firstPoint?.netYtd ?? 0)} →{' '}
                         {formatCompactCurrency(lastPoint?.netYtd ?? 0)}
                       </span>
@@ -789,7 +792,7 @@ export function DashboardPage() {
                             dataKey="date"
                             tickLine={false}
                             axisLine={false}
-                            fontSize={10}
+                            fontSize={12}
                             minTickGap={40}
                             className="fill-muted-foreground"
                             tickFormatter={(str: string) => {
@@ -817,8 +820,8 @@ export function DashboardPage() {
               ) : (
                 <div className="mt-4 flex min-h-[236px] flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-border p-6 text-center">
                   <Info className="mb-2 h-7 w-7 text-muted-foreground" />
-                  <p className="text-xs font-bold text-foreground">Sin histórico todavía</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="text-sm font-bold text-foreground">Sin histórico todavía</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
                     Registra pesajes y movimientos financieros para ver la evolución
                   </p>
                 </div>
@@ -829,7 +832,7 @@ export function DashboardPage() {
             <Card className="flex flex-col p-5">
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Cola de pendientes</h2>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {queue.length > 0 ? `${queue.length} en total` : 'al día'}
                 </span>
               </div>
@@ -844,8 +847,8 @@ export function DashboardPage() {
                 ) : queueTop.length === 0 ? (
                   <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-lg border border-dashed border-border p-6 text-center">
                     <CheckCircle2 className="mb-2 h-7 w-7 text-emerald-600 dark:text-emerald-400" />
-                    <p className="text-xs font-bold text-foreground">Sin pendientes</p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="text-sm font-bold text-foreground">Sin pendientes</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
                       Ni alertas sanitarias ni tareas abiertas
                     </p>
                   </div>
@@ -872,7 +875,7 @@ export function DashboardPage() {
             <Card className="p-5">
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Composición del hato</h2>
-                <span className="text-[11px] tabular-nums text-muted-foreground">
+                <span className="text-sm tabular-nums text-muted-foreground">
                   {formatNumber(kpis?.totalAnimals ?? 0)} cabezas
                 </span>
               </div>
@@ -890,12 +893,12 @@ export function DashboardPage() {
                     />
                   </div>
                   <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1">
-                    <span className="flex items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
+                    <span className="flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
                       <span className="h-2.5 w-2.5 rounded-sm bg-violet-600 dark:bg-violet-500" />
                       Hembras · <strong className="font-bold text-foreground">{formatNumber(females)}</strong> ·{' '}
                       {formatNumber(femaleShare * 100, 1)} %
                     </span>
-                    <span className="flex items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
+                    <span className="flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
                       <span className="h-2.5 w-2.5 rounded-sm bg-amber-500 dark:bg-amber-600" />
                       Machos · <strong className="font-bold text-foreground">{formatNumber(males)}</strong> ·{' '}
                       {formatNumber((1 - femaleShare) * 100, 1)} %
@@ -903,7 +906,7 @@ export function DashboardPage() {
                   </div>
                 </>
               ) : (
-                <p className="mt-4 text-xs text-muted-foreground">Sin animales registrados todavía.</p>
+                <p className="mt-4 text-sm text-muted-foreground">Sin animales registrados todavía.</p>
               )}
 
               <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4">
@@ -922,35 +925,35 @@ export function DashboardPage() {
                   value={kpis?.birthsLast12m ?? 0}
                   share={shareOfFemales(kpis?.birthsLast12m ?? 0)}
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Los porcentajes son sobre las {formatNumber(females)} hembras.
                 </p>
               </div>
 
               <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-4">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
                     Intervalo entre partos
                   </p>
-                  <p className="mt-1 text-[15px] font-bold tabular-nums text-foreground">
+                  <p className="mt-1 text-base font-bold tabular-nums text-foreground">
                     {kpis?.avgCalvingInterval
                       ? `${formatNumber(kpis.avgCalvingInterval)} días`
                       : '—'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
                     Biomasa estimada
                   </p>
-                  <p className="mt-1 text-[15px] font-bold tabular-nums text-foreground">
+                  <p className="mt-1 text-base font-bold tabular-nums text-foreground">
                     {kpis?.totalWeightKg ? `${formatNumber(kpis.totalWeightKg)} kg` : '—'}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
                     Peso promedio
                   </p>
-                  <p className="mt-1 text-[15px] font-bold tabular-nums text-foreground">
+                  <p className="mt-1 text-base font-bold tabular-nums text-foreground">
                     {avgWeight ? `${formatNumber(avgWeight, 1)} kg` : '—'}
                   </p>
                 </div>
@@ -963,13 +966,13 @@ export function DashboardPage() {
                 <h2 className="text-sm font-bold tracking-tight text-foreground">
                   Finanzas del año en curso
                 </h2>
-                <span className="text-[11px] text-muted-foreground">acumulado YTD</span>
+                <span className="text-sm text-muted-foreground">acumulado YTD</span>
               </div>
 
               <div className="mt-4 flex flex-col gap-3.5">
                 <div>
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-xs text-muted-foreground">Ingresos</span>
+                    <span className="text-sm text-muted-foreground">Ingresos</span>
                     <span className="text-sm font-bold tabular-nums text-foreground">
                       {isGlobalLoading ? '—' : formatCurrency(incomeYtd)}
                     </span>
@@ -978,7 +981,7 @@ export function DashboardPage() {
                 </div>
                 <div>
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-xs text-muted-foreground">Egresos</span>
+                    <span className="text-sm text-muted-foreground">Egresos</span>
                     <span className="text-sm font-bold tabular-nums text-foreground">
                       {isGlobalLoading ? '—' : formatCurrency(expenseYtd)}
                     </span>
@@ -992,7 +995,7 @@ export function DashboardPage() {
                 </div>
                 <div>
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-xs font-semibold text-foreground">Utilidad neta</span>
+                    <span className="text-sm font-semibold text-foreground">Utilidad neta</span>
                     <span className="text-sm font-bold tabular-nums text-violet-700 dark:text-violet-400">
                       {isGlobalLoading ? '—' : formatCurrency(netYtd)}
                     </span>
@@ -1046,7 +1049,7 @@ export function DashboardPage() {
           <Card className="p-5">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-sm font-bold tracking-tight text-foreground">Fincas</h2>
-              <span className="text-[11px] tabular-nums text-muted-foreground">
+              <span className="text-sm tabular-nums text-muted-foreground">
                 {formatNumber(farms?.length ?? 0)} {farms?.length === 1 ? 'predio' : 'predios'}
                 {hectares && hectares > 0 ? ` · ${formatNumber(hectares, 1)} ha` : ''}
               </span>
@@ -1055,7 +1058,7 @@ export function DashboardPage() {
             <div className="-mx-5 mt-3 overflow-x-auto px-5">
               <table className="w-full min-w-[860px] border-collapse">
                 <thead>
-                  <tr className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                  <tr className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
                     <th className="pb-2.5 text-left font-bold">Finca</th>
                     <th className="pb-2.5 text-left font-bold">Tipo</th>
                     <th className="pb-2.5 pl-4 text-right font-bold">Cabezas</th>
@@ -1083,11 +1086,11 @@ export function DashboardPage() {
                         <td className="py-3">
                           <Link
                             to={`/farms/${farm.id}/animals`}
-                            className="block text-[13px] font-semibold text-foreground hover:underline"
+                            className="block text-sm font-semibold text-foreground hover:underline"
                           >
                             {farm.name}
                           </Link>
-                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          <p className="mt-0.5 text-sm text-muted-foreground">
                             {place || 'Sin ubicación'}
                             {farm.hectares ? ` · ${formatNumber(farm.hectares, 1)} ha` : ''}
                           </p>
@@ -1095,27 +1098,27 @@ export function DashboardPage() {
                         <td className="py-3">
                           <Badge
                             variant={FARM_TYPE_VARIANTS[farm.farmType] ?? 'neutral'}
-                            className="text-[10px]"
+                            className="text-sm"
                           >
                             {FARM_TYPE_LABELS[farm.farmType] ?? farm.farmType}
                           </Badge>
                         </td>
-                        <td className="py-3 pl-4 text-right text-[13px] font-bold tabular-nums text-foreground">
+                        <td className="py-3 pl-4 text-right text-sm font-bold tabular-nums text-foreground">
                           {formatNumber(row?.totalAnimals ?? farm._count?.animals ?? 0)}
                         </td>
-                        <td className="py-3 pl-4 text-right text-[13px] tabular-nums text-foreground/80">
+                        <td className="py-3 pl-4 text-right text-sm tabular-nums text-foreground/80">
                           {row ? `${formatNumber(row.pregnancyRate, 1)} %` : '—'}
                         </td>
-                        <td className="py-3 pl-4 text-right text-[13px] tabular-nums text-foreground/80">
+                        <td className="py-3 pl-4 text-right text-sm tabular-nums text-foreground/80">
                           {row?.avgDailyGainKg ? formatNumber(row.avgDailyGainKg, 3) : '—'}
                         </td>
-                        <td className="py-3 pl-4 text-right text-[13px] tabular-nums text-foreground/80">
+                        <td className="py-3 pl-4 text-right text-sm tabular-nums text-foreground/80">
                           {row?.stockingRate ? formatNumber(row.stockingRate, 2) : '—'}
                         </td>
-                        <td className="py-3 pl-4 text-right text-[13px] tabular-nums text-foreground/80">
+                        <td className="py-3 pl-4 text-right text-sm tabular-nums text-foreground/80">
                           {row?.avgCalvingInterval ? formatNumber(row.avgCalvingInterval) : '—'}
                         </td>
-                        <td className="py-3 pl-4 text-right text-[13px] font-bold tabular-nums text-foreground">
+                        <td className="py-3 pl-4 text-right text-sm font-bold tabular-nums text-foreground">
                           {row ? formatCompactCurrency(row.netYtd) : '—'}
                         </td>
                         <td className="py-3 pl-4 text-right">

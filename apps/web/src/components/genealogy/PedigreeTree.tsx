@@ -13,7 +13,7 @@ function PedigreeCell({ node, farmId }: { node: PedigreeNode | null; farmId?: st
   const inner = (
     <div
       className={cn(
-        'rounded-md border px-2 py-1.5 text-xs leading-tight h-full flex flex-col justify-center min-w-[110px]',
+        'rounded-md border px-2 py-1.5 text-sm leading-tight h-full flex flex-col justify-center min-w-[110px]',
         !node && 'border-dashed border-border bg-muted/30 text-muted-foreground',
         isMale && 'border-blue-300 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-800',
         isFemale && 'border-pink-300 bg-pink-50 dark:bg-pink-900/20 dark:border-pink-800',
@@ -21,8 +21,8 @@ function PedigreeCell({ node, farmId }: { node: PedigreeNode | null; farmId?: st
       )}
     >
       <span className="font-semibold text-foreground truncate">{nodeLabel(node)}</span>
-      {node?.breed && <span className="text-[10px] text-muted-foreground truncate">{node.breed}</span>}
-      {node?.officialTag && <span className="text-[10px] text-muted-foreground truncate">#{node.officialTag}</span>}
+      {node?.breed && <span className="text-sm text-muted-foreground truncate">{node.breed}</span>}
+      {node?.officialTag && <span className="text-sm text-muted-foreground truncate">#{node.officialTag}</span>}
     </div>
   );
   if (node?.id && farmId) {
@@ -84,9 +84,9 @@ export function PedigreeTree({
         <div className="flex flex-wrap items-center gap-3">
           <div className={cn('inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium', riskColor)}>
             <span>Consanguinidad (Wright F): {F}%</span>
-            <span className="text-[11px] opacity-80">· {riskLabel}</span>
+            <span className="text-sm opacity-80">· {riskLabel}</span>
           </div>
-          <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
             <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-300" /> Macho</span>
             <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-pink-300" /> Hembra</span>
           </div>

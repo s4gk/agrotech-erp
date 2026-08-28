@@ -148,7 +148,7 @@ export function AnalyticsPage() {
             <Select
               value={farmId}
               onChange={(e) => setFarmId(e.target.value)}
-              className="max-w-[200px] bg-card border-border font-bold text-xs"
+              className="max-w-[200px] bg-card border-border font-bold text-sm"
             >
               <option value="">Todas las fincas</option>
               {farms?.map((f) => (
@@ -161,7 +161,7 @@ export function AnalyticsPage() {
               variant="outline"
               onClick={() => recompute.mutate()}
               disabled={recompute.isPending}
-              className="font-bold gap-1 text-xs shadow-sm bg-card border-border"
+              className="font-bold gap-1 text-sm shadow-sm bg-card border-border"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', recompute.isPending && 'animate-spin')} />
               Sincronizar
@@ -285,7 +285,7 @@ export function AnalyticsPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-foreground">Resumen de Gestión Consolidado</h3>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                     Este panel compila el desempeño operativo, reproductivo y financiero de todas las explotaciones ganaderas activas. Use el selector de finca superior para aislar los indicadores de un predio en particular. La base de datos es sincronizada offline-first para garantizar operatividad continua en campo.
                   </p>
                 </div>
@@ -304,15 +304,15 @@ export function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={repro.calvingInterval}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                    <XAxis dataKey="month" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" />
-                    <YAxis fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" unit=" d" />
+                    <XAxis dataKey="month" fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" />
+                    <YAxis fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" unit=" d" />
                     <ChartTooltip
                       content={({ active, payload, label }) => {
                         if (active && payload && payload.length && payload[0]) {
                           return (
                             <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
-                              <p className="text-[10px] font-bold text-muted-foreground uppercase">{label}</p>
-                              <p className="text-xs font-bold text-violet-600 mt-1">IEP: {payload[0]?.value} días</p>
+                              <p className="text-xs font-bold text-muted-foreground uppercase">{label}</p>
+                              <p className="text-sm font-bold text-violet-600 mt-1">IEP: {payload[0]?.value} días</p>
                             </div>
                           );
                         }
@@ -334,15 +334,15 @@ export function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height={240}>
                   <BarChart data={repro.birthsSeries}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                    <XAxis dataKey="month" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" />
-                    <YAxis fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" allowDecimals={false} />
+                    <XAxis dataKey="month" fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" />
+                    <YAxis fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" allowDecimals={false} />
                     <ChartTooltip
                       content={({ active, payload, label }) => {
                         if (active && payload && payload.length && payload[0]) {
                           return (
                             <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
-                              <p className="text-[10px] font-bold text-muted-foreground uppercase">{label}</p>
-                              <p className="text-xs font-bold text-emerald-600 mt-1">Nacimientos: {payload[0]?.value} crías</p>
+                              <p className="text-xs font-bold text-muted-foreground uppercase">{label}</p>
+                              <p className="text-sm font-bold text-emerald-600 mt-1">Nacimientos: {payload[0]?.value} crías</p>
                             </div>
                           );
                         }
@@ -371,17 +371,17 @@ export function AnalyticsPage() {
                   <ResponsiveContainer width="100%" height={240}>
                     <LineChart data={prod.gmdSeries}>
                       <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                      <XAxis dataKey="month" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" />
-                      <YAxis fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" unit=" kg" />
+                      <XAxis dataKey="month" fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" />
+                      <YAxis fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" unit=" kg" />
                       <ChartTooltip
                         content={({ active, payload, label }) => {
                           if (active && payload && payload.length && payload[0]) {
                             return (
                               <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
-                                <p className="text-[10px] font-bold text-muted-foreground uppercase">{label}</p>
-                                <p className="text-xs font-bold text-blue-600 mt-1">GMD: {formatNumber(payload[0]?.value as number, 3)} kg/d</p>
+                                <p className="text-xs font-bold text-muted-foreground uppercase">{label}</p>
+                                <p className="text-sm font-bold text-blue-600 mt-1">GMD: {formatNumber(payload[0]?.value as number, 3)} kg/d</p>
                                 {payload[0]?.payload?.samples && (
-                                  <p className="text-[10px] text-muted-foreground mt-0.5">Muestras: {payload[0]?.payload?.samples}</p>
+                                  <p className="text-sm text-muted-foreground mt-0.5">Muestras: {payload[0]?.payload?.samples}</p>
                                 )}
                               </div>
                             );
@@ -402,7 +402,7 @@ export function AnalyticsPage() {
                 title="Curva de lactancia ajustada (modelo de Wood)"
                 action={
                   prod?.lactationParams ? (
-                    <span className="text-[10px] font-bold text-muted-foreground bg-muted px-2.5 py-1 rounded-lg">
+                    <span className="text-sm font-bold text-muted-foreground bg-muted px-2.5 py-1 rounded-lg">
                       Pico: {prod.lactationParams.peakLiters} L (día {prod.lactationParams.peakDay}) · Total 305d: {formatNumber(prod.lactationParams.total305)} L
                     </span>
                   ) : null
@@ -420,15 +420,15 @@ export function AnalyticsPage() {
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                      <XAxis dataKey="day" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" unit=" d" />
-                      <YAxis fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" unit=" L" />
+                      <XAxis dataKey="day" fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" unit=" d" />
+                      <YAxis fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" unit=" L" />
                       <ChartTooltip
                         content={({ active, payload, label }) => {
                           if (active && payload && payload.length && payload[0]) {
                             return (
                               <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
-                                <p className="text-[10px] font-bold text-muted-foreground">Día {label} de lactancia</p>
-                                <p className="text-xs font-bold text-cyan-600 mt-1">Prod: {formatNumber(payload[0]?.value as number, 1)} L</p>
+                                <p className="text-sm font-bold text-muted-foreground">Día {label} de lactancia</p>
+                                <p className="text-sm font-bold text-cyan-600 mt-1">Prod: {formatNumber(payload[0]?.value as number, 1)} L</p>
                               </div>
                             );
                           }
@@ -450,18 +450,18 @@ export function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height={260}>
                   <ComposedChart data={prod.milkSeries}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                    <XAxis dataKey="month" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" />
-                    <YAxis yAxisId="left" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" unit=" L" />
-                    <YAxis yAxisId="right" orientation="right" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" tickFormatter={(v) => `$${formatNumber(v / 1e6, 0)}M`} />
+                    <XAxis dataKey="month" fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" />
+                    <YAxis yAxisId="left" fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" unit=" L" />
+                    <YAxis yAxisId="right" orientation="right" fontSize={12} tickLine={false} className="font-semibold text-muted-foreground" tickFormatter={(v) => `$${formatNumber(v / 1e6, 0)}M`} />
                     <ChartTooltip
                       content={({ active, payload, label }) => {
                         if (active && payload && payload.length && payload[0] && payload[1]) {
                           return (
                             <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
-                              <p className="text-[10px] font-bold text-muted-foreground uppercase">{label}</p>
+                              <p className="text-xs font-bold text-muted-foreground uppercase">{label}</p>
                               <div className="space-y-0.5 mt-1.5">
-                                <p className="text-xs font-bold text-cyan-600">Volumen: {formatNumber(payload[0]?.value as number, 0)} L</p>
-                                <p className="text-xs font-bold text-emerald-600">Valor: {formatCurrency(payload[1]?.value as number)}</p>
+                                <p className="text-sm font-bold text-cyan-600">Volumen: {formatNumber(payload[0]?.value as number, 0)} L</p>
+                                <p className="text-sm font-bold text-emerald-600">Valor: {formatCurrency(payload[1]?.value as number)}</p>
                               </div>
                             </div>
                           );
@@ -487,7 +487,7 @@ export function AnalyticsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="font-bold text-xs gap-1 shadow-sm bg-card border-border"
+                  className="font-bold text-sm gap-1 shadow-sm bg-card border-border"
                   onClick={() =>
                     exportToExcel(
                       sortedComparison,
@@ -557,7 +557,7 @@ export function AnalyticsPage() {
                         <tr key={r.farmId} className="border-b border-border/50 hover:bg-muted/10 last:border-0 transition-colors">
                           <td className="py-3.5 pr-3 font-bold text-foreground">{r.name}</td>
                           <td className="px-3 py-3.5">
-                            <span className="text-xs font-semibold px-2 py-0.5 bg-muted rounded-full">
+                            <span className="text-sm font-semibold px-2 py-0.5 bg-muted rounded-full">
                               {FARM_TYPE_LABELS[r.farmType] ?? r.farmType}
                             </span>
                           </td>
@@ -618,7 +618,7 @@ function EmptyChart({ text }: { text: string }) {
   return (
     <div className="flex h-[240px] flex-col items-center justify-center rounded-2xl border border-dashed border-border p-6 text-center">
       <Info className="h-6 w-6 text-muted-foreground mb-1.5" />
-      <p className="text-xs font-semibold text-muted-foreground">{text}</p>
+      <p className="text-sm font-semibold text-muted-foreground">{text}</p>
     </div>
   );
 }

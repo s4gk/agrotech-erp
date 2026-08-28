@@ -102,7 +102,7 @@ function AjusteServidor() {
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
-        className="flex w-full items-center justify-between text-[11px] text-muted-foreground hover:text-foreground"
+        className="flex w-full items-center justify-between text-sm text-muted-foreground hover:text-foreground"
       >
         <span>Servidor</span>
         <span className="truncate pl-2 font-mono">{API_BASE}</span>
@@ -117,12 +117,12 @@ function AjusteServidor() {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            className="h-10 text-xs font-mono"
+            className="h-10 text-sm font-mono"
           />
           <div className="flex gap-2">
             <Button
               type="button"
-              className="h-9 flex-1 text-xs"
+              className="h-9 flex-1 text-sm"
               onClick={() => fijarServidor(valor)}
               disabled={!valor.trim() || valor.trim() === API_BASE}
             >
@@ -132,14 +132,14 @@ function AjusteServidor() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-9 text-xs"
+                className="h-9 text-sm"
                 onClick={() => fijarServidor(null)}
               >
                 Restablecer
               </Button>
             )}
           </div>
-          <p className="text-[10px] leading-relaxed text-muted-foreground">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             Cambia esto solo si te lo indicaron. Debe terminar en <code>/api/v1</code>.
           </p>
         </div>
@@ -192,7 +192,7 @@ export function LoginPage() {
               </span>
               <div>
                 <h1 className="text-xl font-bold tracking-tight text-foreground">AgriTech ERP</h1>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">Gestión ganadera inteligente</p>
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest leading-none">Gestión ganadera inteligente</p>
               </div>
             </div>
             
@@ -208,14 +208,14 @@ export function LoginPage() {
                   </button>
                   <h2 className="text-xl font-bold tracking-tight">Verificación de Identidad</h2>
                 </div>
-                <p className="text-xs text-muted-foreground pl-7">
+                <p className="text-sm text-muted-foreground pl-7">
                   Se requiere un código de verificación para cuentas con protección activa.
                 </p>
               </div>
             ) : (
               <div className="space-y-1">
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">¡Bienvenido de nuevo!</h2>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Ingresa tus credenciales para acceder a la gestión de tu hato.
                 </p>
               </div>
@@ -257,7 +257,7 @@ export function LoginPage() {
                 <div className="flex items-center justify-end">
                   <Link
                     to="/forgot-password"
-                    className="text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline"
+                    className="text-sm font-bold text-primary-600 dark:text-primary-400 hover:underline"
                   >
                     ¿Olvidaste tu contraseña?
                   </Link>
@@ -278,7 +278,7 @@ export function LoginPage() {
                     <ShieldCheck className="h-5 w-5 animate-pulse" />
                   </div>
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                   Abre tu aplicación de autenticación (Google Authenticator, Authy o 1Password) e ingresa el código de 6 dígitos activo.
                 </p>
               </Field>
@@ -287,7 +287,7 @@ export function LoginPage() {
             {mutation.isError && (
               <div className="p-3.5 rounded-xl border border-destructive/20 bg-destructive/5 text-destructive flex items-start gap-2.5">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                <p className="whitespace-pre-line text-xs font-semibold leading-normal">
+                <p className="whitespace-pre-line text-sm font-semibold leading-normal">
                   {loginErrorMessage(mutation.error, mfaStep)}
                 </p>
               </div>
@@ -314,7 +314,7 @@ export function LoginPage() {
           </form>
 
           {/* Enlace al registro */}
-          <p className="mt-8 text-center text-xs text-muted-foreground font-semibold">
+          <p className="mt-8 text-center text-sm text-muted-foreground font-semibold">
             ¿Aún no tienes cuenta corporativa?{' '}
             <Link
               to="/register"
@@ -343,7 +343,7 @@ export function LoginPage() {
             <Beef className="h-5 w-5 text-primary-400" />
             <span className="text-xs font-bold uppercase tracking-wider">AgriTech ERP Cloud</span>
           </div>
-          <span className="text-[10px] font-bold bg-white/10 text-primary-200 uppercase px-2.5 py-1 rounded-full border border-white/10 backdrop-blur-md">
+          <span className="text-xs font-bold bg-white/10 text-primary-200 uppercase px-2.5 py-1 rounded-full border border-white/10 backdrop-blur-md">
             Offline-First Activo
           </span>
         </div>
@@ -354,7 +354,7 @@ export function LoginPage() {
           <h3 className="text-2xl font-bold tracking-tight text-white leading-snug">
             La ganadería inteligente comienza en el campo
           </h3>
-          <p className="text-xs leading-relaxed text-slate-100/90">
+          <p className="text-sm leading-relaxed text-slate-100/90">
             Gestiona el inventario de tu hato de forma virtualizada, controla periodos de retiro sanitario exigidos por el ICA, optimiza la rotación de tus potreros y mantén las finanzas al día. Todo disponible incluso sin conexión a internet.
           </p>
 
@@ -363,20 +363,20 @@ export function LoginPage() {
               {['JU', 'MA', 'CA', 'VE'].map((init, i) => (
                 <div
                   key={i}
-                  className="w-7 h-7 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-[9px] font-bold text-white shadow-md backdrop-blur-md"
+                  className="w-7 h-7 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-xs font-bold text-white shadow-md backdrop-blur-md"
                 >
                   {init}
                 </div>
               ))}
             </div>
-            <p className="text-[10px] font-bold text-primary-300">
+            <p className="text-sm font-bold text-primary-300">
               Más de 1,200 ganaderos en Colombia optimizan su predio con AgriTech ERP.
             </p>
           </div>
         </div>
 
         {/* Footer flotante */}
-        <div className="relative z-20 text-[10px] font-medium text-slate-400/50 flex justify-between">
+        <div className="relative z-20 text-sm font-medium text-slate-400/50 flex justify-between">
           <span>© 2026 AgriTech ERP SAS. Todos los derechos reservados.</span>
           <span>Desarrollado para es-CO</span>
         </div>

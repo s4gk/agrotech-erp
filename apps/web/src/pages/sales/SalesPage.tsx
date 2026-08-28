@@ -30,7 +30,7 @@ import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
 import { todayLocalISO } from '@/lib/dates';
 
@@ -309,11 +309,11 @@ export function SalesPage() {
                 </Select>
               </Field>
               <div className="flex flex-col justify-end gap-0.5 text-right">
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Base {formatCurrency(previewBase)}
                 </p>
                 {previewTax > 0 && (
-                  <p className="text-xs text-muted-foreground">IVA {formatCurrency(previewTax)}</p>
+                  <p className="text-sm text-muted-foreground">IVA {formatCurrency(previewTax)}</p>
                 )}
                 <p className="text-lg font-bold tracking-tight text-foreground">
                   Total {formatCurrency(previewBase + previewTax)}
@@ -339,17 +339,17 @@ export function SalesPage() {
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleAnimal(a.id)}
-                          className="h-4 w-4 rounded border-input text-primary"
+                          className="h-5 w-5 rounded border-input text-primary"
                         />
                         <span className="font-medium text-foreground">{tag}</span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-sm text-muted-foreground">
                           {a.name ?? ''} {a.breed ? `· ${a.breed}` : ''}
                         </span>
                       </label>
                     );
                   })}
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {selectedAnimals.size} seleccionado{selectedAnimals.size === 1 ? '' : 's'}
                 </p>
               </Field>
@@ -403,14 +403,14 @@ export function SalesPage() {
                 key={s.id}
                 className="grid grid-cols-[1fr_1fr_2fr_1fr_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50"
               >
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {new Date(s.saleDate).toLocaleDateString('es-CO')}
                 </span>
                 <Badge variant="neutral" className="w-fit">
                   <Icon className="h-3 w-3" />
                   {TYPE_LABELS[s.saleType]}
                 </Badge>
-                <span className="inline-flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 truncate text-sm text-muted-foreground">
                   {s.counterparty?.legalName ? (
                     <>
                       <Building2 className="h-3 w-3 text-muted-foreground" />
@@ -420,7 +420,7 @@ export function SalesPage() {
                     '—'
                   )}
                 </span>
-                <span className="text-xs text-foreground">
+                <span className="text-sm text-foreground">
                   {Number(s.quantity)} {s.unit}
                 </span>
                 <span className="flex flex-col items-end gap-0.5 text-right">
@@ -428,7 +428,7 @@ export function SalesPage() {
                     {formatCurrency(Number(s.totalAmount))}
                   </span>
                   {Number(s.taxAmount) > 0 && (
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-sm text-muted-foreground">
                       incl. IVA {formatCurrency(Number(s.taxAmount))}
                     </span>
                   )}
@@ -445,9 +445,9 @@ export function SalesPage() {
                 </span>
                 <button
                   onClick={() => deleteMutation.mutate(s.id)}
-                  className="text-muted-foreground/50 hover:text-destructive"
+                  className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-5 w-5" />
                 </button>
               </div>
             );

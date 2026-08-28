@@ -45,13 +45,13 @@ function monthsAgoISO(n: number): string {
 
 function VariationBadge({ line }: { line: IncomeStatementLine }) {
   if (line.priorAmount === 0) return <Badge variant="info">nuevo</Badge>;
-  if (line.variation === 0) return <span className="text-xs text-muted-foreground">=</span>;
+  if (line.variation === 0) return <span className="text-sm text-muted-foreground">=</span>;
   const up = line.variation > 0;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-0.5 text-xs font-medium',
+        'inline-flex items-center gap-0.5 text-sm font-medium',
         up ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
       )}
     >
@@ -214,7 +214,7 @@ export function ReportsPage() {
               <div>
                 <h2 className="text-sm font-semibold text-foreground">Estado de resultados</h2>
                 {statement && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {statement.period.from} → {statement.period.to} · comparado con{' '}
                     {statement.comparedTo.from} → {statement.comparedTo.to}
                   </p>
@@ -255,7 +255,7 @@ export function ReportsPage() {
                   ).map(([label, group, tone]) => (
                     <tbody key={label}>
                       <tr className="bg-muted/40">
-                        <td colSpan={5} className={cn('px-4 py-2 text-xs font-semibold', tone)}>
+                        <td colSpan={5} className={cn('px-4 py-2 text-sm font-semibold', tone)}>
                           {label}
                         </td>
                       </tr>
@@ -263,7 +263,7 @@ export function ReportsPage() {
                         <tr key={l.category} className="border-b border-border/50">
                           <td className="px-4 py-2.5 text-foreground">
                             {l.category}
-                            <span className="ml-2 text-xs text-muted-foreground">
+                            <span className="ml-2 text-sm text-muted-foreground">
                               {l.count} mov.
                             </span>
                           </td>
@@ -318,7 +318,7 @@ export function ReportsPage() {
                     </tr>
                   </tfoot>
                 </table>
-                <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+                <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
                   Agrega los movimientos financieros por categoría. No sustituye la contabilidad
                   formal: aún no hay plan de cuentas ni partida doble.
                 </p>
@@ -366,7 +366,7 @@ export function ReportsPage() {
               <div>
                 <h2 className="text-sm font-semibold text-foreground">Resumen de IVA</h2>
                 {taxes && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {taxes.period.from} → {taxes.period.to} · desglosado por tarifa
                   </p>
                 )}
@@ -405,13 +405,13 @@ export function ReportsPage() {
                   ).map(([label, group, tone]) => (
                     <tbody key={label}>
                       <tr className="bg-muted/40">
-                        <td colSpan={5} className={cn('px-4 py-2 text-xs font-semibold', tone)}>
+                        <td colSpan={5} className={cn('px-4 py-2 text-sm font-semibold', tone)}>
                           {label}
                         </td>
                       </tr>
                       {group.lines.length === 0 ? (
                         <tr className="border-b border-border/50">
-                          <td colSpan={5} className="px-4 py-2.5 text-xs text-muted-foreground">
+                          <td colSpan={5} className="px-4 py-2.5 text-sm text-muted-foreground">
                             Sin documentos
                           </td>
                         </tr>
@@ -474,7 +474,7 @@ export function ReportsPage() {
                     </tr>
                   </tfoot>
                 </table>
-                <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+                <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
                   Ordena la información por tarifa; no liquida el impuesto. No contempla
                   retenciones, prorrateo de IVA común a operaciones gravadas y excluidas, ni
                   ajustes por devoluciones. Solo entran compras confirmadas.
@@ -493,7 +493,7 @@ export function ReportsPage() {
                 {kardex ? `Kardex — ${kardex.supply.name}` : 'Kardex de inventario'}
               </h2>
               {kardex && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Saldo inicial {kardex.openingBalance} · entradas {kardex.totalIn} · salidas{' '}
                   {kardex.totalOut} · final{' '}
                   <strong className="text-foreground">
@@ -539,7 +539,7 @@ export function ReportsPage() {
                 </thead>
                 <tbody>
                   <tr className="border-b border-border/50 bg-muted/30">
-                    <td colSpan={6} className="px-4 py-2 text-xs font-medium text-muted-foreground">
+                    <td colSpan={6} className="px-4 py-2 text-sm font-medium text-muted-foreground">
                       Saldo inicial
                     </td>
                     <td className="px-4 py-2 text-right font-medium tabular-nums text-foreground">
@@ -550,7 +550,7 @@ export function ReportsPage() {
                     <tr key={r.id} className="border-b border-border/50 last:border-0">
                       <td className="px-4 py-2.5 text-muted-foreground">{r.txDate.slice(0, 10)}</td>
                       <td className="px-4 py-2.5 text-foreground">{r.reason ?? '—'}</td>
-                      <td className="px-4 py-2.5 text-xs text-muted-foreground">
+                      <td className="px-4 py-2.5 text-sm text-muted-foreground">
                         {r.reference ?? '—'}
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
@@ -586,7 +586,7 @@ export function ReportsPage() {
                   </tr>
                 </tfoot>
               </table>
-              <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+              <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
                 Cada línea se valoriza al precio de su propio movimiento. Aún no hay costeo promedio
                 ponderado ni PEPS.
               </p>

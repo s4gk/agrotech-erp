@@ -164,7 +164,7 @@ function SiniganTab() {
               <p className="text-sm font-semibold text-foreground">
                 {data.meta.totalAnimals} animales en el reporte
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Corte: {data.meta.cutoffDate} · Generado{' '}
                 {new Date(data.meta.generatedAt).toLocaleString('es-CO')}
               </p>
@@ -176,7 +176,7 @@ function SiniganTab() {
           </div>
           {data.rows.length > 0 && (
             <div className="max-h-80 overflow-auto rounded-lg border border-border">
-              <table className="w-full text-xs">
+              <table className="w-full text-sm">
                 <thead className="bg-muted/50 uppercase text-muted-foreground">
                   <tr>
                     {Object.keys(data.rows[0]!).slice(0, 7).map((k) => (
@@ -195,7 +195,7 @@ function SiniganTab() {
                 </tbody>
               </table>
               {data.rows.length > 10 && (
-                <p className="py-2 text-center text-xs text-muted-foreground">
+                <p className="py-2 text-center text-sm text-muted-foreground">
                   …mostrando 10 de {data.rows.length}. Descarga el CSV para verlos todos.
                 </p>
               )}
@@ -278,7 +278,7 @@ function VaccinationTab() {
               <p className="text-sm font-semibold text-foreground">
                 {data.meta.totalRecords} vacunaciones registradas
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Rango: {data.meta.from} → {data.meta.to}
               </p>
             </div>
@@ -291,7 +291,7 @@ function VaccinationTab() {
             <p className="py-4 text-center text-sm text-muted-foreground">No hay vacunaciones en este rango.</p>
           ) : (
             <div className="max-h-80 overflow-auto rounded-lg border border-border">
-              <table className="w-full text-xs">
+              <table className="w-full text-sm">
                 <thead className="bg-muted/50 uppercase text-muted-foreground">
                   <tr>
                     {Object.keys(data.rows[0]!).map((k) => (
@@ -502,10 +502,10 @@ function GsmiTab() {
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleAnimal(a.id)}
-                          className="h-4 w-4 rounded border-input text-primary"
+                          className="h-5 w-5 rounded border-input text-primary"
                         />
                         <span className="font-medium text-foreground">{tag}</span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-sm text-muted-foreground">
                           {a.name ?? ''} {a.breed ? `· ${a.breed}` : ''}
                         </span>
                       </label>
@@ -563,14 +563,14 @@ function GsmiTab() {
               className="grid grid-cols-[1.5fr_1fr_2fr_1fr_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50"
             >
               <span className="font-medium text-foreground">{g.guideNumber}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-sm text-muted-foreground">
                 {new Date(g.guideDate).toLocaleDateString('es-CO')}
               </span>
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-sm text-muted-foreground">
                 {g.destinationName}
                 {g.destinationCity && <span className="text-muted-foreground/70"> · {g.destinationCity}</span>}
               </span>
-              <span className="text-xs text-muted-foreground">{g.headCount} cabezas</span>
+              <span className="text-sm text-muted-foreground">{g.headCount} cabezas</span>
               <Badge variant={g.status === 'ISSUED' ? 'success' : 'neutral'} className="w-fit">
                 {g.status === 'ISSUED' ? 'Emitida' : g.status}
               </Badge>
@@ -612,17 +612,17 @@ function GsmiTab() {
                 <p className="text-xs font-medium uppercase text-muted-foreground">Destino</p>
                 <p className="text-foreground">{detail.destinationName}</p>
                 {detail.destinationCity && (
-                  <p className="text-xs text-muted-foreground">{detail.destinationCity}</p>
+                  <p className="text-sm text-muted-foreground">{detail.destinationCity}</p>
                 )}
                 {detail.destinationTaxId && (
-                  <p className="text-xs text-muted-foreground">NIT {detail.destinationTaxId}</p>
+                  <p className="text-sm text-muted-foreground">NIT {detail.destinationTaxId}</p>
                 )}
               </div>
               <div>
                 <p className="text-xs font-medium uppercase text-muted-foreground">Transportador</p>
                 <p className="text-foreground">{detail.transporter ?? '—'}</p>
                 {detail.transporterPlate && (
-                  <p className="text-xs text-muted-foreground">Placa {detail.transporterPlate}</p>
+                  <p className="text-sm text-muted-foreground">Placa {detail.transporterPlate}</p>
                 )}
               </div>
               {detail.motive && (
@@ -634,7 +634,7 @@ function GsmiTab() {
             </div>
             <h4 className="mb-2 text-sm font-semibold text-foreground">Animales movilizados</h4>
             <div className="max-h-60 overflow-auto rounded-lg border border-border">
-              <table className="w-full text-xs">
+              <table className="w-full text-sm">
                 <thead className="bg-muted/50 uppercase text-muted-foreground">
                   <tr>
                     <th className="px-2 py-1.5 text-left">Chapeta</th>

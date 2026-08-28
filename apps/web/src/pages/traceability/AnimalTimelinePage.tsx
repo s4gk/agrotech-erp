@@ -171,10 +171,10 @@ function TimelineRow({ entry }: { entry: TimelineEntry }) {
         <Badge variant="neutral">{CAT_LABEL[entry.category]}</Badge>
         {entry.corrected && <Badge variant="warning">Corregido</Badge>}
         {entry.source !== 'WEB' && <Badge variant="info">{entry.source}</Badge>}
-        <span className="ml-auto text-xs text-muted-foreground">{fmtDate(entry.occurredAt)}</span>
+        <span className="ml-auto text-sm text-muted-foreground">{fmtDate(entry.occurredAt)}</span>
       </div>
       {entry.summary && <p className="mt-0.5 text-sm text-muted-foreground">{entry.summary}</p>}
-      {entry.notes && <p className="mt-0.5 text-xs italic text-muted-foreground">“{entry.notes}”</p>}
+      {entry.notes && <p className="mt-0.5 text-sm italic text-muted-foreground">“{entry.notes}”</p>}
     </li>
   );
 }

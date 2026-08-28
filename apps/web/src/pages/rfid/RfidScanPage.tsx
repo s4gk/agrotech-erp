@@ -138,7 +138,7 @@ export function RfidScanPage() {
                   <span className="font-mono">{entry.epc}</span>
                   {entry.animalLabel && <span className="font-medium">→ {entry.animalLabel}</span>}
                   <Badge variant={b.variant} className="ml-auto">{b.label}</Badge>
-                  <span className="text-xs text-muted-foreground">{entry.at}</span>
+                  <span className="text-sm text-muted-foreground">{entry.at}</span>
                 </div>
               );
             })}

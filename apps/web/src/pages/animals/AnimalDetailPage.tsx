@@ -90,7 +90,7 @@ export function AnimalDetailPage() {
               </>
             )}
             {statusLabel && (
-              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusColor}`}>
+              <span className={`rounded-full px-2 py-0.5 text-sm font-medium ${statusColor}`}>
                 {statusLabel}
               </span>
             )}
@@ -208,13 +208,13 @@ export function AnimalDetailPage() {
                     <div>
                       <p className="text-sm font-medium text-foreground">{label}</p>
                       {weight && (
-                        <p className="text-xs text-muted-foreground">{weight} kg</p>
+                        <p className="text-sm text-muted-foreground">{weight} kg</p>
                       )}
                       {event.notes && (
-                        <p className="mt-0.5 text-xs italic text-muted-foreground">{event.notes}</p>
+                        <p className="mt-0.5 text-sm italic text-muted-foreground">{event.notes}</p>
                       )}
                     </div>
-                    <time className="ml-4 whitespace-nowrap text-xs text-muted-foreground">
+                    <time className="ml-4 whitespace-nowrap text-sm text-muted-foreground">
                       {parseLocalDate(event.eventDate).toLocaleDateString('es-CO')}
                     </time>
                   </div>

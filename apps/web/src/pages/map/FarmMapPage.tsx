@@ -4,10 +4,10 @@ import { MapContainer, TileLayer, Polygon, CircleMarker, Tooltip as LTooltip, us
 import 'leaflet/dist/leaflet.css';
 import { MapPin, Pencil, Save, X, Trash2, Crosshair, CloudRain, Thermometer, Droplets, Wind } from 'lucide-react';
 import { useFarmMap, useSetPaddockGeometry, useClearPaddockGeometry, useSetFarmLocation, useFarmWeather, type PaddockGeo } from '@/hooks/useGeo';
-import { formatNumber } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 
 const STATUS_COLORS: Record<string, string> = {
   AVAILABLE: '#16a34a',
@@ -121,7 +121,7 @@ export function FarmMapPage() {
               return (
                 <Polygon key={p.id} positions={ring} pathOptions={{ color, fillColor: color, fillOpacity: 0.35, weight: 2 }}>
                   <LTooltip>
-                    <div className="text-xs">
+                    <div className="text-sm">
                       <strong>{p.name}</strong>
                       <br />
                       {STATUS_LABELS[p.status] ?? p.status} · {p.areaHa ? `${formatNumber(p.areaHa, 2)} ha` : 's/área'}
@@ -158,11 +158,11 @@ export function FarmMapPage() {
               Clima
             </h3>
             {!hasLocation ? (
-              <p className="text-xs text-muted-foreground">Ubica la finca en el mapa para ver el pronóstico.</p>
+              <p className="text-sm text-muted-foreground">Ubica la finca en el mapa para ver el pronóstico.</p>
             ) : weather.isLoading ? (
-              <p className="text-xs text-muted-foreground">Consultando Open-Meteo…</p>
+              <p className="text-sm text-muted-foreground">Consultando Open-Meteo…</p>
             ) : weather.isError ? (
-              <p className="text-xs text-muted-foreground">No se pudo obtener el clima.</p>
+              <p className="text-sm text-muted-foreground">No se pudo obtener el clima.</p>
             ) : weather.data?.current ? (
               <>
                 <div className="mb-2 flex items-center gap-3">
@@ -171,12 +171,12 @@ export function FarmMapPage() {
                     <p className="text-2xl font-bold leading-none text-foreground">
                       {formatNumber(weather.data.current.temperature_2m, 1)}°C
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {WMO[weather.data.current.weather_code] ?? '—'}
                     </p>
                   </div>
                 </div>
-                <div className="mb-3 flex gap-3 text-[11px] text-muted-foreground">
+                <div className="mb-3 flex gap-3 text-sm text-muted-foreground">
                   <span className="flex items-center gap-1"><Droplets className="h-3 w-3" />{weather.data.current.relative_humidity_2m}%</span>
                   <span className="flex items-center gap-1"><Wind className="h-3 w-3" />{formatNumber(weather.data.current.wind_speed_10m, 0)} km/h</span>
                   <span className="flex items-center gap-1"><CloudRain className="h-3 w-3" />{formatNumber(weather.data.current.precipitation, 1)} mm</span>
@@ -189,7 +189,7 @@ export function FarmMapPage() {
                       const tMax = d.temperature_2m_max[i] ?? 0;
                       const prob = d.precipitation_probability_max[i] ?? 0;
                       return (
-                        <div key={day} className="flex items-center justify-between text-[11px]">
+                        <div key={day} className="flex items-center justify-between text-sm">
                           <span className="capitalize text-muted-foreground">
                             {new Date(day + 'T00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' })}
                           </span>
@@ -217,7 +217,7 @@ export function FarmMapPage() {
 
             {mode === 'drawPaddock' ? (
               <div className="space-y-2">
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Clic en el mapa para marcar vértices ({draftPts.length} puntos). Mínimo 3.
                 </p>
                 <div className="flex gap-2">
@@ -239,7 +239,7 @@ export function FarmMapPage() {
                     Deshacer
                   </Button>
                   <Button size="icon" variant="outline" onClick={cancelDraw}>
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-5 w-5" />
                   </Button>
                 </div>
               </div>
@@ -247,7 +247,7 @@ export function FarmMapPage() {
               <>
                 {paddocksWithout.length > 0 ? (
                   <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">Selecciona un potrero para dibujar su polígono:</p>
+                    <p className="text-sm text-muted-foreground">Selecciona un potrero para dibujar su polígono:</p>
                     <div className="space-y-1">
                       {paddocksWithout.map((p) => (
                         <button
@@ -257,7 +257,7 @@ export function FarmMapPage() {
                             setDraftPts([]);
                             setMode('drawPaddock');
                           }}
-                          className="w-full rounded-lg border border-border px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted"
+                          className="w-full rounded-lg border border-border px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted"
                         >
                           {p.name}
                         </button>
@@ -265,7 +265,7 @@ export function FarmMapPage() {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-muted-foreground">Todos los potreros están georreferenciados.</p>
+                  <p className="text-sm text-muted-foreground">Todos los potreros están georreferenciados.</p>
                 )}
               </>
             )}
@@ -274,15 +274,19 @@ export function FarmMapPage() {
             {paddocksWithGeo.length > 0 && (
               <div className="mt-3 space-y-1.5 border-t border-border pt-3">
                 {paddocksWithGeo.map((p: PaddockGeo) => (
-                  <div key={p.id} className="flex items-center justify-between text-xs">
+                  <div key={p.id} className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLORS[p.status] ?? '#16a34a' }} />
                       {p.name}
                     </span>
                     <span className="flex items-center gap-2 text-muted-foreground">
                       {p.areaHa ? `${formatNumber(p.areaHa, 2)} ha` : ''}
-                      <button onClick={() => clearGeometry.mutate(p.id)} className="text-muted-foreground/60 hover:text-destructive">
-                        <Trash2 className="h-3.5 w-3.5" />
+                      <button
+                        onClick={() => clearGeometry.mutate(p.id)}
+                        title="Borrar polígono"
+                        className={cn(iconActionClass, 'text-muted-foreground/60 hover:text-destructive')}
+                      >
+                        <Trash2 className="h-5 w-5" />
                       </button>
                     </span>
                   </div>

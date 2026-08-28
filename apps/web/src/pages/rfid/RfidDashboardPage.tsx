@@ -55,8 +55,8 @@ export function RfidDashboardPage() {
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={perDay}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-              <XAxis dataKey="day" fontSize={11} />
-              <YAxis fontSize={11} />
+              <XAxis dataKey="day" fontSize={12} />
+              <YAxis fontSize={12} />
               <Tooltip />
               <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Lecturas" />
             </BarChart>
@@ -75,7 +75,7 @@ export function RfidDashboardPage() {
                 <div key={r.id} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm">
                   {r.status === 'ONLINE' ? <Wifi className="h-4 w-4 text-emerald-600" /> : <WifiOff className="h-4 w-4 text-muted-foreground" />}
                   <span className="font-medium">{r.name}</span>
-                  <span className="text-xs text-muted-foreground">{r.vendor} · {r.mountType}</span>
+                  <span className="text-sm text-muted-foreground">{r.vendor} · {r.mountType}</span>
                   <Badge variant={r.status === 'ONLINE' ? 'success' : 'neutral'} className="ml-auto">{r.status}</Badge>
                 </div>
               ))}

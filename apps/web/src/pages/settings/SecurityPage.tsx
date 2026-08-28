@@ -89,7 +89,7 @@ export function SecurityPage() {
               alt="Código QR MFA"
               className="h-44 w-44 rounded-lg border border-border"
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               ¿No puedes escanear? Ingresa esta clave manualmente:{' '}
               <code className="rounded bg-muted px-1.5 py-0.5 text-foreground">{setup.data.secret}</code>
             </p>

@@ -89,7 +89,7 @@ export function SignaturePad({ value, onChange, label = 'Firma del perito' }: Pr
           <button
             type="button"
             onClick={clear}
-            className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
+            className="inline-flex items-center gap-1 text-sm text-red-600 hover:text-red-700"
           >
             <Eraser className="w-3 h-3" />
             Borrar
@@ -104,7 +104,7 @@ export function SignaturePad({ value, onChange, label = 'Firma del perito' }: Pr
         onPointerLeave={handleUp}
         className="w-full h-32 border-2 border-dashed border-gray-300 rounded-lg bg-white cursor-crosshair touch-none"
       />
-      <p className="text-xs text-gray-400 mt-1">
+      <p className="text-sm text-gray-400 mt-1">
         Firma con mouse, lápiz óptico o dedo. La imagen se incrusta en el dictamen impreso.
       </p>
     </div>

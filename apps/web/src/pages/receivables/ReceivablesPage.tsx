@@ -156,7 +156,7 @@ export function ReceivablesPage() {
           ))}
         </Select>
         {aging && (
-          <span className="text-xs text-muted-foreground">Corte: {aging.asOf}</span>
+          <span className="text-sm text-muted-foreground">Corte: {aging.asOf}</span>
         )}
       </div>
 
@@ -178,7 +178,7 @@ export function ReceivablesPage() {
                   <p className="mt-1 text-lg font-bold tracking-tight text-foreground">
                     {formatCurrency(value)}
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-sm text-muted-foreground">
                     {pct.toFixed(0)}% · {b.hint}
                   </p>
                 </div>
@@ -234,7 +234,7 @@ export function ReceivablesPage() {
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-sm text-muted-foreground">
                             {b.docCount} {b.docCount === 1 ? 'documento' : 'documentos'}
                           </span>
                           <div className="w-24">{severityBar(b)}</div>
@@ -377,7 +377,7 @@ function StatementPanel({
           )}
         </div>
         <Button variant="ghost" size="sm" onClick={onClose}>
-          <X className="h-4 w-4" />
+          <X className="h-5 w-5" />
         </Button>
       </div>
 
@@ -423,7 +423,7 @@ function StatementPanel({
                       )}
                     </td>
                     <td className="py-2 pr-4">
-                      <span className={cn('text-xs', overdue ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground')}>
+                      <span className={cn('text-sm', overdue ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground')}>
                         {d.dueDate ? String(d.dueDate).slice(0, 10) : 'contado'}
                       </span>
                     </td>
@@ -501,7 +501,7 @@ function StatementPanel({
             </Field>
 
             {Number(amount) > 0 && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Se aplicará a los documentos más antiguos primero.
                 {unallocated > 0 && (
                   <>
@@ -515,7 +515,7 @@ function StatementPanel({
             )}
 
             {createPayment.isError && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">
+              <p className="text-sm text-rose-600 dark:text-rose-400">
                 No se pudo registrar el abono. Revisa el monto.
               </p>
             )}

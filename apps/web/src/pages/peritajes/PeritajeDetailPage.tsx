@@ -91,8 +91,8 @@ export function PeritajeDetailPage() {
               <p className="text-sm text-gray-500 mt-1">{peritaje.schema?.description}</p>
             </div>
             <div className="text-right">
-              <p className="text-xs text-gray-500">N° {peritaje.peritajeNumber}</p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-sm text-gray-500">N° {peritaje.peritajeNumber}</p>
+              <p className="text-sm text-gray-500 mt-1">
                 {new Date(peritaje.peritajeDate).toLocaleDateString('es-CO', {
                   day: 'numeric',
                   month: 'long',
@@ -100,7 +100,7 @@ export function PeritajeDetailPage() {
                 })}
               </p>
               <span
-                className={`inline-block mt-2 text-xs font-medium px-2 py-0.5 rounded-full ${
+                className={`inline-block mt-2 text-sm font-medium px-2 py-0.5 rounded-full ${
                   peritaje.status === 'SIGNED'
                     ? 'bg-green-100 text-green-700'
                     : peritaje.status === 'COMPLETED'
@@ -120,7 +120,7 @@ export function PeritajeDetailPage() {
             <p className="text-xs font-semibold text-gray-500 uppercase">Perito</p>
             <p className="text-gray-900">{peritaje.peritoName}</p>
             {peritaje.peritoTaxId && (
-              <p className="text-xs text-gray-500">CC/NIT {peritaje.peritoTaxId}</p>
+              <p className="text-sm text-gray-500">CC/NIT {peritaje.peritoTaxId}</p>
             )}
           </div>
           <div>
@@ -128,7 +128,7 @@ export function PeritajeDetailPage() {
             <p className="text-gray-900">
               {user?.firstName} {user?.lastName}
             </p>
-            <p className="text-xs text-gray-500">{user?.email}</p>
+            <p className="text-sm text-gray-500">{user?.email}</p>
           </div>
         </section>
 
@@ -182,7 +182,7 @@ export function PeritajeDetailPage() {
                     className="w-full h-40 object-cover border border-gray-200 rounded-lg"
                   />
                   {p.caption && (
-                    <figcaption className="text-xs text-gray-500 mt-1 text-center">
+                    <figcaption className="text-sm text-gray-500 mt-1 text-center">
                       {p.caption}
                     </figcaption>
                   )}
@@ -215,7 +215,7 @@ export function PeritajeDetailPage() {
                 {peritaje.peritoName}
               </p>
               {peritaje.peritoTaxId && (
-                <p className="text-xs text-gray-500">CC/NIT {peritaje.peritoTaxId}</p>
+                <p className="text-sm text-gray-500">CC/NIT {peritaje.peritoTaxId}</p>
               )}
             </div>
           ) : (
@@ -246,7 +246,7 @@ export function PeritajeDetailPage() {
           )}
         </section>
 
-        <footer className="mt-10 pt-4 border-t border-gray-200 text-xs text-gray-400 text-center print:fixed print:bottom-4 print:left-0 print:right-0">
+        <footer className="mt-10 pt-4 border-t border-gray-200 text-sm text-gray-400 text-center print:fixed print:bottom-4 print:left-0 print:right-0">
           <FileText className="w-3 h-3 inline mr-1" />
           Documento generado por AgriTech ERP el{' '}
           {new Date().toLocaleDateString('es-CO', {

@@ -20,13 +20,13 @@ import {
   type Supply,
   type SupplyCategory,
 } from '@/hooks/useSupplies';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { parseLocalDate, todayLocalISO } from '@/lib/dates';
 
@@ -280,7 +280,7 @@ export function SuppliesPage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium text-foreground">{s.name}</p>
                   {s.supplierLot && (
-                    <p className="truncate text-xs text-muted-foreground">Lote {s.supplierLot}</p>
+                    <p className="truncate text-sm text-muted-foreground">Lote {s.supplierLot}</p>
                   )}
                 </div>
                 <Badge variant={CATEGORY_VARIANTS[s.category]} className="w-fit">
@@ -289,8 +289,8 @@ export function SuppliesPage() {
                 <span className={lowStock ? 'font-semibold text-destructive' : 'font-semibold text-foreground'}>
                   {current} {s.unit}
                 </span>
-                <span className="text-xs text-muted-foreground">{min} {s.unit}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">{min} {s.unit}</span>
+                <span className="text-sm text-muted-foreground">
                   {s.expiresAt ? parseLocalDate(s.expiresAt).toLocaleDateString('es-CO') : '—'}
                 </span>
                 <div className="flex gap-1.5">
@@ -336,12 +336,13 @@ export function SuppliesPage() {
                 <button
                   type="button"
                   onClick={() => setTxTarget(null)}
-                  className="text-muted-foreground hover:text-foreground"
+                  className={cn(iconActionClass, 'text-muted-foreground hover:text-foreground')}
+                  aria-label="Cerrar"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Stock actual: <strong>{Number(txTarget.supply.currentStock)} {txTarget.supply.unit}</strong>
               </p>
               <div className="grid grid-cols-2 gap-3">

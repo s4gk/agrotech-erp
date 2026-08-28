@@ -11,7 +11,7 @@ import {
 import { cn, formatCurrency } from '@/lib/utils';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 
 const emptyForm = {
@@ -123,7 +123,7 @@ export function NutritionPage() {
               {balance.isPending ? 'Formulando…' : 'Formular ración óptima'}
             </Button>
             {ingredients.length === 0 && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">Agrega al menos un ingrediente para poder formular.</p>
+              <p className="text-sm text-amber-600 dark:text-amber-400">Agrega al menos un ingrediente para poder formular.</p>
             )}
           </Card>
 
@@ -140,7 +140,7 @@ export function NutritionPage() {
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="font-semibold text-foreground">Ración óptima</h3>
                     <div className="text-right">
-                      <p className="text-xs text-muted-foreground">Costo por animal/día</p>
+                      <p className="text-sm text-muted-foreground">Costo por animal/día</p>
                       <p className="text-lg font-bold text-primary">{formatCurrency(result.totalCostPerDay)}</p>
                     </div>
                   </div>
@@ -168,24 +168,24 @@ export function NutritionPage() {
                   </div>
                   <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-lg bg-muted/50 p-2">
-                      <p className="text-xs text-muted-foreground">MS total</p>
+                      <p className="text-sm text-muted-foreground">MS total</p>
                       <p className="text-sm font-bold text-foreground">{result.analysis.dmKg} kg</p>
                     </div>
                     <div className={cn('rounded-lg p-2', result.analysis.meetsTdn ? 'bg-emerald-500/10' : 'bg-destructive/10')}>
-                      <p className="text-xs text-muted-foreground">NDT logrado</p>
+                      <p className="text-sm text-muted-foreground">NDT logrado</p>
                       <p className="text-sm font-bold text-foreground">
-                        {result.analysis.tdnPct}% <span className="text-xs text-muted-foreground">/ {result.analysis.required.minTdnPct}%</span>
+                        {result.analysis.tdnPct}% <span className="text-sm text-muted-foreground">/ {result.analysis.required.minTdnPct}%</span>
                       </p>
                     </div>
                     <div className={cn('rounded-lg p-2', result.analysis.meetsCp ? 'bg-emerald-500/10' : 'bg-destructive/10')}>
-                      <p className="text-xs text-muted-foreground">PC logrado</p>
+                      <p className="text-sm text-muted-foreground">PC logrado</p>
                       <p className="text-sm font-bold text-foreground">
-                        {result.analysis.cpPct}% <span className="text-xs text-muted-foreground">/ {result.analysis.required.minCpPct}%</span>
+                        {result.analysis.cpPct}% <span className="text-sm text-muted-foreground">/ {result.analysis.required.minCpPct}%</span>
                       </p>
                     </div>
                   </div>
                   {result.analysis.meetsTdn && result.analysis.meetsCp && (
-                    <p className="mt-3 flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
+                    <p className="mt-3 flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
                       <CheckCircle2 className="h-4 w-4" /> La ración cumple los requerimientos de energía y proteína.
                     </p>
                   )}
@@ -226,8 +226,12 @@ export function NutritionPage() {
                       <td className="text-right">{i.crudeProteinPct}</td>
                       <td className="text-right">{formatCurrency(i.costPerKg)}</td>
                       <td className="pr-2 text-right">
-                        <button onClick={() => delIng.mutate(i.id)} className="text-muted-foreground/50 hover:text-destructive">
-                          <Trash2 className="h-3.5 w-3.5" />
+                        <button
+                          onClick={() => delIng.mutate(i.id)}
+                          title="Quitar ingrediente"
+                          className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
+                        >
+                          <Trash2 className="h-5 w-5" />
                         </button>
                       </td>
                     </tr>
@@ -252,7 +256,7 @@ export function NutritionPage() {
               <Input type="number" step="1" min="0" max="100" placeholder="Tope MS %" value={form.maxInclusionPct} onChange={set('maxInclusionPct')} />
               <Input type="number" step="0.01" min="0" placeholder="Ca % (opc.)" value={form.calciumPct} onChange={set('calciumPct')} />
             </div>
-            {createIng.isError && <p className="text-xs text-destructive">No se pudo guardar el ingrediente.</p>}
+            {createIng.isError && <p className="text-sm text-destructive">No se pudo guardar el ingrediente.</p>}
             <Button type="submit" disabled={createIng.isPending} className="w-full">
               {createIng.isPending ? 'Guardando…' : 'Agregar'}
             </Button>

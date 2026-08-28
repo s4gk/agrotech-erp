@@ -192,14 +192,14 @@ export function AnimalsPage() {
                   <div className="min-w-0">
                     <p className="truncate text-sm text-foreground">{animal.name ?? '—'}</p>
                     {animal.breed && (
-                      <p className="truncate text-xs text-muted-foreground">{animal.breed}</p>
+                      <p className="truncate text-sm text-muted-foreground">{animal.breed}</p>
                     )}
                   </div>
-                  <span className="text-xs font-medium text-muted-foreground">
+                  <span className="text-sm font-medium text-muted-foreground">
                     {animal.sex === 'FEMALE' ? 'Hembra' : 'Macho'}
                   </span>
                   <span
-                    className={`inline-flex w-fit items-center rounded-full px-2 py-0.5 text-xs font-medium ${getStatusColor(animal)}`}
+                    className={`inline-flex w-fit items-center rounded-full px-2 py-0.5 text-sm font-medium ${getStatusColor(animal)}`}
                   >
                     {getStatusLabel(animal)}
                   </span>

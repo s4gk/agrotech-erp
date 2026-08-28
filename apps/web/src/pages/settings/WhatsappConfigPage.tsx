@@ -161,7 +161,7 @@ function Checklist({ ok, label, missing }: { ok: boolean; label: string; missing
       )}
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-foreground">{label}</p>
-        {!ok && <p className="truncate text-xs text-amber-600 dark:text-amber-400">{missing}</p>}
+        {!ok && <p className="truncate text-sm text-amber-600 dark:text-amber-400">{missing}</p>}
       </div>
     </div>
   );
@@ -200,7 +200,7 @@ function WebhookUrl({ url }: { url: string }) {
   }
   return (
     <div className="flex items-center gap-2">
-      <code className="flex-1 truncate rounded-md border border-border bg-muted px-3 py-2 font-mono text-xs text-foreground">
+      <code className="flex-1 truncate rounded-md border border-border bg-muted px-3 py-2 font-mono text-sm text-foreground">
         {url}
       </code>
       <Button type="button" variant="outline" size="sm" onClick={copy}>
@@ -235,7 +235,7 @@ function TestSendCard() {
 
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="mb-1 block text-xs text-muted-foreground">Número destino</label>
+          <label className="mb-1 block text-sm text-muted-foreground">Número destino</label>
           <Input
             value={to}
             onChange={(e) => setTo(e.target.value)}
@@ -245,7 +245,7 @@ function TestSendCard() {
           />
         </div>
         <div className="min-w-0 flex-1">
-          <label className="mb-1 block text-xs text-muted-foreground">Mensaje (opcional)</label>
+          <label className="mb-1 block text-sm text-muted-foreground">Mensaje (opcional)</label>
           <Input value={body} onChange={(e) => setBody(e.target.value)} placeholder="Mensaje de prueba…" />
         </div>
         <Button type="button" onClick={send} disabled={test.isPending || to.trim().replace(/\D/g, '').length < 7}>

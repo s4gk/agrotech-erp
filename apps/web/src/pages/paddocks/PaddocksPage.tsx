@@ -201,7 +201,7 @@ export function PaddocksPage() {
                 <div className="mb-3 flex items-start justify-between">
                   <div>
                     <h3 className="font-semibold text-foreground">{p.name}</h3>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {p.hectares ? `${p.hectares} ha · ` : ''}
                       {p.mainForage ?? 'Sin forraje definido'}
                     </p>
@@ -216,8 +216,8 @@ export function PaddocksPage() {
                   <div
                     className={
                       over
-                        ? 'mb-3 rounded-lg bg-rose-500/10 px-2.5 py-1.5 text-xs text-rose-700 dark:text-rose-400'
-                        : 'mb-3 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-400'
+                        ? 'mb-3 rounded-lg bg-rose-500/10 px-2.5 py-1.5 text-sm text-rose-700 dark:text-rose-400'
+                        : 'mb-3 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-sm text-amber-700 dark:text-amber-400'
                     }
                   >
                     <strong>Día {elapsed}</strong> / {current.plannedDays}{' '}

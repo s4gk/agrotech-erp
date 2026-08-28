@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
 import {
   Plus,
@@ -27,7 +28,7 @@ import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Textarea, Field, Label } from '@/components/ui/input';
 import { parseLocalDate, todayLocalISO } from '@/lib/dates';
 
@@ -130,11 +131,11 @@ export function PeritajesPage() {
               >
                 {p.peritajeNumber}
               </Link>
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-sm text-muted-foreground">
                 {p.schema?.name ?? '—'}
               </span>
-              <span className="truncate text-xs text-muted-foreground">{p.peritoName}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="truncate text-sm text-muted-foreground">{p.peritoName}</span>
+              <span className="text-sm text-muted-foreground">
                 {parseLocalDate(p.peritajeDate).toLocaleDateString('es-CO')}
               </span>
               <Badge variant={STATUS_VARIANTS[p.status]} className="w-fit">
@@ -146,10 +147,10 @@ export function PeritajesPage() {
                 </Button>
                 <button
                   onClick={() => deleteMutation.mutate(p.id)}
-                  className="p-1.5 text-muted-foreground/50 hover:text-destructive"
+                  className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                   title="Eliminar"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
             </div>
@@ -277,8 +278,12 @@ function CreatePeritajeForm({
     <Card className="space-y-5 p-5">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold text-foreground">Nuevo peritaje</h2>
-        <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
-          <X className="h-4 w-4" />
+        <button
+          onClick={onClose}
+          aria-label="Cerrar"
+          className={cn(iconActionClass, 'text-muted-foreground hover:text-foreground')}
+        >
+          <X className="h-5 w-5" />
         </button>
       </div>
 
@@ -299,7 +304,7 @@ function CreatePeritajeForm({
             ))}
           </Select>
           {schema?.description && (
-            <p className="mt-1 text-xs text-muted-foreground">{schema.description}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{schema.description}</p>
           )}
         </Field>
         <Field label="Finca">
@@ -389,9 +394,10 @@ function CreatePeritajeForm({
                     <button
                       type="button"
                       onClick={() => removePhoto(i)}
-                      className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white"
+                      className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white"
+                      aria-label="Quitar foto"
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-5 w-5" />
                     </button>
                   </div>
                 ))}
@@ -524,13 +530,13 @@ function DynamicField({
             type="checkbox"
             checked={!!value}
             onChange={(e) => onChange(e.target.checked)}
-            className="h-4 w-4 rounded border-input text-primary"
+            className="h-5 w-5 rounded border-input text-primary"
           />
           <span>Sí</span>
         </label>
       )}
       {field.helpText && (
-        <p className="mt-1 text-xs text-muted-foreground">{field.helpText}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{field.helpText}</p>
       )}
     </Field>
   );

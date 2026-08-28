@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,7 +14,7 @@ import {
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { todayLocalISO } from '@/lib/dates';
 
@@ -214,14 +215,14 @@ export function WorkersPage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium text-foreground">{w.fullName}</p>
                   {w.documentNumber && (
-                    <p className="truncate text-xs text-muted-foreground">CC {w.documentNumber}</p>
+                    <p className="truncate text-sm text-muted-foreground">CC {w.documentNumber}</p>
                   )}
                 </div>
-                <span className="text-xs text-muted-foreground">{w.role ?? '—'}</span>
+                <span className="text-sm text-muted-foreground">{w.role ?? '—'}</span>
                 <span className="text-sm font-medium text-foreground">{p?.hoursRegular ?? 0}</span>
                 <span className="text-sm text-muted-foreground">{p?.hoursOvertime ?? 0}</span>
                 <span className="text-sm font-bold text-primary">{p?.totalHours ?? 0}</span>
-                <span className="text-xs text-muted-foreground">{p?.daysWorked ?? 0}</span>
+                <span className="text-sm text-muted-foreground">{p?.daysWorked ?? 0}</span>
                 <div className="flex gap-1.5">
                   <Button
                     size="sm"
@@ -232,10 +233,10 @@ export function WorkersPage() {
                   </Button>
                   <button
                     onClick={() => deleteWorker.mutate(w.id)}
-                    className="p-1.5 text-muted-foreground/50 hover:text-destructive"
+                    className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                     title="Dar de baja"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-5 w-5" />
                   </button>
                 </div>
               </div>

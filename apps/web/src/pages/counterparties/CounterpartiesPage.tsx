@@ -10,14 +10,14 @@ import {
   useCounterparty,
   type CounterpartyKind,
 } from '@/hooks/useCounterparties';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { useCountry } from '@/hooks/useCountry';
 import { validateTaxId } from '@agrotech/shared';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { parseLocalDate } from '@/lib/dates';
 
@@ -213,15 +213,15 @@ export function CounterpartiesPage() {
                   {c.legalName}
                 </p>
                 {c.tradeName && (
-                  <p className="truncate text-xs text-muted-foreground">{c.tradeName}</p>
+                  <p className="truncate text-sm text-muted-foreground">{c.tradeName}</p>
                 )}
               </button>
               <Badge variant={KIND_VARIANTS[c.kind]} className="w-fit">
                 {c.kind === 'SUPPLIER' ? <Truck className="h-3 w-3" /> : <Building2 className="h-3 w-3" />}
                 {KIND_LABELS[c.kind]}
               </Badge>
-              <span className="truncate text-xs text-muted-foreground">{c.taxId ?? '—'}</span>
-              <div className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-sm text-muted-foreground">{c.taxId ?? '—'}</span>
+              <div className="truncate text-sm text-muted-foreground">
                 {c.contactName && <p className="truncate">{c.contactName}</p>}
                 {c.phone && (
                   <p className="inline-flex items-center gap-1 text-muted-foreground">
@@ -229,13 +229,13 @@ export function CounterpartiesPage() {
                   </p>
                 )}
               </div>
-              <span className="text-xs text-muted-foreground">{c._count?.sales ?? 0}</span>
+              <span className="text-sm text-muted-foreground">{c._count?.sales ?? 0}</span>
               <button
                 onClick={() => deleteMutation.mutate(c.id)}
-                className="text-muted-foreground/50 hover:text-destructive"
+                className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                 title="Eliminar"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-5 w-5" />
               </button>
             </div>
           ))}
@@ -261,7 +261,8 @@ export function CounterpartiesPage() {
               </div>
               <button
                 onClick={() => setDetailId(null)}
-                className="text-muted-foreground hover:text-foreground"
+                className={cn(iconActionClass, 'text-muted-foreground hover:text-foreground')}
+                aria-label="Cerrar"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -278,7 +279,7 @@ export function CounterpartiesPage() {
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
               <Receipt className="h-4 w-4 text-primary" />
               Historial de ventas
-              <span className="text-xs font-normal text-muted-foreground">
+              <span className="text-sm font-normal text-muted-foreground">
                 ({detail.sales.length})
               </span>
             </h3>
@@ -291,11 +292,11 @@ export function CounterpartiesPage() {
                     <div>
                       <p className="font-medium text-foreground">
                         {s.saleType}{' '}
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-sm text-muted-foreground">
                           {parseLocalDate(s.saleDate).toLocaleDateString('es-CO')}
                         </span>
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {Number(s.quantity)} {s.unit}
                         {s.invoiceNumber ? ` · Factura ${s.invoiceNumber}` : ''}
                       </p>

@@ -27,13 +27,13 @@ import {
   useDeleteMovement,
   type FinancialMovementType,
 } from '@/hooks/useFinance';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { useCountry } from '@/hooks/useCountry';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
 import { todayLocalISO } from '@/lib/dates';
 
@@ -179,10 +179,10 @@ export function FinancePage() {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ left: 8, right: 8, top: 5, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} />
+              <XAxis dataKey="month" stroke="#94a3b8" fontSize={12} />
               <YAxis
                 stroke="#94a3b8"
-                fontSize={11}
+                fontSize={12}
                 tickFormatter={(v) =>
                   v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : v >= 1_000 ? `${v / 1_000}k` : v
                 }
@@ -284,12 +284,12 @@ export function FinancePage() {
               key={m.id}
               className="grid grid-cols-[1fr_2fr_2fr_1fr_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50"
             >
-              <span className="text-xs text-muted-foreground">
+              <span className="text-sm text-muted-foreground">
                 {new Date(m.txDate).toLocaleDateString('es-CO')}
               </span>
               <span className="truncate font-medium text-foreground">{m.category}</span>
-              <span className="truncate text-xs text-muted-foreground">{m.description ?? '—'}</span>
-              <span className="truncate text-xs text-muted-foreground">{m.costCenter ?? '—'}</span>
+              <span className="truncate text-sm text-muted-foreground">{m.description ?? '—'}</span>
+              <span className="truncate text-sm text-muted-foreground">{m.costCenter ?? '—'}</span>
               <span
                 className={`text-right font-bold ${
                   m.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
@@ -300,10 +300,10 @@ export function FinancePage() {
               </span>
               <button
                 onClick={() => deleteMutation.mutate(m.id)}
-                className="text-muted-foreground/50 hover:text-destructive"
+                className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                 title="Eliminar"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-5 w-5" />
               </button>
             </div>
           ))}

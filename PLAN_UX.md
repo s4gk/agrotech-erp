@@ -14,12 +14,12 @@ reescribe dos veces.
 Un solo cambio en `components/ui/` se propaga a los 41 archivos que los importan.
 No se tocan las páginas.
 
-- [ ] `components/ui/button.tsx` — `default` h-9→h-11 (44px), `sm` h-8→h-10, `lg` h-10→h-12, `icon` h-9 w-9→h-11 w-11. `text-sm`→`text-base` en default y lg.
-- [ ] `components/ui/input.tsx` — `fieldClass` h-9→h-11, `text-sm`→`text-base` (16px mata el zoom automático de iOS). `Label` text-sm→text-base. `FieldError` text-xs→text-sm.
-- [ ] `index.css` — base 16px; escala tipográfica mínima documentada; subir el contraste de `--muted-foreground` en claro y oscuro.
-- [ ] Barrido de tamaños: reemplazar `text-[9px]`/`text-[10px]`/`text-[11px]` (65 apariciones) por `text-xs` (12px) como piso, y `text-xs` en contenido corrido por `text-sm`. Las mayúsculas con `tracking` pueden quedarse en 12px; nunca menos.
-- [ ] `components/ui/badge.tsx`, `stat-card.tsx`, `page.tsx` — alinear a la escala nueva.
-- [ ] Íconos de acción: mínimo `h-5 w-5` con área táctil de 44px (`p-2.5`).
+- [x] `components/ui/button.tsx` — `default` h-9→h-11 (44px), `sm` h-8→h-10, `lg` h-10→h-12, `icon` h-9 w-9→h-11 w-11. `text-sm`→`text-base` en default y lg.
+- [x] `components/ui/input.tsx` — `fieldClass` h-9→h-11, `text-sm`→`text-base` (16px mata el zoom automático de iOS). `Label` text-sm→text-base. `FieldError` text-xs→text-sm.
+- [x] `index.css` — base 16px; escala tipográfica mínima documentada; subir el contraste de `--muted-foreground` en claro y oscuro.
+- [x] Barrido de tamaños: reemplazar `text-[9px]`/`text-[10px]`/`text-[11px]` (65 apariciones) por `text-xs` (12px) como piso, y `text-xs` en contenido corrido por `text-sm`. Las mayúsculas con `tracking` pueden quedarse en 12px; nunca menos.
+- [x] `components/ui/badge.tsx`, `stat-card.tsx`, `page.tsx` — alinear a la escala nueva.
+- [x] Íconos de acción: mínimo `h-5 w-5` con área táctil de 44px (`p-2.5`).
 
 **Verificación:** `pnpm --filter web build` + revisión visual de Panel, Animales y Ordeño en 360px y 1440px.
 

@@ -187,7 +187,7 @@ function AlertsPanel({ farmId }: { farmId: string }) {
           <Droplet className="h-4 w-4 text-amber-500" />
           Períodos de retiro activos
           {withhold.data && (
-            <span className="text-xs font-normal text-muted-foreground">
+            <span className="text-sm font-normal text-muted-foreground">
               ({withhold.data.length})
             </span>
           )}
@@ -212,7 +212,7 @@ function AlertsPanel({ farmId }: { farmId: string }) {
                     {tag}
                     {a.name && <span className="font-normal text-muted-foreground"> · {a.name}</span>}
                   </Link>
-                  <div className="flex items-center gap-3 text-xs">
+                  <div className="flex items-center gap-3 text-sm">
                     {a.milkWithholdUntil && (
                       <Badge variant="info">
                         <Droplet className="h-3 w-3" /> Leche hasta{' '}
@@ -238,7 +238,7 @@ function AlertsPanel({ farmId }: { farmId: string }) {
         <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
           <AlertTriangle className="h-4 w-4 text-amber-500" />
           Alertas sanitarias del sistema
-          <span className="text-xs font-normal text-muted-foreground">({sanitaryAlerts.length})</span>
+          <span className="text-sm font-normal text-muted-foreground">({sanitaryAlerts.length})</span>
         </h2>
         {notifications.isLoading ? (
           <p className="text-sm text-muted-foreground">Cargando…</p>
@@ -262,12 +262,12 @@ function AlertsPanel({ farmId }: { farmId: string }) {
                     >
                       {n.title}
                     </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{n.message}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{n.message}</p>
                   </div>
                   {n.link && (
                     <Link
                       to={n.link}
-                      className="whitespace-nowrap text-xs font-medium text-primary"
+                      className="whitespace-nowrap text-sm font-medium text-primary"
                     >
                       Ver →
                     </Link>
@@ -403,11 +403,11 @@ function VaccinationForm({ farmId }: { farmId: string }) {
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggle(a.id)}
-                    className="h-4 w-4 rounded border-input text-primary"
+                    className="h-5 w-5 rounded border-input text-primary"
                   />
                   <span className="font-medium text-foreground">{tag}</span>
                   {a.name && <span className="text-muted-foreground">· {a.name}</span>}
-                  <span className="ml-auto text-xs text-muted-foreground">
+                  <span className="ml-auto text-sm text-muted-foreground">
                     {a.sex === 'FEMALE' ? 'Hembra' : 'Macho'} {a.breed ? `· ${a.breed}` : ''}
                   </span>
                 </label>
@@ -582,7 +582,7 @@ function TreatmentForm({ farmId }: { farmId: string }) {
                 >
                   <span className="font-medium text-foreground">{tag}</span>
                   {a.name && <span className="text-muted-foreground">· {a.name}</span>}
-                  <span className="ml-auto text-xs text-muted-foreground">
+                  <span className="ml-auto text-sm text-muted-foreground">
                     {a.sex === 'FEMALE' ? 'Hembra' : 'Macho'}
                   </span>
                 </button>
@@ -591,10 +591,10 @@ function TreatmentForm({ farmId }: { farmId: string }) {
           )}
         </div>
         {errors.animalId && (
-          <p className="mt-2 text-xs text-destructive">{errors.animalId.message}</p>
+          <p className="mt-2 text-sm text-destructive">{errors.animalId.message}</p>
         )}
         {selectedAnimal && (
-          <p className="mt-2 text-xs text-primary">
+          <p className="mt-2 text-sm text-primary">
             Tratando a:{' '}
             <strong>
               {selectedAnimal.officialTag ?? selectedAnimal.privateTag ?? selectedAnimal.id.slice(0, 8)}
