@@ -30,6 +30,8 @@ import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Textarea, Field, Label } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { parseLocalDate, todayLocalISO } from '@/lib/dates';
 
 const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
@@ -55,6 +57,28 @@ export function PeritajesPage() {
   const { data: peritajes = [], isLoading } = usePeritajes();
   const deleteMutation = useDeletePeritaje();
   const { data: farms = [] } = useFarms(currentOrganizationId);
+  const confirm = useConfirm();
+
+  // Un peritaje es un documento firmado: se pregunta con el número delante
+  // para que no se borre el equivocado de una lista de veinte.
+  async function handleDelete(p: { id: string; peritajeNumber: string; status: string }) {
+    const ok = await confirm({
+      title: `¿Borrar el peritaje ${p.peritajeNumber}?`,
+      description:
+        p.status === 'SIGNED'
+          ? 'Está firmado. Se perderán las respuestas, las fotos y la firma.'
+          : 'Se perderán las respuestas y las fotos.',
+      confirmLabel: 'Borrar',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteMutation.mutateAsync(p.id);
+      toast.ok(`Se borró el peritaje ${p.peritajeNumber}.`);
+    } catch {
+      toast.error(`No se pudo borrar el peritaje ${p.peritajeNumber}.`);
+    }
+  }
 
   const filtered = useMemo(() => {
     if (!search) return peritajes;
@@ -146,7 +170,7 @@ export function PeritajesPage() {
                   <Link to={`/peritajes/${p.id}`}>Ver</Link>
                 </Button>
                 <button
-                  onClick={() => deleteMutation.mutate(p.id)}
+                  onClick={() => void handleDelete(p)}
                   className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                   title="Eliminar"
                 >
@@ -183,6 +207,11 @@ function CreatePeritajeForm({
   const [signature, setSignature] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [savingStatus, setSavingStatus] = useState<'DRAFT' | 'COMPLETED' | 'SIGNED'>('COMPLETED');
+  // Los obligatorios que faltaron en el último intento de guardar. Antes esto
+  // era un alert() con una lista de nombres: había que memorizarla, cerrarla y
+  // buscar los campos a ojo. Ahora se marcan en su sitio.
+  const [missingFields, setMissingFields] = useState<string[]>([]);
+  const [signatureMissing, setSignatureMissing] = useState(false);
 
   const createMutation = useCreatePeritaje();
   const nextNumber = useNextPeritajeNumber(true);
@@ -196,6 +225,7 @@ function CreatePeritajeForm({
 
   function setResponse(name: string, value: unknown) {
     setResponses((prev) => ({ ...prev, [name]: value }));
+    setMissingFields((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : prev));
   }
 
   async function handlePhotoFile(file: File, caption?: string) {
@@ -217,7 +247,7 @@ function CreatePeritajeForm({
     const files = Array.from(e.target.files ?? []);
     for (const f of files) {
       if (f.size > 5 * 1024 * 1024) {
-        alert(`La foto "${f.name}" supera 5 MB. Comprímela antes de subirla.`);
+        toast.error(`La foto "${f.name}" pesa más de 5 MB. Tómala con menos calidad o comprímela.`);
         continue;
       }
       await handlePhotoFile(f);
@@ -229,33 +259,41 @@ function CreatePeritajeForm({
     setPhotos((prev) => prev.filter((_, i) => i !== idx));
   }
 
-  function validate(): { ok: boolean; missing: string[] } {
-    if (!schema) return { ok: false, missing: ['schema'] };
-    const missing: string[] = [];
+  function validate(): { ok: boolean; names: string[]; labels: string[] } {
+    if (!schema) return { ok: false, names: [], labels: [] };
+    const names: string[] = [];
+    const labels: string[] = [];
     for (const section of schema.sections) {
       for (const field of section.fields) {
         if (field.required) {
           const v = responses[field.name];
           if (v === undefined || v === null || v === '') {
-            missing.push(field.label);
+            names.push(field.name);
+            labels.push(field.label);
           }
         }
       }
     }
-    return { ok: missing.length === 0, missing };
+    return { ok: names.length === 0, names, labels };
   }
 
   async function handleSubmit(targetStatus: 'DRAFT' | 'COMPLETED' | 'SIGNED') {
     setSavingStatus(targetStatus);
     if (targetStatus !== 'DRAFT') {
-      const { ok, missing } = validate();
+      const { ok, names, labels } = validate();
+      setMissingFields(names);
       if (!ok) {
-        alert(`Faltan campos obligatorios:\n• ${missing.join('\n• ')}`);
+        toast.error(
+          labels.length === 1
+            ? `Falta llenar "${labels[0]}".`
+            : `Faltan ${labels.length} campos obligatorios: ${labels.slice(0, 3).join(', ')}${labels.length > 3 ? '…' : ''}.`,
+        );
         return;
       }
     }
+    setSignatureMissing(targetStatus === 'SIGNED' && !signature);
     if (targetStatus === 'SIGNED' && !signature) {
-      alert('Debes firmar antes de marcar como Firmado.');
+      toast.error('Firma en el recuadro antes de guardar como firmado.');
       return;
     }
     await createMutation.mutateAsync({
@@ -272,6 +310,11 @@ function CreatePeritajeForm({
       notes: notes || undefined,
     });
     onClose();
+    toast.ok(
+      targetStatus === 'DRAFT'
+        ? `Borrador ${peritajeNumber} guardado.`
+        : `Peritaje ${peritajeNumber} guardado.`,
+    );
   }
 
   return (
@@ -359,6 +402,7 @@ function CreatePeritajeForm({
                     key={field.name}
                     field={field}
                     value={responses[field.name]}
+                    error={missingFields.includes(field.name) ? 'Obligatorio' : undefined}
                     onChange={(v) => setResponse(field.name, v)}
                   />
                 ))}
@@ -406,7 +450,20 @@ function CreatePeritajeForm({
           </Card>
 
           {/* Firma */}
-          <SignaturePad value={signature} onChange={setSignature} />
+          <div>
+            <SignaturePad
+              value={signature}
+              onChange={(v) => {
+                setSignature(v);
+                if (v) setSignatureMissing(false);
+              }}
+            />
+            {signatureMissing && (
+              <p className="mt-1 text-sm text-destructive">
+                Falta la firma para poder guardar como firmado.
+              </p>
+            )}
+          </div>
 
           <Field label="Notas adicionales">
             <Textarea
@@ -464,10 +521,12 @@ function CreatePeritajeForm({
 function DynamicField({
   field,
   value,
+  error,
   onChange,
 }: {
   field: PeritajeField;
   value: unknown;
+  error?: string;
   onChange: (v: unknown) => void;
 }) {
   const colSpan = field.type === 'textarea' ? 'col-span-2' : '';
@@ -475,6 +534,7 @@ function DynamicField({
   return (
     <Field
       className={colSpan}
+      error={error}
       label={
         <>
           {field.label}

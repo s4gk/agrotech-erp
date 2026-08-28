@@ -19,6 +19,8 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { parseLocalDate } from '@/lib/dates';
 
 const KIND_LABELS: Record<CounterpartyKind, string> = {
@@ -68,6 +70,28 @@ export function CounterpartiesPage() {
   const createMutation = useCreateCounterparty();
   const deleteMutation = useDeleteCounterparty();
   const { data: detail } = useCounterparty(detailId);
+  const confirm = useConfirm();
+
+  // Aquí no hay Deshacer: una contraparte cuelga de ventas y compras, así que
+  // el servidor puede negarse a borrarla. Se pregunta y se reporta lo que pase.
+  async function handleDelete(c: { id: string; legalName: string; _count?: { sales?: number } }) {
+    const ventas = c._count?.sales ?? 0;
+    const ok = await confirm({
+      title: `¿Borrar a ${c.legalName}?`,
+      description: ventas
+        ? `Tiene ${ventas} venta${ventas === 1 ? '' : 's'} registrada${ventas === 1 ? '' : 's'}. Si están asociadas, el sistema no dejará borrarla.`
+        : 'Se quitará del directorio de clientes y proveedores.',
+      confirmLabel: 'Borrar',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteMutation.mutateAsync(c.id);
+      toast.ok(`Se borró a ${c.legalName}.`);
+    } catch {
+      toast.error(`No se pudo borrar a ${c.legalName}. Puede tener ventas o compras asociadas.`);
+    }
+  }
 
   const { register, handleSubmit, reset, setError, formState: { errors } } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
@@ -94,6 +118,7 @@ export function CounterpartiesPage() {
     });
     reset({ kind: 'CLIENT' });
     setShowCreate(false);
+    toast.ok(`Se guardó ${values.legalName}.`);
   }
 
   return (
@@ -231,7 +256,7 @@ export function CounterpartiesPage() {
               </div>
               <span className="text-sm text-muted-foreground">{c._count?.sales ?? 0}</span>
               <button
-                onClick={() => deleteMutation.mutate(c.id)}
+                onClick={() => void handleDelete(c)}
                 className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                 title="Eliminar"
               >

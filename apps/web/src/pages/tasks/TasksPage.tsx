@@ -38,6 +38,9 @@ import { Card } from '@/components/ui/card';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Textarea, Select, Field } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { useDeferredDelete } from '@/hooks/useDeferredDelete';
 
 const STATUS_INFO: Record<
   TaskStatus,
@@ -75,6 +78,22 @@ export function TasksPage() {
   const createMutation = useCreateTask(farmId!);
   const updateMutation = useUpdateTask();
   const deleteMutation = useDeleteTask();
+  const confirm = useConfirm();
+
+  // Igual que en Finanzas: se pregunta, la tarjeta se esconde y el borrado
+  // real espera ocho segundos detrás del Deshacer.
+  const deferred = useDeferredDelete({ onCommit: (id) => deleteMutation.mutate(id) });
+
+  async function handleDelete(task: Task) {
+    const ok = await confirm({
+      title: '¿Borrar esta tarea?',
+      description: `"${task.title}". Tendrás ocho segundos para deshacerlo.`,
+      confirmLabel: 'Borrar',
+      destructive: true,
+    });
+    if (!ok) return;
+    deferred.schedule(task.id, `Se borró "${task.title}".`);
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -97,6 +116,7 @@ export function TasksPage() {
     });
     reset({ priority: 'MEDIUM' });
     setShowForm(false);
+    toast.ok('Tarea creada.');
   }
 
   function handleDragStart(event: DragStartEvent) {
@@ -184,8 +204,8 @@ export function TasksPage() {
               <KanbanColumn
                 key={status}
                 status={status}
-                tasks={tasks?.[status] ?? []}
-                onDelete={(id) => deleteMutation.mutate(id)}
+                tasks={(tasks?.[status] ?? []).filter((t) => !deferred.isHidden(t.id))}
+                onDelete={handleDelete}
               />
             ))}
           </div>
@@ -205,7 +225,7 @@ function KanbanColumn({
 }: {
   status: TaskStatus;
   tasks: Task[];
-  onDelete: (id: string) => void;
+  onDelete: (task: Task) => void;
 }) {
   const info = STATUS_INFO[status];
   const { setNodeRef, isOver } = useDroppable({ id: status });
@@ -245,7 +265,7 @@ function DraggableTask({
   onDelete,
 }: {
   task: Task;
-  onDelete: (id: string) => void;
+  onDelete: (task: Task) => void;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: task.id });
 
@@ -267,7 +287,7 @@ function TaskCardView({
   dragging,
 }: {
   task: Task;
-  onDelete?: (id: string) => void;
+  onDelete?: (task: Task) => void;
   dragHandleProps?: React.HTMLAttributes<HTMLButtonElement>;
   dragging?: boolean;
 }) {
@@ -280,10 +300,7 @@ function TaskCardView({
 
   return (
     <Card
-      className={cn(
-        'group p-3',
-        dragging && 'rotate-1 scale-[1.02] shadow-lg',
-      )}
+      className={cn('p-3', dragging && 'rotate-1 scale-[1.02] shadow-lg')}
     >
       <div className="mb-2 flex items-start gap-2">
         {dragHandleProps && (
@@ -299,7 +316,7 @@ function TaskCardView({
         <p className="flex-1 text-sm font-medium text-foreground">{task.title}</p>
         {onDelete && (
           <button
-            onClick={() => onDelete(task.id)}
+            onClick={() => onDelete(task)}
             className={cn(iconActionClass, 'text-muted-foreground/40 hover:text-destructive')}
             title="Eliminar"
           >

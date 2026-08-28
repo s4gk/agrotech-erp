@@ -13,7 +13,7 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from 'recharts';
-import { Scale, Search, TrendingUp, CheckCircle2 } from 'lucide-react';
+import { Scale, Search, TrendingUp } from 'lucide-react';
 import { useHerd } from '@/hooks/useAnimals';
 import { isQueued } from '@/lib/offline-queue';
 import {
@@ -26,6 +26,7 @@ import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
 import { todayLocalISO } from '@/lib/dates';
 
 const schema = z.object({
@@ -48,7 +49,6 @@ export function WeightsPage() {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search), 250);
@@ -123,21 +123,21 @@ export function WeightsPage() {
       // Offline: GMD estimada al instante desde el último peso cacheado
       const hist = history.data ?? [];
       const last = hist[hist.length - 1];
-      let msg = '✓ Guardado offline. Se sincronizará al reconectar.';
+      let msg = 'Guardado sin señal. Se manda solo al reconectar.';
       if (last) {
         const days =
           (new Date(values.weightDate).getTime() - new Date(last.date).getTime()) / 86_400_000;
         if (days > 0) {
           const localGmd = (values.weightKg - last.weightKg) / days;
-          msg = `✓ Guardado offline. GMD estimada ${localGmd.toFixed(3)} kg/día. Se sincronizará al reconectar.`;
+          msg = `Guardado sin señal. GMD estimada ${localGmd.toFixed(3)} kg/día. Se manda solo al reconectar.`;
         }
       }
-      setSuccessMsg(msg);
+      toast.ok(msg);
     } else {
-      setSuccessMsg(
+      toast.ok(
         result.gmd != null
-          ? `✓ Pesaje registrado. GMD ${result.gmd.toFixed(3)} kg/día.`
-          : '✓ Pesaje registrado y GMD recalculada.',
+          ? `Pesaje registrado. GMD ${result.gmd.toFixed(3)} kg/día.`
+          : 'Pesaje registrado y GMD recalculada.',
       );
     }
 
@@ -147,7 +147,6 @@ export function WeightsPage() {
       bodyConditionScore: undefined,
       notes: '',
     });
-    setTimeout(() => setSuccessMsg(null), 4000);
   }
 
   return (
@@ -335,12 +334,6 @@ export function WeightsPage() {
 
                   {registerWeight.isError && (
                     <p className="text-sm text-destructive">No se pudo registrar el pesaje.</p>
-                  )}
-                  {successMsg && (
-                    <p className="flex items-center gap-2 text-sm text-primary">
-                      <CheckCircle2 className="h-4 w-4" />
-                      {successMsg}
-                    </p>
                   )}
 
                   <div className="flex justify-end">

@@ -33,6 +33,7 @@ import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
@@ -152,7 +153,6 @@ function CapturePanel({ farmId }: { farmId: string }) {
   const [shift, setShift] = useState('AM');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [liters, setLiters] = useState<Record<string, string>>({});
-  const [msg, setMsg] = useState<string | null>(null);
 
   const openSession = useOpenSession(farmId);
   const addRecords = useAddRecords();
@@ -162,7 +162,7 @@ function CapturePanel({ farmId }: { farmId: string }) {
   const start = async () => {
     const s = await openSession.mutateAsync({ sessionDate, shift });
     setSessionId(s.id);
-    setMsg(`Sesión ${shift} abierta`);
+    toast.ok(`Sesión de ordeño ${shift} abierta.`);
   };
 
   const finish = async () => {
@@ -172,7 +172,7 @@ function CapturePanel({ farmId }: { farmId: string }) {
       .map(([animalId, v]) => ({ animalId, liters: +v }));
     if (records.length) await addRecords.mutateAsync({ sessionId, records });
     const res = await closeSession.mutateAsync(sessionId);
-    setMsg(`Sesión cerrada: ${fmt(res.totalLiters, 1)} L de ${res.cowsMilked} vacas`);
+    toast.ok(`Ordeño cerrado: ${fmt(res.totalLiters, 1)} L de ${res.cowsMilked} vacas.`);
     setSessionId(null);
     setLiters({});
   };
@@ -236,7 +236,6 @@ function CapturePanel({ farmId }: { farmId: string }) {
           </div>
         </div>
       )}
-      {msg && <p className="mt-3 text-sm text-emerald-600">{msg}</p>}
     </Card>
   );
 }

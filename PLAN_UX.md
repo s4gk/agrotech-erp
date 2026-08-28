@@ -27,13 +27,13 @@ No se tocan las páginas.
 
 ## F1 · Avisos y confirmaciones — que nada se pierda por un dedo
 
-- [ ] Nuevo `components/ui/toast.tsx` + `ToastProvider` montado en `main.tsx`. API: `toast.ok()`, `toast.error()`, `toast.undo(msg, fn)`.
-- [ ] Nuevo `components/ui/confirm-dialog.tsx` + hook `useConfirm()` — promesa, no callback. Variante destructiva.
-- [ ] Cablear confirmación en los cuatro borrados sin red: `FinancePage.tsx:301`, `TasksPage.tsx:301`, `CounterpartiesPage.tsx:236`, `PeritajesPage.tsx:150`.
-- [ ] Reemplazar los tres `alert()` nativos de `PeritajesPage.tsx` (219, 252, 257) por toasts / errores de campo.
-- [ ] Sustituir los `successMsg` locales con `setTimeout` de `WeightsPage`, `HealthPage`, `MilkProductionPage` por el toast central.
-- [ ] Deshacer de 8 s en el borrado de movimiento financiero y de tarea.
-- [ ] `TasksPage.tsx:302` — quitar `opacity-0 group-hover:opacity-100` del botón de borrar: invisible en táctil.
+- [x] Nuevo `components/ui/toast.tsx` + `ToastProvider` montado en `main.tsx`. API: `toast.ok()`, `toast.error()`, `toast.undo(msg, fn)`.
+- [x] Nuevo `components/ui/confirm-dialog.tsx` + hook `useConfirm()` — promesa, no callback. Variante destructiva.
+- [x] Cablear confirmación en los cuatro borrados sin red: `FinancePage.tsx:301`, `TasksPage.tsx:301`, `CounterpartiesPage.tsx:236`, `PeritajesPage.tsx:150`.
+- [x] Reemplazar los tres `alert()` nativos de `PeritajesPage.tsx` (219, 252, 257) por toasts / errores de campo.
+- [x] Sustituir los `successMsg` locales con `setTimeout` de `WeightsPage`, `HealthPage`, `MilkProductionPage` por el toast central.
+- [x] Deshacer de 8 s en el borrado de movimiento financiero y de tarea.
+- [x] `TasksPage.tsx:302` — quitar `opacity-0 group-hover:opacity-100` del botón de borrar: invisible en táctil.
 
 **Verificación:** borrar y deshacer un movimiento financiero; guardar un pesaje y ver el toast.
 

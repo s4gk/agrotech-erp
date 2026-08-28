@@ -35,6 +35,9 @@ import { StatCard } from '@/components/ui/stat-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { useDeferredDelete } from '@/hooks/useDeferredDelete';
 import { todayLocalISO } from '@/lib/dates';
 
 const MONTHS = [
@@ -91,8 +94,13 @@ export function FinancePage() {
   const { data: movementsData, isLoading } = useFinancialMovements({ limit: 30 });
   const createMutation = useCreateMovement();
   const deleteMutation = useDeleteMovement();
+  const confirm = useConfirm();
 
-  const movements = movementsData?.data ?? [];
+  // El borrado se pregunta primero y se ejecuta ocho segundos después: hasta
+  // entonces la fila solo está escondida y el aviso ofrece Deshacer.
+  const deferred = useDeferredDelete({ onCommit: (id) => deleteMutation.mutate(id) });
+
+  const movements = (movementsData?.data ?? []).filter((m) => !deferred.isHidden(m.id));
 
   const { register, handleSubmit, reset, watch, formState: { errors } } = useForm<
     z.infer<typeof schema>
@@ -103,6 +111,17 @@ export function FinancePage() {
   const txType = watch('type') as FinancialMovementType;
   const categories =
     txType === 'INCOME' ? COMMON_CATEGORIES_INCOME : COMMON_CATEGORIES_EXPENSE;
+
+  async function handleDelete(m: { id: string; category: string; amount: unknown }) {
+    const ok = await confirm({
+      title: '¿Borrar este movimiento?',
+      description: `${m.category} por ${formatCurrency(Number(m.amount))}. Tendrás ocho segundos para deshacerlo.`,
+      confirmLabel: 'Borrar',
+      destructive: true,
+    });
+    if (!ok) return;
+    deferred.schedule(m.id, `Se borró ${m.category}.`);
+  }
 
   async function handleCreate(values: z.infer<typeof schema>) {
     await createMutation.mutateAsync({
@@ -116,6 +135,7 @@ export function FinancePage() {
     });
     reset({ type: 'EXPENSE', txDate: todayLocalISO() });
     setShowForm(false);
+    toast.ok('Movimiento registrado.');
   }
 
   const chartData = (cashflow?.months ?? []).map((m) => ({
@@ -299,7 +319,7 @@ export function FinancePage() {
                 {formatCurrency(Number(m.amount))}
               </span>
               <button
-                onClick={() => deleteMutation.mutate(m.id)}
+                onClick={() => void handleDelete(m)}
                 className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                 title="Eliminar"
               >

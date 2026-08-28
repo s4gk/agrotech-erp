@@ -8,7 +8,6 @@ import {
   Stethoscope,
   AlertTriangle,
   Search,
-  CheckCircle2,
   Bell,
   Droplet,
   Beef as BeefIcon,
@@ -26,6 +25,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
 import { parseLocalDate, todayLocalISO } from '@/lib/dates';
 
 type Tab = 'alerts' | 'vaccinate' | 'treat';
@@ -288,7 +288,6 @@ function VaccinationForm({ farmId }: { farmId: string }) {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search), 250);
@@ -337,7 +336,7 @@ function VaccinationForm({ farmId }: { farmId: string }) {
       veterinarian: values.veterinarian || undefined,
       notes: values.notes || undefined,
     });
-    setSuccessMsg(`✓ Se registró la vacunación en ${selected.size} animal${selected.size === 1 ? '' : 'es'}.`);
+    toast.ok(`Se registró la vacuna en ${selected.size} animal${selected.size === 1 ? '' : 'es'}.`);
     reset({
       vaccine: '',
       lotNumber: '',
@@ -350,7 +349,6 @@ function VaccinationForm({ farmId }: { farmId: string }) {
       notes: '',
     });
     setSelected(new Set());
-    setTimeout(() => setSuccessMsg(null), 4000);
   }
 
   return (
@@ -467,12 +465,6 @@ function VaccinationForm({ farmId }: { farmId: string }) {
           No se pudo registrar la vacunación. Verifica los datos.
         </p>
       )}
-      {successMsg && (
-        <p className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-4 py-3 text-sm text-primary">
-          <CheckCircle2 className="h-4 w-4" />
-          {successMsg}
-        </p>
-      )}
 
       <div className="flex justify-end">
         <Button type="submit" disabled={selected.size === 0 || mutation.isPending}>
@@ -492,7 +484,6 @@ function VaccinationForm({ farmId }: { farmId: string }) {
 function TreatmentForm({ farmId }: { farmId: string }) {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search), 250);
@@ -529,7 +520,7 @@ function TreatmentForm({ farmId }: { farmId: string }) {
       veterinarian: values.veterinarian || undefined,
       notes: values.notes || undefined,
     });
-    setSuccessMsg('✓ Tratamiento registrado.');
+    toast.ok('Tratamiento registrado.');
     reset({
       animalId: '',
       diagnosis: '',
@@ -543,7 +534,6 @@ function TreatmentForm({ farmId }: { farmId: string }) {
       veterinarian: '',
       notes: '',
     });
-    setTimeout(() => setSuccessMsg(null), 4000);
   }
 
   return (
@@ -653,12 +643,6 @@ function TreatmentForm({ farmId }: { farmId: string }) {
       {mutation.isError && (
         <p className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           No se pudo registrar el tratamiento.
-        </p>
-      )}
-      {successMsg && (
-        <p className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-4 py-3 text-sm text-primary">
-          <CheckCircle2 className="h-4 w-4" />
-          {successMsg}
         </p>
       )}
 
