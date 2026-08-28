@@ -2,6 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Escala tipográfica — piso de legibilidad
+   ─────────────────────────────────────────────────────────────────────────────
+   Quien usa esto lo usa de pie, con sol encima, con el teléfono a un brazo de
+   distancia y a veces con guantes. La letra pequeña de un panel de escritorio
+   ahí no se lee. La escala permitida es:
+
+     text-sm    14 px  piso del contenido corrido: filas de tabla, descripciones,
+                       ayudas bajo un campo, mensajes de error.
+     text-base  16 px  cuerpo por defecto, controles de formulario y botones.
+                       16 px es además el mínimo que evita que iOS haga zoom
+                       automático al enfocar un input.
+     text-lg    18 px  subtítulos.
+     text-xl    20 px  título de página.
+     text-2xl+  24 px  cifras grandes (KPI, totales).
+
+   text-xs (12 px) es el SUELO ABSOLUTO y queda reservado a etiquetas de una o
+   dos palabras: mayúsculas con `tracking`, iniciales de avatar, contadores de
+   notificación. Nunca para algo que haya que leer de corrido. Las pastillas de
+   estado (Badge) van en text-sm: dicen «Preñada» o «Vendido» y eso se lee.
+
+   Prohibido bajar de 12 px: nada de `text-[11px]`, `text-[10px]`, `text-[9px]`.
+   ────────────────────────────────────────────────────────────────────────── */
+
 @layer base {
   :root {
     --background: 0 0% 100%;
@@ -16,7 +40,9 @@
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
     --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+    /* Subido de 46.1% a 34%: el gris anterior daba 4.6:1 sobre blanco, justo en
+       el límite de AA, y a plena luz del día desaparecía. Ahora ~8:1. */
+    --muted-foreground: 240 5% 34%;
     --accent: 240 4.8% 95.9%;
     --accent-foreground: 240 5.9% 10%;
     --destructive: 0 84.2% 60.2%;
@@ -25,7 +51,7 @@
     --popover-foreground: 240 10% 3.9%;
     --radius: 0.5rem;
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-foreground: 240 6% 22%;
     --sidebar-primary: 240 5.9% 10%;
     --sidebar-primary-foreground: 0 0% 98%;
     --sidebar-accent: 240 4.8% 95.9%;
@@ -47,7 +73,9 @@
     --secondary: 222 30% 18%;
     --secondary-foreground: 210 40% 98%;
     --muted: 222 30% 18%;
-    --muted-foreground: 215 20.2% 65.1%;
+    /* Subido de 65.1% a 76%: en oscuro el texto secundario se perdía contra las
+       tarjetas (--card 222 47% 14%), no solo contra el fondo. */
+    --muted-foreground: 215 25% 76%;
     --accent: 222 30% 18%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
@@ -55,7 +83,7 @@
     --popover: 222 47% 14%;
     --popover-foreground: 210 40% 98%;
     --sidebar-background: 222 47% 10%;
-    --sidebar-foreground: 215 20.2% 65.1%;
+    --sidebar-foreground: 215 25% 76%;
     --sidebar-primary: 210 40% 98%;
     --sidebar-primary-foreground: 222 47% 10%;
     --sidebar-accent: 222 30% 18%;
@@ -64,8 +92,18 @@
     --sidebar-ring: 210 40% 98%;
   }
 
+  /* Base explícita de 16 px: las utilidades rem de Tailwind (text-sm = 0.875rem)
+     cuelgan de aquí, así que dejarlo al criterio del navegador o del usuario
+     descuadraba la escala de arriba. */
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     margin: 0;
+    font-size: 1rem;
+    line-height: 1.5;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

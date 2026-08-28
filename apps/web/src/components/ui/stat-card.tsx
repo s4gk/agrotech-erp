@@ -29,13 +29,13 @@ export function StatCard({ label, value, icon: Icon, hint, tone = 'primary', cla
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
         {Icon && (
-          <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg ring-1', TONES[tone])}>
-            <Icon className="h-4 w-4" />
+          <span className={cn('flex h-10 w-10 items-center justify-center rounded-lg ring-1', TONES[tone])}>
+            <Icon className="h-5 w-5" />
           </span>
         )}
       </div>
-      <p className="mt-2 text-2xl font-bold tracking-tight text-foreground">{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">{value}</p>
+      {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
     </Card>
   );
 }

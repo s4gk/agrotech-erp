@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
+// 44 px de alto y 16 px de texto: menos de 16 px hace que iOS acerque la
+// pantalla al enfocar el campo y el formulario se descoloque.
 const fieldClass =
-  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
+  'flex h-11 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
 
 const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, type, ...props }, ref) => (
@@ -17,7 +19,7 @@ const Textarea = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <textarea
     ref={ref}
-    className={cn(fieldClass, 'h-auto min-h-[72px] py-2', className)}
+    className={cn(fieldClass, 'h-auto min-h-[88px] py-2', className)}
     {...props}
   />
 ));
@@ -34,7 +36,7 @@ const Label = React.forwardRef<HTMLLabelElement, React.LabelHTMLAttributes<HTMLL
   ({ className, ...props }, ref) => (
     <label
       ref={ref}
-      className={cn('mb-1 block text-sm font-medium text-foreground', className)}
+      className={cn('mb-1 block text-base font-medium text-foreground', className)}
       {...props}
     />
   ),
@@ -44,7 +46,7 @@ Label.displayName = 'Label';
 /** Mensaje de error de validación bajo un campo. */
 function FieldError({ children }: { children?: React.ReactNode }) {
   if (!children) return null;
-  return <p className="mt-1 text-xs text-destructive">{children}</p>;
+  return <p className="mt-1 text-sm text-destructive">{children}</p>;
 }
 
 /** Bloque label + control + error, con espaciado consistente. */

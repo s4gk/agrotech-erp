@@ -38,14 +38,14 @@ export function PageHeader({ icon: Icon, title, description, actions, className 
     <div className={cn('flex flex-wrap items-start justify-between gap-4', className)}>
       <div className="flex items-start gap-3 min-w-0">
         {Icon && (
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
-            <Icon className="h-5 w-5" />
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+            <Icon className="h-6 w-6" />
           </span>
         )}
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold tracking-tight text-foreground">{title}</h1>
+          <h1 className="truncate text-2xl font-bold tracking-tight text-foreground">{title}</h1>
           {description && (
-            <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+            <p className="mt-0.5 text-base text-muted-foreground">{description}</p>
           )}
         </div>
       </div>
