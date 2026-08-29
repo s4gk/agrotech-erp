@@ -8,6 +8,7 @@ import { cn, formatNumber } from '@/lib/utils';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button, iconActionClass } from '@/components/ui/button';
+import { Loading } from '@/components/ui/loading';
 
 const STATUS_COLORS: Record<string, string> = {
   AVAILABLE: '#16a34a',
@@ -85,7 +86,7 @@ export function FarmMapPage() {
   const paddocksWithGeo = data?.paddocks.filter((p) => p.geometry) ?? [];
   const paddocksWithout = data?.paddocks.filter((p) => !p.geometry) ?? [];
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Cargando mapa…</p>;
+  if (isLoading) return <Loading label="Cargando el mapa…" className="text-left" />;
   if (!data) return <p className="text-sm text-muted-foreground">Finca no encontrada.</p>;
 
   return (
@@ -238,7 +239,7 @@ export function FarmMapPage() {
                   >
                     Deshacer
                   </Button>
-                  <Button size="icon" variant="outline" onClick={cancelDraw}>
+                  <Button size="icon" variant="outline" onClick={cancelDraw} aria-label="Cancelar el dibujo">
                     <X className="h-5 w-5" />
                   </Button>
                 </div>
@@ -284,6 +285,7 @@ export function FarmMapPage() {
                       <button
                         onClick={() => clearGeometry.mutate(p.id)}
                         title="Borrar polígono"
+                        aria-label={`Borrar el contorno de ${p.name}`}
                         className={cn(iconActionClass, 'text-muted-foreground/60 hover:text-destructive')}
                       >
                         <Trash2 className="h-5 w-5" />

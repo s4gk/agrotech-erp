@@ -32,6 +32,8 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
+import { Loading } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
 
 const STATUS_META: Record<
@@ -187,7 +189,7 @@ export function PurchasesPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
         <StatCard
           label="Comprado (año)"
           value={summary ? formatCurrency(summary.ytdTotal) : '—'}
@@ -331,9 +333,7 @@ export function PurchasesPage() {
                     />
                   </Field>
                   <Field label={idx === 0 ? 'Precio unit.' : undefined}>
-                    <Input
-                      type="number"
-                      min="0"
+                    <MoneyInput
                       value={item.unitPrice}
                       onChange={(e) => patchItem(idx, { unitPrice: e.target.value })}
                     />
@@ -344,6 +344,7 @@ export function PurchasesPage() {
                       size="sm"
                       disabled={items.length === 1}
                       onClick={() => setItems((p) => p.filter((_, i) => i !== idx))}
+                      aria-label={`Quitar el renglón ${idx + 1} de la compra`}
                     >
                       <Trash2 className="h-5 w-5" />
                     </Button>
@@ -399,7 +400,7 @@ export function PurchasesPage() {
       <Card>
         <div className="overflow-x-auto">
           {isLoading ? (
-            <div className="p-8 text-center text-sm text-muted-foreground">Cargando compras…</div>
+            <Loading label="Cargando las compras…" className="p-8" />
           ) : purchases.length === 0 ? (
             <EmptyState
               icon={ShoppingCart}
@@ -503,6 +504,7 @@ export function PurchasesPage() {
                                     'No se pudo borrar.',
                                   )
                                 }
+                                aria-label="Borrar esta compra"
                               >
                                 <Trash2 className="h-5 w-5" />
                               </Button>

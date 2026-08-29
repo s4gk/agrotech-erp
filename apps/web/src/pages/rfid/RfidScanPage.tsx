@@ -10,6 +10,7 @@ import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
 import { ErrorState } from '@/components/ui/error-state';
+import { LoadingCard } from '@/components/ui/loading';
 
 interface ScanLog {
   id: string;
@@ -83,7 +84,7 @@ export function RfidScanPage() {
           onRetry={() => refetchHerd()}
         />
       ) : herdLoading ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">Cargando hato…</Card>
+        <LoadingCard label="Cargando el hato…" />
       ) : null}
 
       <Card className="p-6">

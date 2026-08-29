@@ -120,7 +120,7 @@ export function OnboardingPage() {
                 <Input {...orgForm.register('name')} placeholder="Hacienda San Antonio" />
               </Field>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label={`${countryProfile.taxIdLabel} / Identificación tributaria`}>
                   <Input {...orgForm.register('taxId')} placeholder={countryProfile.taxIdExample} />
                 </Field>
@@ -192,7 +192,7 @@ export function OnboardingPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Municipio">
                   <Input {...farmForm.register('municipality')} placeholder="Manizales" />
                 </Field>
@@ -201,7 +201,7 @@ export function OnboardingPage() {
                 </Field>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Hectáreas">
                   <Input
                     type="number"

@@ -26,6 +26,8 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
+import { Loading } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
 
 /** Los cinco tramos, en el orden en que los lee un contador. */
@@ -86,7 +88,7 @@ export function ReceivablesPage() {
       />
 
       {/* KPIs — la foto del capital de trabajo */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
         <StatCard
           label="Por cobrar"
           value={summary ? formatCurrency(summary.receivable.total) : '—'}
@@ -175,7 +177,9 @@ export function ReceivablesPage() {
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     {b.label}
                   </p>
-                  <p className="mt-1 text-lg font-bold tracking-tight text-foreground">
+                  {/* Nueve dígitos en pesos no caben a 18 px en media pantalla
+                      de 360 px: se salían de la casilla. */}
+                  <p className="mt-1 text-base font-bold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-lg">
                     {formatCurrency(value)}
                   </p>
                   <p className="mt-0.5 text-sm text-muted-foreground">
@@ -192,7 +196,7 @@ export function ReceivablesPage() {
       <Card>
         <div className="overflow-x-auto">
           {isLoading ? (
-            <div className="p-8 text-center text-sm text-muted-foreground">Cargando cartera…</div>
+            <Loading label="Cargando la cartera…" className="p-8" />
           ) : !aging || aging.buckets.length === 0 ? (
             <EmptyState
               icon={Wallet}
@@ -376,7 +380,7 @@ function StatementPanel({
             </p>
           )}
         </div>
-        <Button variant="ghost" size="sm" onClick={onClose}>
+        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Cerrar el estado de cuenta">
           <X className="h-5 w-5" />
         </Button>
       </div>
@@ -471,10 +475,7 @@ function StatementPanel({
           </h3>
           <div className="space-y-3">
             <Field label="Monto *">
-              <Input
-                type="number"
-                min="0"
-                step="1"
+              <MoneyInput
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0"

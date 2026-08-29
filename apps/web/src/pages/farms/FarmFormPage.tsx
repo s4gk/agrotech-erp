@@ -77,7 +77,7 @@ export function FarmFormPage() {
             </Select>
           </Field>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Municipio">
               <Input {...register('municipality')} placeholder="Manizales" />
             </Field>
@@ -86,7 +86,7 @@ export function FarmFormPage() {
             </Field>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Hectáreas" error={errors.hectares?.message}>
               <Input
                 type="number"

@@ -39,6 +39,7 @@ import { Button } from '@/components/ui/button';
 import { parseLocalDate } from '@/lib/dates';
 import { fotoADataUrl } from '@/lib/image';
 import { toast } from '@/components/ui/toast';
+import { Loading, LoadingScreen } from '@/components/ui/loading';
 
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -103,9 +104,7 @@ export function AnimalDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-      </div>
+      <LoadingScreen label="Cargando el animal…" />
     );
   }
 
@@ -374,7 +373,7 @@ export function AnimalDetailPage() {
                 farmId={farmId}
               />
             ) : (
-              <p className="py-4 text-center text-sm text-muted-foreground">Cargando genealogía…</p>
+              <Loading label="Cargando la genealogía…" className="py-4" />
             )}
           </div>
         </details>

@@ -40,6 +40,7 @@ import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Textarea, Select, Field } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Loading } from '@/components/ui/loading';
 import { useDeferredDelete } from '@/hooks/useDeferredDelete';
 
 const STATUS_INFO: Record<
@@ -209,7 +210,7 @@ export function TasksPage() {
       )}
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Cargando…</p>
+        <Loading label="Cargando las tareas…" className="text-left" />
       ) : (
         <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -334,6 +335,7 @@ function TaskCardView({
             className={cn(iconActionClass, 'cursor-grab text-muted-foreground/40 hover:text-muted-foreground active:cursor-grabbing')}
             title="Arrastrar"
             type="button"
+            aria-label={`Mover la tarea ${task.title}`}
           >
             <GripVertical className="h-5 w-5" />
           </button>

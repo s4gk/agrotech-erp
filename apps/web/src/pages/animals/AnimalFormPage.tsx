@@ -10,6 +10,7 @@ import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
+import { LoadingScreen } from '@/components/ui/loading';
 
 const schema = z.object({
   officialTag: z.string().max(50).optional().or(z.literal('')),
@@ -82,9 +83,7 @@ export function AnimalFormPage() {
 
   if (isEdit && loadingAnimal) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-      </div>
+      <LoadingScreen label="Cargando la ficha…" />
     );
   }
 
@@ -107,7 +106,7 @@ export function AnimalFormPage() {
         {/* Identificación */}
         <Card className="space-y-4 p-5">
           <h2 className="font-semibold text-foreground">Identificación</h2>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Chapeta oficial (ICA/SINIGÁN)" error={errors.officialTag?.message}>
               <Input {...register('officialTag')} placeholder="CO-123456789" />
             </Field>
@@ -123,7 +122,7 @@ export function AnimalFormPage() {
         {/* Datos básicos */}
         <Card className="space-y-4 p-5">
           <h2 className="font-semibold text-foreground">Datos básicos</h2>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Sexo *" error={errors.sex?.message}>
               <Select {...register('sex')}>
                 <option value="FEMALE">Hembra</option>
@@ -134,7 +133,7 @@ export function AnimalFormPage() {
               <Input type="date" {...register('birthDate')} />
             </Field>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Raza" error={errors.breed?.message}>
               <Input {...register('breed')} placeholder="Ej: Brahman" />
             </Field>

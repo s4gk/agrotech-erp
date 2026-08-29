@@ -21,6 +21,7 @@ import { Input, Field } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { LoadingCard } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
 
 const TYPE_LABEL: Record<BatchType, string> = {
@@ -179,7 +180,7 @@ function BatchDetailView({ batchId, farmId, onBack }: { batchId: string; farmId:
   const { data: metrics } = useBatchMetrics(batchId);
   const [panel, setPanel] = useState<'none' | 'weigh' | 'vaccinate' | 'transfer'>('none');
 
-  if (!batch) return <PageContainer><Card className="p-6">Cargando…</Card></PageContainer>;
+  if (!batch) return <PageContainer><LoadingCard label="Cargando el lote…" /></PageContainer>;
 
   return (
     <PageContainer>

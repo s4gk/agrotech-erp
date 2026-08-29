@@ -6,6 +6,7 @@ import { SignaturePad } from '@/components/peritajes/SignaturePad';
 import { useState, useEffect } from 'react';
 import { PageContainer } from '@/components/ui/page';
 import { Button } from '@/components/ui/button';
+import { LoadingScreen } from '@/components/ui/loading';
 
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Borrador',
@@ -27,9 +28,7 @@ export function PeritajeDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-      </div>
+      <LoadingScreen label="Cargando el acta…" />
     );
   }
 
@@ -115,7 +114,7 @@ export function PeritajeDetailPage() {
         </header>
 
         {/* Datos del perito y org */}
-        <section className="grid grid-cols-2 gap-4 text-sm mb-6">
+        <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mb-6">
           <div>
             <p className="text-xs font-semibold text-gray-500 uppercase">Perito</p>
             <p className="text-gray-900">{peritaje.peritoName}</p>
@@ -138,7 +137,7 @@ export function PeritajeDetailPage() {
             <h2 className="text-base font-bold text-gray-900 border-b border-gray-300 pb-1 mb-3">
               {section.title}
             </h2>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
               {section.fields.map((field) => {
                 const value = peritaje.responses[field.name];
                 let display: React.ReactNode = '—';

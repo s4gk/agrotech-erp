@@ -37,6 +37,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { Loading, LoadingCard } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
 
 const STATUS_INFO: Record<
@@ -208,7 +209,7 @@ export function PaddocksPage() {
 
       {/* Lista de potreros */}
       {isLoading ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">Cargando…</Card>
+        <LoadingCard label="Cargando los potreros…" />
       ) : paddocks.length === 0 ? (
         <EmptyState icon={Trees} title="Aún no hay potreros registrados." />
       ) : (
@@ -319,7 +320,7 @@ function ListaDelPotrero({ farmId, paddock }: { farmId: string; paddock: Paddock
   const { data, isLoading } = usePaddockAnimals(farmId, paddock.id);
 
   if (isLoading) {
-    return <p className="mb-2 py-2 text-center text-sm text-muted-foreground">Cargando…</p>;
+    return <Loading label="Cargando…" className="mb-2 py-2" />;
   }
   if (!data?.length) {
     return (

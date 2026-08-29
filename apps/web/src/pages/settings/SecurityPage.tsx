@@ -153,7 +153,7 @@ export function SecurityPage() {
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <div>
             <dt className="text-muted-foreground">Moneda</dt>
             <dd className="font-medium text-foreground">

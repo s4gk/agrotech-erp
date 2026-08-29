@@ -13,6 +13,7 @@ import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 
 const emptyForm = {
   name: '',
@@ -229,6 +230,7 @@ export function NutritionPage() {
                         <button
                           onClick={() => delIng.mutate(i.id)}
                           title="Quitar ingrediente"
+                          aria-label={`Quitar ${i.name} de la ración`}
                           className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                         >
                           <Trash2 className="h-5 w-5" />
@@ -252,7 +254,7 @@ export function NutritionPage() {
               <Input required type="number" step="0.1" min="0" max="100" placeholder="PC %" value={form.crudeProteinPct} onChange={set('crudeProteinPct')} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <Input required type="number" step="1" min="0" placeholder="$/kg" value={form.costPerKg} onChange={set('costPerKg')} />
+              <MoneyInput required placeholder="$/kg" value={form.costPerKg} onChange={set('costPerKg')} />
               <Input type="number" step="1" min="0" max="100" placeholder="Tope MS %" value={form.maxInclusionPct} onChange={set('maxInclusionPct')} />
               <Input type="number" step="0.01" min="0" placeholder="Ca % (opc.)" value={form.calciumPct} onChange={set('calciumPct')} />
             </div>

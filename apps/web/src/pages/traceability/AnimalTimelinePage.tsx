@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { LoadingCard } from '@/components/ui/loading';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   baby: Baby, 'shopping-cart': ShoppingCart, 'dollar-sign': DollarSign, skull: Skull,
@@ -87,7 +88,7 @@ export function AnimalTimelinePage() {
       {isError && !history ? (
         <ErrorState onRetry={() => refetch()} />
       ) : isLoading ? (
-        <Card className="p-6">Cargando historia clínica…</Card>
+        <LoadingCard label="Cargando la historia clínica…" />
       ) : !history ? (
         <EmptyState icon={History} title="Sin historia" description="Este animal no tiene eventos registrados." />
       ) : (

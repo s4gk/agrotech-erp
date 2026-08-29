@@ -15,7 +15,9 @@ import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { ErrorState } from '@/components/ui/error-state';
+import { LoadingCard } from '@/components/ui/loading';
 
 const SHARE_COLORS = ['#16a34a', '#2563eb', '#ea580c', '#7c3aed', '#0891b2', '#ca8a04', '#db2777', '#65a30d'];
 
@@ -109,7 +111,7 @@ export function PartnersPage() {
       {isError ? (
         <ErrorState onRetry={() => refetch()} />
       ) : isLoading ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">Cargando…</Card>
+        <LoadingCard label="Cargando los socios…" />
       ) : (
         <>
       {/* Resumen participación */}
@@ -170,6 +172,7 @@ export function PartnersPage() {
                   <button
                     onClick={() => deletePartner.mutate(p.id)}
                     title="Quitar socio"
+                    aria-label={`Quitar a ${p.fullName} de los socios`}
                     className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                   >
                     <Trash2 className="h-5 w-5" />
@@ -199,7 +202,7 @@ export function PartnersPage() {
             <Input required placeholder="Periodo (2026-Q1) *" value={dForm.periodLabel} onChange={(e) => setDForm({ ...dForm, periodLabel: e.target.value })} />
             <Input type="date" required value={dForm.periodFrom} onChange={(e) => setDForm({ ...dForm, periodFrom: e.target.value })} />
             <Input type="date" required value={dForm.periodTo} onChange={(e) => setDForm({ ...dForm, periodTo: e.target.value })} />
-            <Input type="number" min="0" required placeholder="Utilidad total *" value={dForm.totalProfit} onChange={(e) => setDForm({ ...dForm, totalProfit: e.target.value })} />
+            <MoneyInput required placeholder="Utilidad total *" value={dForm.totalProfit} onChange={(e) => setDForm({ ...dForm, totalProfit: e.target.value })} />
             <Button type="submit" disabled={createDist.isPending}>Distribuir</Button>
           </form>
         )}
@@ -232,12 +235,14 @@ export function PartnersPage() {
                       }
                       className={cn(iconActionClass, 'text-muted-foreground hover:text-primary')}
                       title="Exportar Excel"
+                      aria-label="Bajar la distribución en Excel"
                     >
                       <Download className="h-5 w-5" />
                     </button>
                     <button
                       onClick={() => deleteDist.mutate(d.id)}
                       title="Borrar distribución"
+                      aria-label="Borrar esta distribución de utilidades"
                       className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                     >
                       <Trash2 className="h-5 w-5" />

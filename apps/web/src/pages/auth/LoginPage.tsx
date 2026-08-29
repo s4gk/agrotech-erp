@@ -203,6 +203,7 @@ export function LoginPage() {
                     onClick={() => setMfaStep(false)}
                     className="p-1 -ml-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0"
                     type="button"
+                    aria-label="Volver a escribir el correo y la contraseña"
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>

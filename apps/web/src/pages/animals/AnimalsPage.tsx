@@ -16,6 +16,7 @@ import { animalTag, animalWeightKg, formatAge } from '@/lib/animals';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
+import { LoadingScreen } from '@/components/ui/loading';
 
 const ALL_STATUS_OPTIONS = [
   ...Object.entries(FEMALE_STATUS_LABELS).map(([v, l]) => ({ value: v, label: l })),
@@ -221,9 +222,7 @@ export function AnimalsPage() {
         </div>
 
         {isLoading && !herd ? (
-          <div className="flex h-40 items-center justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-          </div>
+          <LoadingScreen label="Cargando el hato…" className="h-40" />
         ) : animals.length === 0 ? (
           <div className="flex h-40 flex-col items-center justify-center px-4 text-center text-muted-foreground">
             {herd && herd.length > 0 ? (

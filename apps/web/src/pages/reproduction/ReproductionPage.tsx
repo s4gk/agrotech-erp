@@ -257,6 +257,7 @@ function CalendarPanel({ farmId }: { farmId: string }) {
           variant="ghost"
           size="icon"
           onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
+          aria-label="Mes anterior"
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
@@ -265,6 +266,7 @@ function CalendarPanel({ farmId }: { farmId: string }) {
           variant="ghost"
           size="icon"
           onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
+          aria-label="Mes siguiente"
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
@@ -460,7 +462,7 @@ function EventForm({ farmId }: { farmId: string }) {
 
       <Card className="space-y-4 p-5">
         <h2 className="font-semibold text-foreground">Detalles del evento</h2>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Tipo de evento *">
             <Select {...register('eventType')}>
               {Object.entries(EVENT_LABELS).map(([v, l]) => (
@@ -474,7 +476,7 @@ function EventForm({ farmId }: { farmId: string }) {
         </div>
 
         {(eventType === 'INSEMINATION' || eventType === 'NATURAL_MATING') && (
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label={eventType === 'INSEMINATION' ? 'Toro / Pajilla' : 'Toro reproductor'}>
               <Input
                 {...register('sireReference')}
@@ -488,7 +490,7 @@ function EventForm({ farmId }: { farmId: string }) {
         )}
 
         {eventType === 'PREGNANCY_DIAGNOSIS' && (
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Resultado *">
               <Select
                 {...register('pregnancyConfirmed', {

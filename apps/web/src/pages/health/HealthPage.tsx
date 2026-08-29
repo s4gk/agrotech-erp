@@ -29,6 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
+import { Loading } from '@/components/ui/loading';
 import { parseLocalDate, todayLocalISO } from '@/lib/dates';
 
 type Tab = 'alerts' | 'vaccinate' | 'treat';
@@ -199,7 +200,7 @@ function AlertsPanel({ farmId }: { farmId: string }) {
         </h2>
 
         {withhold.isLoading ? (
-          <p className="text-sm text-muted-foreground">Cargando…</p>
+          <Loading label="Cargando…" className="text-left" />
         ) : !withhold.data?.length ? (
           <p className="py-4 text-center text-sm text-muted-foreground">
             No hay animales en período de retiro.
@@ -246,7 +247,7 @@ function AlertsPanel({ farmId }: { farmId: string }) {
           <span className="text-sm font-normal text-muted-foreground">({sanitaryAlerts.length})</span>
         </h2>
         {notifications.isLoading ? (
-          <p className="text-sm text-muted-foreground">Cargando…</p>
+          <Loading label="Cargando…" className="text-left" />
         ) : sanitaryAlerts.length === 0 ? (
           <p className="py-4 text-center text-sm text-muted-foreground">
             No hay alertas sanitarias pendientes.
@@ -535,7 +536,7 @@ function VaccinationForm({ farmId }: { farmId: string }) {
 
       <Card className="space-y-4 p-5">
         <h2 className="font-semibold text-foreground">Datos de la vacunación</h2>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Vacuna *" error={errors.vaccine?.message}>
             <Input {...register('vaccine')} placeholder="Ej: Fiebre Aftosa" />
           </Field>
@@ -560,7 +561,7 @@ function VaccinationForm({ farmId }: { farmId: string }) {
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Retiro leche (días)">
             <Input type="number" min="0" {...register('milkWithholdDays')} placeholder="0" />
           </Field>
@@ -740,7 +741,7 @@ function TreatmentForm({ farmId }: { farmId: string }) {
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Retiro leche post-tratamiento (días)">
             <Input type="number" min="0" {...register('milkWithholdDays')} placeholder="0" />
           </Field>

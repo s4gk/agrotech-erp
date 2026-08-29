@@ -31,6 +31,7 @@ import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
+import { Loading } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
 import type { Animal } from '@/types/animal.types';
 
@@ -573,7 +574,7 @@ function HistorialPorAnimal({ farmId }: { farmId: string }) {
               </div>
 
               {history.isLoading ? (
-                <p className="py-10 text-center text-sm text-muted-foreground">Cargando…</p>
+                <Loading label="Cargando los pesajes…" className="py-10" />
               ) : chartData.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
                   Aún no hay pesajes registrados.
