@@ -95,3 +95,25 @@ export class OkResponseDto {
   @ApiProperty({ example: true })
   ok!: true;
 }
+
+// ─── GET /auth/me y PATCH /auth/profile ─────────────────────────────────────
+
+export class ProfileResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  email!: string;
+
+  @ApiProperty()
+  firstName!: string;
+
+  @ApiProperty()
+  lastName!: string;
+
+  @ApiProperty({ required: false, nullable: true })
+  phone!: string | null;
+
+  @ApiProperty()
+  mfaEnabled!: boolean;
+}

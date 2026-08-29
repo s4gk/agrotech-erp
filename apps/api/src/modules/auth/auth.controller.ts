@@ -1,6 +1,7 @@
 import {
   Controller,
   Post,
+  Patch,
   Get,
   Body,
   Res,
@@ -26,6 +27,7 @@ import {
   MfaSetupResponseDto,
   MfaToggleResponseDto,
   OkResponseDto,
+  ProfileResponseDto,
 } from './dto/responses/auth.response';
 import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
@@ -34,6 +36,8 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
@@ -139,6 +143,37 @@ export class AuthController {
   @ApiOkResponse({ type: OkResponseDto })
   async resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.token, dto.password);
+  }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Ficha del usuario actual' })
+  @ApiOkResponse({ type: ProfileResponseDto })
+  me(@CurrentUser() user: JwtPayload) {
+    return this.authService.me(user.sub);
+  }
+
+  @Patch('profile')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Cambiar nombre y teléfono propios' })
+  @ApiOkResponse({ type: ProfileResponseDto })
+  updateProfile(@CurrentUser() user: JwtPayload, @Body() dto: UpdateProfileDto) {
+    return this.authService.updateProfile(user.sub, dto);
+  }
+
+  @Post('password/change')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  // Mismo tope que el login: quien está probando la contraseña vieja a ciegas
+  // desde una sesión robada tiene el mismo límite que quien la prueba de fuera.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Cambiar la propia contraseña sabiendo la actual' })
+  @ApiOkResponse({ type: OkResponseDto })
+  changePassword(@CurrentUser() user: JwtPayload, @Body() dto: ChangePasswordDto) {
+    return this.authService.changePassword(user.sub, dto.currentPassword, dto.newPassword);
   }
 
   @Post('refresh')

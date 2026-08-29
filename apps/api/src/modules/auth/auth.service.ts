@@ -325,6 +325,82 @@ export class AuthService {
     return { ok: true };
   }
 
+  // ─── Perfil del usuario ────────────────────────────────────────────────────
+
+  /** La ficha propia. Nunca devuelve passwordHash ni mfaSecret. */
+  async me(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        mfaEnabled: true,
+      },
+    });
+    if (!user) throw new UnauthorizedException('Usuario no encontrado');
+    return user;
+  }
+
+  /**
+   * Actualiza nombre y teléfono. El correo no se toca aquí: es la llave de la
+   * cuenta y del enlace de recuperación (ver UpdateProfileDto).
+   */
+  async updateProfile(
+    userId: string,
+    dto: { firstName?: string; lastName?: string; phone?: string | null },
+  ) {
+    const data: { firstName?: string; lastName?: string; phone?: string | null } = {};
+    if (dto.firstName !== undefined) data.firstName = dto.firstName.trim();
+    if (dto.lastName !== undefined) data.lastName = dto.lastName.trim();
+    // Cadena vacía = "quítamelo". El DTO la deja pasar justo para esto.
+    if (dto.phone !== undefined) data.phone = dto.phone === '' ? null : dto.phone;
+
+    if (Object.keys(data).length === 0) return this.me(userId);
+
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data,
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        mfaEnabled: true,
+      },
+    });
+    return user;
+  }
+
+  /**
+   * Cambio de contraseña con la sesión abierta.
+   *
+   * A diferencia de `resetPassword`, aquí NO se revocan todas las sesiones: el
+   * usuario acaba de demostrar que sabe la contraseña vieja, y echarlo de su
+   * propio teléfono a mitad de un ordeño sin sincronizar sería peor que el
+   * riesgo que evita. Las otras sesiones se cierran desde Seguridad.
+   */
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, passwordHash: true },
+    });
+    if (!user) throw new UnauthorizedException('Usuario no encontrado');
+
+    const valid = await argon2.verify(user.passwordHash, currentPassword);
+    if (!valid) throw new UnauthorizedException('La contraseña actual no es correcta.');
+    if (currentPassword === newPassword) {
+      throw new BadRequestException('La contraseña nueva tiene que ser distinta de la actual.');
+    }
+
+    const passwordHash = await this.hashPassword(newPassword);
+    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+    return { ok: true as const };
+  }
+
   private hashPassword(password: string): Promise<string> {
     return argon2.hash(password, {
       type: argon2.argon2id,

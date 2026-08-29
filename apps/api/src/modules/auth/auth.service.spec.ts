@@ -3,7 +3,7 @@
 import { Test } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -360,6 +360,80 @@ describe('AuthService', () => {
       expect(deps.prisma.refreshToken.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { userId: 'u1', revokedAt: null } }),
       );
+    });
+  });
+
+  describe('updateProfile', () => {
+    it('recorta el nombre y traduce el teléfono vacío a null', async () => {
+      const deps = buildModule();
+      deps.prisma.user.update.mockResolvedValue({ id: 'u1' });
+      const service = await createService(deps);
+
+      await service.updateProfile('u1', { firstName: '  Juan  ', phone: '' });
+
+      expect(deps.prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'u1' },
+          // El apellido no venía: no se toca. El teléfono vacío borra el dato.
+          data: { firstName: 'Juan', phone: null },
+        }),
+      );
+    });
+
+    it('sin campos no escribe nada y devuelve la ficha tal cual', async () => {
+      const deps = buildModule();
+      deps.prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.co' });
+      const service = await createService(deps);
+
+      const out = await service.updateProfile('u1', {});
+      expect(deps.prisma.user.update).not.toHaveBeenCalled();
+      expect(out).toEqual({ id: 'u1', email: 'a@b.co' });
+    });
+  });
+
+  describe('changePassword', () => {
+    it('rechaza si la contraseña actual no coincide', async () => {
+      const deps = buildModule();
+      deps.prisma.user.findUnique.mockResolvedValue({ id: 'u1', passwordHash: 'HASH' });
+      mockedArgon2.verify.mockResolvedValue(false as any);
+      const service = await createService(deps);
+
+      await expect(service.changePassword('u1', 'mala', 'NuevaPass1')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(deps.prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('rechaza si la nueva es igual a la actual', async () => {
+      const deps = buildModule();
+      deps.prisma.user.findUnique.mockResolvedValue({ id: 'u1', passwordHash: 'HASH' });
+      mockedArgon2.verify.mockResolvedValue(true as any);
+      const service = await createService(deps);
+
+      await expect(service.changePassword('u1', 'MismaPass1', 'MismaPass1')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(deps.prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('re-hashea y NO cierra las demás sesiones', async () => {
+      const deps = buildModule();
+      deps.prisma.user.findUnique.mockResolvedValue({ id: 'u1', passwordHash: 'HASH' });
+      mockedArgon2.verify.mockResolvedValue(true as any);
+      mockedArgon2.hash.mockResolvedValue('NEWHASH' as any);
+      deps.prisma.user.update.mockResolvedValue({});
+      const service = await createService(deps);
+
+      await expect(service.changePassword('u1', 'Vieja123', 'Nueva1234')).resolves.toEqual({
+        ok: true,
+      });
+      expect(deps.prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { passwordHash: 'NEWHASH' },
+      });
+      // A diferencia de resetPassword: aquí el usuario ya demostró saber la
+      // contraseña vieja, así que no se le echa de sus otros dispositivos.
+      expect(deps.prisma.refreshToken.updateMany).not.toHaveBeenCalled();
     });
   });
 });
