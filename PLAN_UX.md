@@ -139,15 +139,15 @@ Adición sobre la auditoría. Es la respuesta corta a "demasiados clics" de las 
 
 ## F7 · Lenguaje y ayuda
 
-- [ ] `components/ui/help-tip.tsx` — signo de interrogación con explicación en lenguaje de finca.
-- [ ] Glosario en Panel, Inteligencia y Reportes: GMD, IEP, carga animal, YTD, NDT, PC, curva de Wood, margen neto.
-- [ ] "Biomasa estimada" → "Kilos vendidos en el año".
-- [ ] "Peritajes" → "Actas".
-- [ ] "Inteligencia de negocio" → "Cómo va el hato".
-- [ ] Desambiguar "Lote": *lote de animales* / *lote del medicamento* / *grupo en potrero*.
-- [ ] Triaje del Panel: dar destino a "Otras alertas".
-- [ ] Página de perfil: nombre, teléfono, contraseña.
-- [ ] Ocultar el campo "Servidor" del login tras cinco toques en el logo (APK).
+- [x] `components/ui/help-tip.tsx` — signo de interrogación con explicación en lenguaje de finca.
+- [x] Glosario en Panel, Inteligencia y Reportes: GMD, IEP, carga animal, YTD, NDT, PC, curva de Wood, margen neto.
+- [x] "Biomasa estimada" → **"Kilos de ganado en pie"** (no "vendidos": el dato es la suma del último peso de los animales VIVOS, no ventas; ver bitácora F7).
+- [x] "Peritajes" → "Actas".
+- [x] "Inteligencia de negocio" → "Cómo va el hato" (venía hecho de F2; en F7 se remató la propia pantalla: pestañas y texto de cabecera).
+- [x] Desambiguar "Lote": *lote de animales* / *lote del medicamento* / *grupo en potrero*.
+- [x] Triaje del Panel: dar destino a "Otras alertas".
+- [x] Página de perfil: nombre, teléfono, contraseña.
+- [x] Ocultar el campo "Servidor" del login tras cinco toques en el logo (APK).
 
 ---
 
