@@ -158,7 +158,7 @@ function GlobalSearch() {
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
-          className="flex-1 bg-transparent text-base text-gray-700 dark:text-foreground placeholder:text-gray-400 outline-none min-w-0"
+          className="flex-1 bg-transparent text-base md:text-sm text-gray-700 dark:text-foreground placeholder:text-gray-400 outline-none min-w-0"
         />
         {query && (
           <button
@@ -300,7 +300,7 @@ function AlertsBell() {
                       >
                         {n.title}
                       </p>
-                      <p className="text-sm text-gray-500 dark:text-muted-foreground truncate">{n.message}</p>
+                      <p className="text-sm md:text-xs text-gray-500 dark:text-muted-foreground truncate">{n.message}</p>
                     </div>
                   </div>
                 </Link>
@@ -337,7 +337,7 @@ function QuickRecordButton() {
         onClick={() => setOpen(true)}
         aria-label="Registrar algo"
         title="Registrar pesaje, vacuna, ordeño…"
-        className="flex h-11 items-center gap-2 rounded-xl bg-primary px-3 text-base font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+        className="flex h-11 md:h-9 items-center gap-2 rounded-xl bg-primary px-3 text-base md:text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
       >
         <Plus className="h-5 w-5" />
         <span className="hidden lg:inline">Registrar</span>
@@ -403,7 +403,7 @@ export function TopBar() {
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-2 ml-1 p-1 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors">
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
-                <span className="text-sm font-bold text-white">{initials}</span>
+                <span className="text-sm md:text-xs font-bold text-white">{initials}</span>
               </div>
               <span className="hidden sm:block text-sm font-semibold text-gray-700 dark:text-foreground">
                 {user?.firstName}
@@ -414,7 +414,7 @@ export function TopBar() {
             <DropdownMenuLabel>Mi cuenta</DropdownMenuLabel>
             <div className="px-3 py-1.5 mb-1">
               <p className="text-sm font-semibold text-gray-900 dark:text-foreground">{user?.firstName} {user?.lastName}</p>
-              <p className="text-sm text-gray-500 dark:text-muted-foreground truncate">{user?.email}</p>
+              <p className="text-sm md:text-xs text-gray-500 dark:text-muted-foreground truncate">{user?.email}</p>
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => navigate('/perfil')}>

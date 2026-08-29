@@ -207,10 +207,10 @@ export function AppLayout() {
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="text-sm font-extrabold text-zinc-900 dark:text-zinc-50 leading-none tracking-wider uppercase">
+            <p className="text-sm md:text-[13px] font-extrabold text-zinc-900 dark:text-zinc-50 leading-none tracking-wider uppercase">
               AgriTech ERP
             </p>
-            <p className="text-xs text-zinc-400 dark:text-sidebar-foreground/60 mt-1.5 font-bold tracking-widest uppercase">
+            <p className="text-xs md:text-[9px] text-zinc-400 dark:text-sidebar-foreground/60 mt-1.5 font-bold tracking-widest uppercase">
               Gestión ganadera
             </p>
           </div>
@@ -265,17 +265,17 @@ export function AppLayout() {
         >
           <div className="relative shrink-0">
             <div className="w-8 h-8 rounded-full bg-sidebar-accent border border-sidebar-border/50 flex items-center justify-center shadow-inner">
-              <span className="text-sm font-extrabold text-sidebar-foreground">{initials}</span>
+              <span className="text-sm md:text-[11px] font-extrabold text-sidebar-foreground">{initials}</span>
             </div>
             {/* Elegant online status indicator */}
             <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white dark:border-[#0d1527] shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
           </div>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 truncate leading-none group-hover:text-zinc-950 dark:group-hover:text-zinc-100 transition-colors">
+              <p className="text-sm md:text-[12px] font-semibold text-zinc-900 dark:text-zinc-50 truncate leading-none group-hover:text-zinc-950 dark:group-hover:text-zinc-100 transition-colors">
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className="text-sm text-zinc-400 dark:text-sidebar-foreground/60 truncate mt-1.5">{user?.email}</p>
+              <p className="text-sm md:text-[10px] text-zinc-400 dark:text-sidebar-foreground/60 truncate mt-1.5">{user?.email}</p>
             </div>
           )}
         </Link>
@@ -435,7 +435,7 @@ function NavSection({ label, collapsed, isOpen, onToggle, className }: NavSectio
       onClick={onToggle}
       aria-expanded={isOpen}
       className={cn(
-        'w-full flex items-center gap-2 px-3 pb-1.5 pt-4 text-xs font-extrabold uppercase tracking-[0.15em] text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors group text-left outline-none focus:outline-none select-none',
+        'w-full flex items-center gap-2 px-3 pb-1.5 pt-4 text-xs md:text-[10px] font-extrabold uppercase tracking-[0.15em] text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors group text-left outline-none focus:outline-none select-none',
         className
       )}
     >
@@ -468,7 +468,7 @@ function SideNavItem({
 
   const content = (active: boolean) => (
     <div className={cn(
-      'group flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 relative',
+      'group flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm md:text-[13px] font-medium transition-all duration-200 relative',
       active
         ? 'bg-sidebar-accent text-sidebar-accent-foreground border border-sidebar-border shadow-sm'
         : 'text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground hover:translate-x-0.5',
