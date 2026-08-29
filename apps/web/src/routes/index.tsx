@@ -105,8 +105,14 @@ const MANAGEMENT_ROLES = [UserRole.OWNER];
 /** Fallback de carga mientras se resuelve el chunk diferido de una ruta. */
 function RouteFallback() {
   return (
-    <div className="flex w-full items-center justify-center py-24 text-muted-foreground">
-      <Loader2 className="h-6 w-6 animate-spin" />
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="flex w-full items-center justify-center gap-2 py-24 text-muted-foreground"
+    >
+      <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin" />
+      <span className="text-sm">Cargando la pantalla…</span>
     </div>
   );
 }

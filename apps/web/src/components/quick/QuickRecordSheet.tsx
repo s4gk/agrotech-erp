@@ -37,6 +37,8 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { toast } from '@/components/ui/toast';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
+import { Loading } from '@/components/ui/loading';
 import type { Animal } from '@/types/animal.types';
 
 /**
@@ -387,7 +389,7 @@ function AnimalPicker({
       {query.trim() && (
         <div className="mt-2 overflow-hidden rounded-xl border border-border">
           {isLoading && matches.length === 0 ? (
-            <p className="p-3 text-sm text-muted-foreground">Cargando el hato…</p>
+            <Loading label="Cargando el hato…" className="p-3 text-left" />
           ) : matches.length === 0 ? (
             <p className="p-3 text-sm text-muted-foreground">
               Ningún animal {femaleOnly ? '(hembra) ' : ''}con “{query.trim()}”.
@@ -1096,7 +1098,7 @@ function SaleForm({ farmId, animal, onDone, onBack }: FormProps) {
       </Pair>
       <Pair>
         <Field label="Precio por unidad *" error={errors.unitPrice?.message}>
-          <Input type="number" step="1" inputMode="decimal" {...register('unitPrice')} />
+          <MoneyInput {...register('unitPrice')} />
         </Field>
         <Field label="Cliente">
           <Select {...register('counterpartyId')}>

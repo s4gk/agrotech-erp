@@ -6,9 +6,19 @@ import { cn } from '@/lib/utils';
 const fieldClass =
   'flex h-11 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
 
+// Un campo numérico abre el teclado del celular en letras si no se le dice
+// otra cosa: en el corral eso obliga a cambiar de teclado en cada peso, cada
+// litro y cada dosis. `decimal` abre el teclado de números CON separador
+// decimal (`numeric` no lo trae, y medio hato pesa 412,5 kg).
 const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, type, ...props }, ref) => (
-    <input type={type} ref={ref} className={cn(fieldClass, className)} {...props} />
+  ({ className, type, inputMode, ...props }, ref) => (
+    <input
+      type={type}
+      inputMode={inputMode ?? (type === 'number' ? 'decimal' : undefined)}
+      ref={ref}
+      className={cn(fieldClass, className)}
+      {...props}
+    />
   ),
 );
 Input.displayName = 'Input';

@@ -98,7 +98,12 @@ export function SyncManager() {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed inset-x-0 bottom-0 z-[60] flex items-center justify-center gap-2 px-4 py-2 text-center text-sm font-semibold shadow-lg ${tone}`}
+      // En el celular la barra inferior de navegación (h-16 + zona segura) vive
+      // pegada abajo: si esta franja se pone en bottom-0 tapa los cinco botones
+      // con los que se navega, y el aviso de "sin conexión" es justo cuando más
+      // falta hacen. Se sube por encima de la barra y solo en escritorio, donde
+      // no hay barra inferior, baja del todo.
+      className={`fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[60] flex items-center justify-center gap-2 px-4 py-2 text-center text-sm font-semibold shadow-lg md:bottom-0 ${tone}`}
     >
       {content}
     </div>

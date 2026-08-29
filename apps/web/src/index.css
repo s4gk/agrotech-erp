@@ -120,6 +120,59 @@
   }
 }
 
+@layer components {
+  /* ───────────────────────────────────────────────────────────────────────────
+     Tabla que en el celular se vuelve tarjeta
+
+     Ventas, Finanzas, Insumos, Personal, Contrapartes, Actas y Cumplimiento
+     muestran sus listas como rejillas de seis o siete columnas. En un teléfono
+     de 360 px eso deja unos 40 px por columna: todo sale cortado con puntos
+     suspensivos y no se lee ni el nombre del insumo.
+
+     Con `.fila-tabla` la fila se apila en el celular: cada celda ocupa su
+     propia línea con la etiqueta encima —la misma que en escritorio va en el
+     encabezado— sacada del atributo `data-col`. De 768 px para arriba vuelve a
+     ser rejilla y la etiqueta desaparece, porque ahí sí está el encabezado. El
+     corte es `md` y no `sm` porque a 640 px seis columnas siguen sin caber, y
+     porque es el mismo corte con el que ya se apila la lista de animales.
+
+     Cómo se usa:
+       encabezado  →  className="hidden md:grid md:grid-cols-[...]"
+       fila        →  className="fila-tabla md:grid md:grid-cols-[...] md:items-center"
+       celda       →  <span data-col="Fecha">…</span>
+
+     Una celda sin `data-col` no lleva etiqueta: así van la celda de identidad
+     (el nombre o el número, que se explica solo) y la de acciones.
+     ─────────────────────────────────────────────────────────────────────────── */
+  /* El hueco entre celdas apiladas lo pone el `gap-3` que la fila ya lleva
+     para la rejilla de escritorio; aquí no se repite. */
+  .fila-tabla {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .fila-tabla > [data-col]::before {
+    content: attr(data-col);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  @media (min-width: 768px) {
+    .fila-tabla {
+      display: grid;
+    }
+
+    .fila-tabla > [data-col]::before {
+      content: none;
+    }
+  }
+}
+
 @layer utilities {
   /* Hide scrollbar for Chrome, Safari and Opera */
   .scrollbar-none::-webkit-scrollbar {
