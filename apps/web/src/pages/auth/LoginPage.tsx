@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -89,13 +89,23 @@ interface LoginData {
  *
  * Solo se muestra en la app empaquetada: en la web el API va por el mismo
  * origen y no hay nada que configurar.
+ *
+ * Y dentro del APK, solo tras cinco toques en el logo (ver `useToquesEnElLogo`).
+ * La razón es lo que pasaba antes: la primera pantalla que ve un ganadero, bajo
+ * el botón de entrar, tenía una línea que decía «Servidor · http://89.117…».
+ * Nadie que abre una aplicación para apuntar un pesaje sabe qué es eso, y lo
+ * que no se entiende en una pantalla de acceso se lee como un error. El que sí
+ * lo necesita —quien instala el APK en la finca— sabe dónde tocar.
  */
-function AjusteServidor() {
+function AjusteServidor({ visible }: { visible: boolean }) {
   const [abierto, setAbierto] = useState(false);
   const [valor, setValor] = useState(API_BASE);
 
   // En la web la base es relativa; ahí este control sobra y solo confundiría.
   if (API_BASE.startsWith('/')) return null;
+  // Con una dirección ya cambiada a mano se muestra siempre: si no, quien la
+  // dejó mal no tendría manera de volver atrás salvo reinstalando.
+  if (!visible && !servidorPersonalizado()) return null;
 
   return (
     <div className="mt-4 border-t border-border pt-3">
@@ -148,11 +158,43 @@ function AjusteServidor() {
   );
 }
 
+/**
+ * Cinco toques seguidos en el logo destapan el ajuste del servidor.
+ *
+ * La cuenta se reinicia si pasan más de dos segundos entre toque y toque: así
+ * un par de toques sueltos de alguien que está probando la pantalla no acaban
+ * sumando con los de mañana. Es el gesto de siempre en las aplicaciones que
+ * esconden ajustes de técnico, y no hace falta explicarlo a quien lo necesita.
+ */
+const TOQUES_NECESARIOS = 5;
+const VENTANA_ENTRE_TOQUES_MS = 2000;
+
+function useToquesEnElLogo(): { desbloqueado: boolean; tocar: () => void; faltan: number } {
+  const [toques, setToques] = useState(0);
+  const ultimo = useRef(0);
+
+  const tocar = () => {
+    const ahora = Date.now();
+    const seguido = ahora - ultimo.current < VENTANA_ENTRE_TOQUES_MS;
+    ultimo.current = ahora;
+    setToques((n) => (seguido ? n + 1 : 1));
+  };
+
+  return {
+    desbloqueado: toques >= TOQUES_NECESARIOS,
+    tocar,
+    // Solo se avisa a partir del tercero: antes sería delatar el gesto a
+    // cualquiera que toque el logo dos veces sin querer.
+    faltan: toques >= 3 && toques < TOQUES_NECESARIOS ? TOQUES_NECESARIOS - toques : 0,
+  };
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const { setAccessToken, setUser, setOrganization, setCountry, setRole } = useAuthStore();
   const [mfaStep, setMfaStep] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const logo = useToquesEnElLogo();
 
   const {
     register,
@@ -187,9 +229,17 @@ export function LoginPage() {
           {/* Logo y Encabezado */}
           <div className="mb-10">
             <div className="flex items-center gap-3 mb-4">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500/10 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400 ring-1 ring-primary-500/20 shadow-sm shadow-primary-500/5">
+              {/* El logo es la puerta trasera del ajuste de servidor: cinco
+                  toques. Sin aria-label ni title a propósito — es un gesto de
+                  técnico, no una función de la pantalla. */}
+              <button
+                type="button"
+                onClick={logo.tocar}
+                tabIndex={-1}
+                className="flex h-10 w-10 shrink-0 cursor-default items-center justify-center rounded-xl bg-primary-500/10 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400 ring-1 ring-primary-500/20 shadow-sm shadow-primary-500/5"
+              >
                 <Beef className="h-5 w-5" />
-              </span>
+              </button>
               <div>
                 <h1 className="text-xl font-bold tracking-tight text-foreground">AgriTech ERP</h1>
                 <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest leading-none">Gestión ganadera inteligente</p>
@@ -310,7 +360,13 @@ export function LoginPage() {
                 'Iniciar sesión'
               )}
             </Button>
-            <AjusteServidor />
+            {/* Confirma que el gesto va: a la tercera ya es a propósito. */}
+            {logo.faltan > 0 && !API_BASE.startsWith('/') && (
+              <p className="text-center text-sm text-muted-foreground">
+                {logo.faltan === 1 ? 'Un toque más…' : `${logo.faltan} toques más…`}
+              </p>
+            )}
+            <AjusteServidor visible={logo.desbloqueado} />
 
           </form>
 
