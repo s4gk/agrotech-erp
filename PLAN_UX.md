@@ -99,26 +99,26 @@ Adición sobre la auditoría. Es la respuesta corta a "demasiados clics" de las 
 
 ## F5 · Pantallas críticas — donde se trabaja
 
-- [ ] **Ordeño** (`MilkProductionPage.tsx`)
-  - [ ] Guardado incremental: cada litro escrito se persiste (debounce) contra `PATCH .../records`; respaldo en IndexedDB si no hay señal.
-  - [ ] Listar solo hembras en lactancia, con buscador y orden por número de chapeta.
-  - [ ] **Franja roja en la fila de toda vaca en retiro de leche**, con la fecha de fin. Bloquear la casilla de litros con confirmación explícita.
-  - [ ] "+ Parto" deja de disparar al instante: confirmación con fecha.
-- [ ] **Ficha del animal** (`AnimalDetailPage.tsx`)
-  - [ ] Encabezado nuevo: edad, peso actual, GMD, estado productivo, potrero, **retiro activo**.
-  - [ ] Acciones rápidas: Pesar · Vacunar · Tratar · Celo · Trasladar.
-  - [ ] Foto del animal (`AnimalPhoto` ya existe en el modelo).
-  - [ ] Genealogía plegada, debajo del historial.
-  - [ ] "Dar de baja" → motivo de salida (F4).
-- [ ] **Lista de animales** (`AnimalsPage.tsx`)
-  - [ ] Reemplazar la columna "Eventos" por edad, peso y potrero.
-  - [ ] Filtro por potrero y por lote.
-  - [ ] Tarjetas apiladas en móvil en vez de rejilla de 5 columnas.
-  - [ ] Quitar el scroll anidado de 60vh.
-- [ ] **Pesos** (`WeightsPage.tsx`) — modo "captura en fila": chapeta → peso → Enter → siguiente, sin salir del campo. Encadenado con el lector RFID.
-- [ ] **Salud** (`HealthPage.tsx`) — filtros por potrero, lote, sexo y rango de edad en la selección de animales a vacunar.
-- [ ] **Tareas** (`TasksPage.tsx`) — botón "marcar como hecha" además del arrastre.
-- [ ] **Potreros** (`PaddocksPage.tsx`) — ocupar con animales reales en vez de texto libre y conteo manual.
+- [x] **Ordeño** (`MilkProductionPage.tsx`)
+  - [x] Guardado incremental: cada litro escrito se persiste (debounce) contra `PATCH .../records`; respaldo en IndexedDB si no hay señal.
+  - [x] Listar solo hembras en lactancia, con buscador y orden por número de chapeta.
+  - [x] **Franja roja en la fila de toda vaca en retiro de leche**, con la fecha de fin. Bloquear la casilla de litros con confirmación explícita.
+  - [x] "+ Parto" deja de disparar al instante: confirmación con fecha.
+- [x] **Ficha del animal** (`AnimalDetailPage.tsx`)
+  - [x] Encabezado nuevo: edad, peso actual, GMD, estado productivo, potrero, **retiro activo**.
+  - [x] Acciones rápidas: Pesar · Vacunar · Tratar · Celo · Trasladar.
+  - [x] Foto del animal (`AnimalPhoto` ya existe en el modelo).
+  - [x] Genealogía plegada, debajo del historial.
+  - [x] "Dar de baja" → motivo de salida (F4).
+- [x] **Lista de animales** (`AnimalsPage.tsx`)
+  - [x] Reemplazar la columna "Eventos" por edad, peso y potrero.
+  - [x] Filtro por potrero y por lote.
+  - [x] Tarjetas apiladas en móvil en vez de rejilla de 5 columnas.
+  - [x] Quitar el scroll anidado de 60vh.
+- [x] **Pesos** (`WeightsPage.tsx`) — modo "captura en fila": chapeta → peso → Enter → siguiente, sin salir del campo. Encadenado con el lector RFID.
+- [x] **Salud** (`HealthPage.tsx`) — filtros por potrero, lote, sexo y rango de edad en la selección de animales a vacunar.
+- [x] **Tareas** (`TasksPage.tsx`) — botón "marcar como hecha" además del arrastre.
+- [x] **Potreros** (`PaddocksPage.tsx`) — ocupar con animales reales en vez de texto libre y conteo manual.
 
 **Verificación:** ordeño completo de 30 vacas con recarga de página a la mitad; vacunar un potrero entero en menos de un minuto.
 
