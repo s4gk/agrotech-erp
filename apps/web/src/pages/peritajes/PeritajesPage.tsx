@@ -32,6 +32,7 @@ import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Textarea, Field, Label } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { LoadingCard } from '@/components/ui/loading';
 import { parseLocalDate, todayLocalISO } from '@/lib/dates';
 
 const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
@@ -124,7 +125,7 @@ export function PeritajesPage() {
       </div>
 
       {isLoading ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">Cargando…</Card>
+        <LoadingCard label="Cargando las actas…" />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
@@ -136,7 +137,7 @@ export function PeritajesPage() {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="grid grid-cols-[1fr_2fr_1.5fr_1fr_1fr_auto] gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground">
+          <div className="hidden gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid md:grid-cols-[1fr_2fr_1.5fr_1fr_1fr_auto]">
             <span>Número</span>
             <span>Tipo</span>
             <span>Perito</span>
@@ -147,25 +148,29 @@ export function PeritajesPage() {
           {filtered.map((p) => (
             <div
               key={p.id}
-              className="grid grid-cols-[1fr_2fr_1.5fr_1fr_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50"
+              className="fila-tabla gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50 md:grid md:grid-cols-[1fr_2fr_1.5fr_1fr_1fr_auto] md:items-center"
             >
               <Link
                 to={`/peritajes/${p.id}`}
-                className="font-medium text-foreground hover:text-primary"
+                className="font-semibold text-foreground hover:text-primary"
               >
                 {p.peritajeNumber}
               </Link>
-              <span className="truncate text-sm text-muted-foreground">
+              <span data-col="Tipo" className="truncate text-sm text-muted-foreground">
                 {p.schema?.name ?? '—'}
               </span>
-              <span className="truncate text-sm text-muted-foreground">{p.peritoName}</span>
-              <span className="text-sm text-muted-foreground">
+              <span data-col="Perito" className="truncate text-sm text-muted-foreground">
+                {p.peritoName}
+              </span>
+              <span data-col="Fecha" className="text-sm text-muted-foreground">
                 {parseLocalDate(p.peritajeDate).toLocaleDateString('es-CO')}
               </span>
-              <Badge variant={STATUS_VARIANTS[p.status]} className="w-fit">
-                {STATUS_LABELS[p.status]}
-              </Badge>
-              <div className="flex gap-1">
+              <span data-col="Estado">
+                <Badge variant={STATUS_VARIANTS[p.status]} className="w-fit">
+                  {STATUS_LABELS[p.status]}
+                </Badge>
+              </span>
+              <div className="flex justify-end gap-1 md:justify-start">
                 <Button asChild variant="outline" size="sm">
                   <Link to={`/peritajes/${p.id}`}>Ver</Link>
                 </Button>
@@ -173,6 +178,7 @@ export function PeritajesPage() {
                   onClick={() => void handleDelete(p)}
                   className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                   title="Eliminar"
+                  aria-label={`Eliminar el acta ${p.peritajeNumber}`}
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -330,7 +336,7 @@ function CreatePeritajeForm({
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Tipo de peritaje *">
           <Select
             value={schemaId}
@@ -396,7 +402,7 @@ function CreatePeritajeForm({
           {schema.sections.map((section, sIdx) => (
             <div key={sIdx} className="rounded-lg border border-border bg-muted/50 p-4">
               <h3 className="mb-3 text-sm font-semibold text-foreground">{section.title}</h3>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {section.fields.map((field) => (
                   <DynamicField
                     key={field.name}

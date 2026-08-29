@@ -28,6 +28,8 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
+import { LoadingCard } from '@/components/ui/loading';
 import { parseLocalDate, todayLocalISO } from '@/lib/dates';
 
 const CATEGORY_LABELS: Record<SupplyCategory, string> = {
@@ -160,7 +162,7 @@ export function SuppliesPage() {
       />
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
         <StatCard label="Total insumos" value={summary?.totalSupplies ?? 0} icon={Package} tone="slate" />
         <StatCard label="Stock bajo" value={summary?.lowStockCount ?? 0} icon={PackageX} tone="rose" />
         <StatCard label="Próximos a vencer" value={summary?.expiringSoonCount ?? 0} icon={AlertTriangle} tone="amber" />
@@ -230,10 +232,10 @@ export function SuppliesPage() {
                 <Input type="number" step="0.001" {...createForm.register('minStock')} />
               </Field>
               <Field label="Precio unitario">
-                <Input type="number" step="0.01" {...createForm.register('unitPrice')} />
+                <MoneyInput {...createForm.register('unitPrice')} />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Vence">
                 <Input type="date" {...createForm.register('expiresAt')} />
               </Field>
@@ -255,12 +257,12 @@ export function SuppliesPage() {
 
       {/* Tabla de insumos */}
       {isLoading ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">Cargando…</Card>
+        <LoadingCard label="Cargando los insumos…" />
       ) : supplies.length === 0 ? (
         <EmptyState icon={Package} title="No hay insumos registrados todavía." />
       ) : (
         <Card className="overflow-hidden">
-          <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground">
+          <div className="hidden gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
             <span>Insumo</span>
             <span>Categoría</span>
             <span>Stock</span>
@@ -275,7 +277,7 @@ export function SuppliesPage() {
             return (
               <div
                 key={s.id}
-                className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50"
+                className="fila-tabla gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50 md:grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] md:items-center"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium text-foreground">{s.name}</p>
@@ -283,21 +285,29 @@ export function SuppliesPage() {
                     <p className="truncate text-sm text-muted-foreground">Lote {s.supplierLot}</p>
                   )}
                 </div>
-                <Badge variant={CATEGORY_VARIANTS[s.category]} className="w-fit">
-                  {CATEGORY_LABELS[s.category]}
-                </Badge>
-                <span className={lowStock ? 'font-semibold text-destructive' : 'font-semibold text-foreground'}>
+                <span data-col="Categoría">
+                  <Badge variant={CATEGORY_VARIANTS[s.category]} className="w-fit">
+                    {CATEGORY_LABELS[s.category]}
+                  </Badge>
+                </span>
+                <span
+                  data-col="Stock"
+                  className={lowStock ? 'font-semibold text-destructive' : 'font-semibold text-foreground'}
+                >
                   {current} {s.unit}
                 </span>
-                <span className="text-sm text-muted-foreground">{min} {s.unit}</span>
-                <span className="text-sm text-muted-foreground">
+                <span data-col="Mínimo" className="text-sm text-muted-foreground">
+                  {min} {s.unit}
+                </span>
+                <span data-col="Vence" className="text-sm text-muted-foreground">
                   {s.expiresAt ? parseLocalDate(s.expiresAt).toLocaleDateString('es-CO') : '—'}
                 </span>
-                <div className="flex gap-1.5">
+                <div className="flex justify-end gap-1.5 md:justify-start">
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => setTxTarget({ supply: s, type: 'IN' })}
+                    aria-label={`Apuntar una entrada de ${s.name}`}
                   >
                     <TrendingUp className="h-3 w-3" />
                     Entrada
@@ -306,6 +316,7 @@ export function SuppliesPage() {
                     size="sm"
                     variant="outline"
                     onClick={() => setTxTarget({ supply: s, type: 'OUT' })}
+                    aria-label={`Apuntar una salida de ${s.name}`}
                   >
                     <TrendingDown className="h-3 w-3" />
                     Salida
@@ -345,7 +356,7 @@ export function SuppliesPage() {
               <p className="text-sm text-muted-foreground">
                 Stock actual: <strong>{Number(txTarget.supply.currentStock)} {txTarget.supply.unit}</strong>
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="Cantidad *">
                   <Input type="number" step="0.001" min="0" {...txForm.register('quantity')} />
                 </Field>
@@ -354,7 +365,7 @@ export function SuppliesPage() {
                 </Field>
               </div>
               <Field label={txTarget.type === 'IN' ? 'Precio unitario' : 'Precio (si aplica)'}>
-                <Input type="number" step="0.01" {...txForm.register('unitPrice')} />
+                <MoneyInput {...txForm.register('unitPrice')} />
               </Field>
               <Field label={txTarget.type === 'IN' ? 'Proveedor / motivo' : 'Motivo de salida'}>
                 <Input

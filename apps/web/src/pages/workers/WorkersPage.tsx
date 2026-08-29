@@ -21,6 +21,8 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
+import { LoadingCard } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
 
 const workerSchema = z.object({
@@ -161,7 +163,7 @@ export function WorkersPage() {
         <Card>
           <form onSubmit={workerForm.handleSubmit(handleCreateWorker)} className="space-y-3 p-5">
             <h2 className="font-semibold text-foreground">Nuevo trabajador</h2>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Nombre completo *" error={workerForm.formState.errors.fullName?.message}>
                 <Input {...workerForm.register('fullName')} placeholder="Juan Pérez" />
               </Field>
@@ -181,7 +183,7 @@ export function WorkersPage() {
                 />
               </Field>
               <Field label="Salario base">
-                <Input type="number" step="0.01" {...workerForm.register('baseSalary')} />
+                <MoneyInput {...workerForm.register('baseSalary')} />
               </Field>
             </div>
             <Field label="Fecha vinculación">
@@ -204,12 +206,12 @@ export function WorkersPage() {
       )}
 
       {isLoading ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">Cargando…</Card>
+        <LoadingCard label="Cargando el personal…" />
       ) : workers.length === 0 ? (
         <EmptyState icon={Users} title="No hay trabajadores registrados todavía." />
       ) : (
         <Card className="overflow-hidden">
-          <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground">
+          <div className="hidden gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto]">
             <span>Trabajador</span>
             <span>Cargo</span>
             <span>Horas reg.</span>
@@ -223,7 +225,7 @@ export function WorkersPage() {
             return (
               <div
                 key={w.id}
-                className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50"
+                className="fila-tabla gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50 md:grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto] md:items-center"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium text-foreground">{w.fullName}</p>
@@ -247,16 +249,27 @@ export function WorkersPage() {
                     <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
                   </button>
                 </div>
-                <span className="text-sm text-muted-foreground">{w.role ?? '—'}</span>
-                <span className="text-sm font-medium text-foreground">{p?.hoursRegular ?? 0}</span>
-                <span className="text-sm text-muted-foreground">{p?.hoursOvertime ?? 0}</span>
-                <span className="text-sm font-bold text-primary">{p?.totalHours ?? 0}</span>
-                <span className="text-sm text-muted-foreground">{p?.daysWorked ?? 0}</span>
-                <div className="flex gap-1.5">
+                <span data-col="Cargo" className="text-sm text-muted-foreground">
+                  {w.role ?? '—'}
+                </span>
+                <span data-col="Horas reg." className="text-sm font-medium text-foreground">
+                  {p?.hoursRegular ?? 0}
+                </span>
+                <span data-col="Horas extra" className="text-sm text-muted-foreground">
+                  {p?.hoursOvertime ?? 0}
+                </span>
+                <span data-col="Total horas" className="text-sm font-bold text-primary">
+                  {p?.totalHours ?? 0}
+                </span>
+                <span data-col="Días trab." className="text-sm text-muted-foreground">
+                  {p?.daysWorked ?? 0}
+                </span>
+                <div className="flex justify-end gap-1.5 md:justify-start">
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => setLogTarget({ id: w.id, name: w.fullName })}
+                    aria-label={`Apuntar un jornal de ${w.fullName}`}
                   >
                     + Jornal
                   </Button>
@@ -264,6 +277,7 @@ export function WorkersPage() {
                     onClick={() => deleteWorker.mutate(w.id)}
                     className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
                     title="Dar de baja"
+                    aria-label={`Dar de baja a ${w.fullName}`}
                   >
                     <Trash2 className="h-5 w-5" />
                   </button>
@@ -423,7 +437,7 @@ function SystemUsersSection() {
       </div>
 
       {people.isLoading ? (
-        <Card className="p-4 text-sm text-muted-foreground">Cargando…</Card>
+        <LoadingCard label="Cargando los jornales…" className="p-4" />
       ) : people.isError ? (
         <Card className="p-4 text-sm text-destructive">
           No se pudo cargar la lista de usuarios.

@@ -35,8 +35,10 @@ import { StatCard } from '@/components/ui/stat-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
 import { toast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { LoadingCard } from '@/components/ui/loading';
 import { useDeferredDelete } from '@/hooks/useDeferredDelete';
 import { todayLocalISO } from '@/lib/dates';
 
@@ -241,12 +243,7 @@ export function FinancePage() {
                 </datalist>
               </Field>
               <Field label={`Monto (${profile.currency}) *`} error={errors.amount?.message}>
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  {...register('amount')}
-                />
+                <MoneyInput {...register('amount')} />
               </Field>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -283,7 +280,7 @@ export function FinancePage() {
 
       {/* Tabla movimientos */}
       {isLoading ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">Cargando…</Card>
+        <LoadingCard label="Cargando los movimientos…" />
       ) : movements.length === 0 ? (
         <EmptyState
           icon={Receipt}
@@ -291,7 +288,7 @@ export function FinancePage() {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="grid grid-cols-[1fr_2fr_2fr_1fr_1fr_auto] gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground">
+          <div className="hidden gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid md:grid-cols-[1fr_2fr_2fr_1fr_1fr_auto]">
             <span>Fecha</span>
             <span>Categoría</span>
             <span>Descripción</span>
@@ -302,16 +299,23 @@ export function FinancePage() {
           {movements.map((m) => (
             <div
               key={m.id}
-              className="grid grid-cols-[1fr_2fr_2fr_1fr_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50"
+              className="fila-tabla gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50 md:grid md:grid-cols-[1fr_2fr_2fr_1fr_1fr_auto] md:items-center"
             >
-              <span className="text-sm text-muted-foreground">
+              <span data-col="Fecha" className="text-sm text-muted-foreground">
                 {new Date(m.txDate).toLocaleDateString('es-CO')}
               </span>
-              <span className="truncate font-medium text-foreground">{m.category}</span>
-              <span className="truncate text-sm text-muted-foreground">{m.description ?? '—'}</span>
-              <span className="truncate text-sm text-muted-foreground">{m.costCenter ?? '—'}</span>
+              <span data-col="Categoría" className="truncate font-medium text-foreground">
+                {m.category}
+              </span>
+              <span data-col="Descripción" className="truncate text-sm text-muted-foreground">
+                {m.description ?? '—'}
+              </span>
+              <span data-col="Centro" className="truncate text-sm text-muted-foreground">
+                {m.costCenter ?? '—'}
+              </span>
               <span
-                className={`text-right font-bold ${
+                data-col="Monto"
+                className={`font-bold md:text-right ${
                   m.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
                 }`}
               >
@@ -320,8 +324,12 @@ export function FinancePage() {
               </span>
               <button
                 onClick={() => void handleDelete(m)}
-                className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
+                className={cn(
+                  iconActionClass,
+                  'self-end text-muted-foreground/50 hover:text-destructive md:self-auto',
+                )}
                 title="Eliminar"
+                aria-label={`Eliminar el movimiento ${m.category}`}
               >
                 <Trash2 className="h-5 w-5" />
               </button>

@@ -31,8 +31,9 @@ import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Button } from '@/components/ui/button';
+import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Textarea, Select, Field } from '@/components/ui/input';
+import { LoadingCard } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
 
 type Tab = 'sinigan' | 'vaccinations' | 'gsmi';
@@ -540,7 +541,7 @@ function GsmiTab() {
       )}
 
       {isLoading ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">Cargando…</Card>
+        <LoadingCard label="Cargando las guías…" />
       ) : guides.length === 0 ? (
         <EmptyState
           icon={Truck}
@@ -549,7 +550,7 @@ function GsmiTab() {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="grid grid-cols-[1.5fr_1fr_2fr_1fr_1fr_auto] gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground">
+          <div className="hidden gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid md:grid-cols-[1.5fr_1fr_2fr_1fr_1fr_auto]">
             <span>Número</span>
             <span>Fecha</span>
             <span>Destino</span>
@@ -560,26 +561,31 @@ function GsmiTab() {
           {guides.map((g) => (
             <div
               key={g.id}
-              className="grid grid-cols-[1.5fr_1fr_2fr_1fr_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50"
+              className="fila-tabla gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50 md:grid md:grid-cols-[1.5fr_1fr_2fr_1fr_1fr_auto] md:items-center"
             >
-              <span className="font-medium text-foreground">{g.guideNumber}</span>
-              <span className="text-sm text-muted-foreground">
+              <span className="font-semibold text-foreground">{g.guideNumber}</span>
+              <span data-col="Fecha" className="text-sm text-muted-foreground">
                 {new Date(g.guideDate).toLocaleDateString('es-CO')}
               </span>
-              <span className="truncate text-sm text-muted-foreground">
+              <span data-col="Destino" className="truncate text-sm text-muted-foreground">
                 {g.destinationName}
                 {g.destinationCity && <span className="text-muted-foreground/70"> · {g.destinationCity}</span>}
               </span>
-              <span className="text-sm text-muted-foreground">{g.headCount} cabezas</span>
-              <Badge variant={g.status === 'ISSUED' ? 'success' : 'neutral'} className="w-fit">
-                {g.status === 'ISSUED' ? 'Emitida' : g.status}
-              </Badge>
+              <span data-col="Animales" className="text-sm text-muted-foreground">
+                {g.headCount} cabezas
+              </span>
+              <span data-col="Estado">
+                <Badge variant={g.status === 'ISSUED' ? 'success' : 'neutral'} className="w-fit">
+                  {g.status === 'ISSUED' ? 'Emitida' : g.status}
+                </Badge>
+              </span>
               <button
                 onClick={() => setDetailId(g.id)}
-                className="text-primary hover:text-primary/80"
+                className={cn(iconActionClass, 'self-end text-primary hover:text-primary/80 md:self-auto')}
                 title="Ver detalle"
+                aria-label={`Ver el detalle de la guía ${g.guideNumber}`}
               >
-                <FileText className="h-4 w-4" />
+                <FileText className="h-5 w-5" />
               </button>
             </div>
           ))}
@@ -603,11 +609,16 @@ function GsmiTab() {
                   Fecha {new Date(detail.guideDate).toLocaleDateString('es-CO')} · {detail.headCount} cabezas
                 </p>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setDetailId(null)}>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setDetailId(null)}
+                aria-label="Cerrar el detalle de la guía"
+              >
                 <X className="h-5 w-5" />
               </Button>
             </div>
-            <div className="mb-4 grid grid-cols-2 gap-3 text-sm">
+            <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div>
                 <p className="text-xs font-medium uppercase text-muted-foreground">Destino</p>
                 <p className="text-foreground">{detail.destinationName}</p>

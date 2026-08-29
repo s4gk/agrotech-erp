@@ -32,6 +32,8 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
+import { MoneyInput } from '@/components/ui/money-input';
+import { LoadingCard } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
 
 const TYPE_LABELS: Record<SaleType, string> = {
@@ -191,7 +193,7 @@ export function SalesPage() {
       />
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
         <StatCard
           label="Ingresos YTD"
           value={profitability ? formatCurrency(profitability.ytdRevenue) : '—'}
@@ -280,7 +282,7 @@ export function SalesPage() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Precio unitario *">
-                <Input type="number" step="0.01" min="0" {...register('unitPrice')} />
+                <MoneyInput {...register('unitPrice')} />
               </Field>
               <Field label="N° factura">
                 <Input {...register('invoiceNumber')} />
@@ -379,7 +381,7 @@ export function SalesPage() {
       )}
 
       {isLoading ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">Cargando…</Card>
+        <LoadingCard label="Cargando las ventas…" />
       ) : sales.length === 0 ? (
         <EmptyState
           icon={Receipt}
@@ -388,7 +390,7 @@ export function SalesPage() {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="grid grid-cols-[1fr_1fr_2fr_1fr_1fr_auto] gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground">
+          <div className="hidden gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid md:grid-cols-[1fr_1fr_2fr_1fr_1fr_auto]">
             <span>Fecha</span>
             <span>Tipo</span>
             <span>Cliente</span>
@@ -401,29 +403,31 @@ export function SalesPage() {
             return (
               <div
                 key={s.id}
-                className="grid grid-cols-[1fr_1fr_2fr_1fr_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50"
+                className="fila-tabla gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50 md:grid md:grid-cols-[1fr_1fr_2fr_1fr_1fr_auto] md:items-center"
               >
-                <span className="text-sm text-muted-foreground">
+                <span data-col="Fecha" className="text-sm text-muted-foreground">
                   {new Date(s.saleDate).toLocaleDateString('es-CO')}
                 </span>
-                <Badge variant="neutral" className="w-fit">
-                  <Icon className="h-3 w-3" />
-                  {TYPE_LABELS[s.saleType]}
-                </Badge>
-                <span className="inline-flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+                <span data-col="Tipo">
+                  <Badge variant="neutral" className="w-fit">
+                    <Icon className="h-3 w-3" />
+                    {TYPE_LABELS[s.saleType]}
+                  </Badge>
+                </span>
+                <span data-col="Cliente" className="min-w-0 text-sm text-muted-foreground">
                   {s.counterparty?.legalName ? (
-                    <>
-                      <Building2 className="h-3 w-3 text-muted-foreground" />
-                      {s.counterparty.legalName}
-                    </>
+                    <span className="flex items-center gap-1.5">
+                      <Building2 className="h-3 w-3 shrink-0 text-muted-foreground" />
+                      <span className="truncate">{s.counterparty.legalName}</span>
+                    </span>
                   ) : (
                     '—'
                   )}
                 </span>
-                <span className="text-sm text-foreground">
+                <span data-col="Cantidad" className="text-sm text-foreground">
                   {Number(s.quantity)} {s.unit}
                 </span>
-                <span className="flex flex-col items-end gap-0.5 text-right">
+                <span data-col="Total" className="flex flex-col items-start gap-0.5 md:items-end md:text-right">
                   <span className="font-bold text-primary">
                     {formatCurrency(Number(s.totalAmount))}
                   </span>
@@ -445,7 +449,11 @@ export function SalesPage() {
                 </span>
                 <button
                   onClick={() => deleteMutation.mutate(s.id)}
-                  className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
+                  aria-label={`Eliminar la venta del ${new Date(s.saleDate).toLocaleDateString('es-CO')}`}
+                  className={cn(
+                    iconActionClass,
+                    'self-end text-muted-foreground/50 hover:text-destructive md:self-auto',
+                  )}
                 >
                   <Trash2 className="h-5 w-5" />
                 </button>

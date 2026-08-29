@@ -21,6 +21,7 @@ import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { LoadingCard } from '@/components/ui/loading';
 import { parseLocalDate } from '@/lib/dates';
 
 const KIND_LABELS: Record<CounterpartyKind, string> = {
@@ -172,7 +173,7 @@ export function CounterpartiesPage() {
                 <Input {...register('legalName')} />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Nombre comercial">
                 <Input {...register('tradeName')} />
               </Field>
@@ -180,7 +181,7 @@ export function CounterpartiesPage() {
                 <Input {...register('taxId')} placeholder={profile.taxIdExample} />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Contacto">
                 <Input {...register('contactName')} />
               </Field>
@@ -188,7 +189,7 @@ export function CounterpartiesPage() {
                 <Input {...register('phone')} />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Email" error={errors.email?.message}>
                 <Input type="email" {...register('email')} />
               </Field>
@@ -212,7 +213,7 @@ export function CounterpartiesPage() {
       )}
 
       {isLoading ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">Cargando…</Card>
+        <LoadingCard label="Cargando clientes y proveedores…" />
       ) : list.length === 0 ? (
         <EmptyState
           icon={Building2}
@@ -220,7 +221,7 @@ export function CounterpartiesPage() {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground">
+          <div className="hidden gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
             <span>Razón social</span>
             <span>Tipo</span>
             <span>{profile.taxIdLabel}</span>
@@ -231,34 +232,49 @@ export function CounterpartiesPage() {
           {list.map((c) => (
             <div
               key={c.id}
-              className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50"
+              className="fila-tabla gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50 md:grid md:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] md:items-center"
             >
-              <button onClick={() => setDetailId(c.id)} className="min-w-0 text-left">
-                <p className="truncate font-medium text-foreground hover:text-primary">
+              <button
+                onClick={() => setDetailId(c.id)}
+                className="min-w-0 text-left"
+                aria-label={`Ver la ficha de ${c.legalName}`}
+              >
+                <p className="truncate font-semibold text-foreground hover:text-primary">
                   {c.legalName}
                 </p>
                 {c.tradeName && (
                   <p className="truncate text-sm text-muted-foreground">{c.tradeName}</p>
                 )}
               </button>
-              <Badge variant={KIND_VARIANTS[c.kind]} className="w-fit">
-                {c.kind === 'SUPPLIER' ? <Truck className="h-3 w-3" /> : <Building2 className="h-3 w-3" />}
-                {KIND_LABELS[c.kind]}
-              </Badge>
-              <span className="truncate text-sm text-muted-foreground">{c.taxId ?? '—'}</span>
-              <div className="truncate text-sm text-muted-foreground">
+              <span data-col="Tipo">
+                <Badge variant={KIND_VARIANTS[c.kind]} className="w-fit">
+                  {c.kind === 'SUPPLIER' ? <Truck className="h-3 w-3" /> : <Building2 className="h-3 w-3" />}
+                  {KIND_LABELS[c.kind]}
+                </Badge>
+              </span>
+              <span data-col={profile.taxIdLabel} className="truncate text-sm text-muted-foreground">
+                {c.taxId ?? '—'}
+              </span>
+              <div data-col="Contacto" className="truncate text-sm text-muted-foreground">
                 {c.contactName && <p className="truncate">{c.contactName}</p>}
                 {c.phone && (
                   <p className="inline-flex items-center gap-1 text-muted-foreground">
                     <Phone className="h-3 w-3" /> {c.phone}
                   </p>
                 )}
+                {!c.contactName && !c.phone && '—'}
               </div>
-              <span className="text-sm text-muted-foreground">{c._count?.sales ?? 0}</span>
+              <span data-col="Ventas" className="text-sm text-muted-foreground">
+                {c._count?.sales ?? 0}
+              </span>
               <button
                 onClick={() => void handleDelete(c)}
-                className={cn(iconActionClass, 'text-muted-foreground/50 hover:text-destructive')}
+                className={cn(
+                  iconActionClass,
+                  'self-end text-muted-foreground/50 hover:text-destructive md:self-auto',
+                )}
                 title="Eliminar"
+                aria-label={`Eliminar a ${c.legalName}`}
               >
                 <Trash2 className="h-5 w-5" />
               </button>
@@ -293,7 +309,7 @@ export function CounterpartiesPage() {
               </button>
             </div>
 
-            <div className="mb-5 grid grid-cols-2 gap-3 text-sm">
+            <div className="mb-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <InfoRow label="Contacto" value={detail.contactName} />
               <InfoRow label="Teléfono" value={detail.phone} icon={Phone} />
               <InfoRow label="Email" value={detail.email} icon={Mail} />
