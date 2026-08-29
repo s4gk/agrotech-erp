@@ -12,7 +12,10 @@ import {
   Droplet,
   Beef as BeefIcon,
 } from 'lucide-react';
-import { useAnimals } from '@/hooks/useAnimals';
+import { useAnimals, useHerd } from '@/hooks/useAnimals';
+import { usePaddocks } from '@/hooks/usePaddocks';
+import { useBatch, useBatches } from '@/hooks/useBatches';
+import { ageInMonths, animalTag, compareByTag, formatAge } from '@/lib/animals';
 import {
   useRegisterVaccination,
   useRegisterTreatment,
@@ -80,6 +83,8 @@ const treatmentSchema = z.object({
 type TreatmentForm = z.infer<typeof treatmentSchema>;
 
 const ROUTES = ['Subcutánea', 'Intramuscular', 'Oral', 'Intranasal', 'Intravenosa'];
+
+const SIN_POTRERO = 'SIN_POTRERO';
 
 export function HealthPage() {
   const { farmId } = useParams<{ farmId: string }>();
@@ -284,9 +289,26 @@ function AlertsPanel({ farmId }: { farmId: string }) {
 
 // ─── VACCINATION FORM ────────────────────────────────────────────────────────
 
+/**
+ * A quién se vacuna.
+ *
+ * El caso real es "vacunar el potrero de la loma" o "los terneros de menos de
+ * ocho meses", y lo único que había era un buscador por chapeta: para vacunar
+ * cuarenta animales había que acordarse de las cuarenta chapetas. Con los
+ * filtros de aquí más "Seleccionar los filtrados", un potrero entero entra en
+ * dos toques.
+ *
+ * Los filtros trabajan sobre el hato cacheado en IndexedDB, así que también
+ * funcionan en el corral sin señal.
+ */
 function VaccinationForm({ farmId }: { farmId: string }) {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
+  const [paddockId, setPaddockId] = useState('');
+  const [batchId, setBatchId] = useState('');
+  const [sexo, setSexo] = useState('');
+  const [edadMin, setEdadMin] = useState('');
+  const [edadMax, setEdadMax] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -294,8 +316,45 @@ function VaccinationForm({ farmId }: { farmId: string }) {
     return () => clearTimeout(t);
   }, [search]);
 
-  const { data } = useAnimals(farmId, { limit: 500, search: debounced || undefined });
-  const animals = data?.data ?? [];
+  const { data: herd } = useHerd(farmId);
+  const { data: paddocks = [] } = usePaddocks(farmId);
+  const { data: batches = [] } = useBatches(farmId);
+  const { data: batchDetail } = useBatch(batchId || null);
+
+  const batchMembers = useMemo(
+    () => (batchId ? new Set((batchDetail?.memberships ?? []).map((m) => m.animal.id)) : null),
+    [batchId, batchDetail],
+  );
+
+  const animals = useMemo(() => {
+    let list = (herd ?? []).filter((a) => a.isActive).sort(compareByTag);
+    const q = debounced.trim().toLowerCase();
+    if (q) {
+      list = list.filter((a) =>
+        `${a.officialTag ?? ''} ${a.privateTag ?? ''} ${a.name ?? ''}`.toLowerCase().includes(q),
+      );
+    }
+    if (paddockId === SIN_POTRERO) list = list.filter((a) => !a.paddock);
+    else if (paddockId) list = list.filter((a) => a.paddock?.id === paddockId);
+    if (batchMembers) list = list.filter((a) => batchMembers.has(a.id));
+    if (sexo) list = list.filter((a) => a.sex === sexo);
+    const min = edadMin === '' ? null : Number(edadMin);
+    const max = edadMax === '' ? null : Number(edadMax);
+    if (min != null || max != null) {
+      list = list.filter((a) => {
+        const m = ageInMonths(a.birthDate);
+        // Sin fecha de nacimiento no se puede afirmar la edad: fuera del filtro,
+        // que es mejor que meterle una vacuna de ternero a una vaca de ocho años.
+        if (m == null) return false;
+        if (min != null && m < min) return false;
+        if (max != null && m > max) return false;
+        return true;
+      });
+    }
+    return list;
+  }, [herd, debounced, paddockId, batchMembers, sexo, edadMin, edadMax]);
+
+  const hayFiltros = !!(debounced || paddockId || batchId || sexo || edadMin || edadMax);
 
   const mutation = useRegisterVaccination();
   const { register, handleSubmit, reset, formState: { errors } } = useForm<VaccinationForm>({
@@ -315,8 +374,13 @@ function VaccinationForm({ farmId }: { farmId: string }) {
     });
   }
 
+  /** Suma los filtrados a lo que ya había: se pueden juntar dos potreros. */
   function selectAll() {
-    setSelected(new Set(animals.map((a) => a.id)));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      animals.forEach((a) => next.add(a.id));
+      return next;
+    });
   }
   function clearAll() {
     setSelected(new Set());
@@ -364,8 +428,8 @@ function VaccinationForm({ farmId }: { farmId: string }) {
           </span>
         </h2>
 
-        <div className="mb-3 flex gap-2">
-          <div className="relative flex-1">
+        <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
@@ -374,20 +438,72 @@ function VaccinationForm({ farmId }: { farmId: string }) {
               className="pl-9"
             />
           </div>
-          <Button type="button" variant="outline" size="sm" onClick={selectAll}>
-            Seleccionar todos
+          <Select value={paddockId} onChange={(e) => setPaddockId(e.target.value)} aria-label="Potrero">
+            <option value="">Todos los potreros</option>
+            <option value={SIN_POTRERO}>Sin potrero asignado</option>
+            {paddocks.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ({p.headCount})
+              </option>
+            ))}
+          </Select>
+          <Select value={batchId} onChange={(e) => setBatchId(e.target.value)} aria-label="Lote">
+            <option value="">Todos los lotes</option>
+            {batches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name ?? b.code}
+              </option>
+            ))}
+          </Select>
+          <Select value={sexo} onChange={(e) => setSexo(e.target.value)} aria-label="Sexo">
+            <option value="">Machos y hembras</option>
+            <option value="FEMALE">Solo hembras</option>
+            <option value="MALE">Solo machos</option>
+          </Select>
+        </div>
+
+        <div className="mb-3 flex flex-wrap items-end gap-2">
+          <Field label="Edad desde (meses)" className="w-36">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={edadMin}
+              onChange={(e) => setEdadMin(e.target.value)}
+              placeholder="0"
+            />
+          </Field>
+          <Field label="Edad hasta (meses)" className="w-36">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min="0"
+              value={edadMax}
+              onChange={(e) => setEdadMax(e.target.value)}
+              placeholder="Sin tope"
+            />
+          </Field>
+          <Button type="button" variant="outline" size="sm" onClick={selectAll} className="mb-1">
+            Seleccionar los {animals.length} filtrados
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={clearAll}>
-            Limpiar
+          <Button type="button" variant="outline" size="sm" onClick={clearAll} className="mb-1">
+            Limpiar selección
           </Button>
         </div>
 
-        <div className="max-h-60 overflow-auto rounded-lg border border-border">
+        <p className="mb-2 text-sm text-muted-foreground">
+          {hayFiltros
+            ? `${animals.length} de ${(herd ?? []).length} animales pasan el filtro.`
+            : `${animals.length} animales en el hato.`}
+        </p>
+
+        <div className="max-h-72 overflow-auto rounded-lg border border-border">
           {animals.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Sin resultados</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Ningún animal con esos filtros
+            </p>
           ) : (
             animals.map((a) => {
-              const tag = a.officialTag ?? a.privateTag ?? '(sin chapeta)';
               const checked = selected.has(a.id);
               return (
                 <label
@@ -403,10 +519,12 @@ function VaccinationForm({ farmId }: { farmId: string }) {
                     onChange={() => toggle(a.id)}
                     className="h-5 w-5 rounded border-input text-primary"
                   />
-                  <span className="font-medium text-foreground">{tag}</span>
-                  {a.name && <span className="text-muted-foreground">· {a.name}</span>}
-                  <span className="ml-auto text-sm text-muted-foreground">
-                    {a.sex === 'FEMALE' ? 'Hembra' : 'Macho'} {a.breed ? `· ${a.breed}` : ''}
+                  <span className="font-medium text-foreground">{animalTag(a)}</span>
+                  {a.name && <span className="truncate text-muted-foreground">· {a.name}</span>}
+                  <span className="ml-auto flex shrink-0 gap-3 text-sm text-muted-foreground">
+                    <span>{formatAge(a.birthDate)}</span>
+                    <span>{a.sex === 'FEMALE' ? 'Hembra' : 'Macho'}</span>
+                    <span className="hidden sm:inline">{a.paddock?.name ?? 'Sin potrero'}</span>
                   </span>
                 </label>
               );
