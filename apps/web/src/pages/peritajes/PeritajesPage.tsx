@@ -64,7 +64,7 @@ export function PeritajesPage() {
   // para que no se borre el equivocado de una lista de veinte.
   async function handleDelete(p: { id: string; peritajeNumber: string; status: string }) {
     const ok = await confirm({
-      title: `¿Borrar el peritaje ${p.peritajeNumber}?`,
+      title: `¿Borrar el acta ${p.peritajeNumber}?`,
       description:
         p.status === 'SIGNED'
           ? 'Está firmado. Se perderán las respuestas, las fotos y la firma.'
@@ -75,9 +75,9 @@ export function PeritajesPage() {
     if (!ok) return;
     try {
       await deleteMutation.mutateAsync(p.id);
-      toast.ok(`Se borró el peritaje ${p.peritajeNumber}.`);
+      toast.ok(`Se borró el acta ${p.peritajeNumber}.`);
     } catch {
-      toast.error(`No se pudo borrar el peritaje ${p.peritajeNumber}.`);
+      toast.error(`No se pudo borrar el acta ${p.peritajeNumber}.`);
     }
   }
 
@@ -96,12 +96,12 @@ export function PeritajesPage() {
     <PageContainer>
       <PageHeader
         icon={ClipboardList}
-        title="Peritajes"
-        description="Dictámenes técnicos: valuación, mortalidad, garantía bancaria. Forms dinámicos por tipo."
+        title="Actas"
+        description="Actas técnicas firmadas: avalúo, mortalidad, garantía bancaria. Cada tipo pide lo suyo."
         actions={
           <Button onClick={() => setShowForm((v) => !v)}>
             <Plus className="h-4 w-4" />
-            Nuevo peritaje
+            Nueva acta
           </Button>
         }
       />
@@ -119,7 +119,7 @@ export function PeritajesPage() {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por número, perito o tipo…"
+          placeholder="Buscar por número, perito o tipo de acta…"
           className="pl-9"
         />
       </div>
@@ -131,7 +131,7 @@ export function PeritajesPage() {
           icon={ClipboardList}
           title={
             peritajes.length === 0
-              ? 'Aún no hay peritajes registrados.'
+              ? 'Aún no hay actas registradas.'
               : 'Sin resultados para tu búsqueda.'
           }
         />
@@ -319,14 +319,14 @@ function CreatePeritajeForm({
     toast.ok(
       targetStatus === 'DRAFT'
         ? `Borrador ${peritajeNumber} guardado.`
-        : `Peritaje ${peritajeNumber} guardado.`,
+        : `Acta ${peritajeNumber} guardada.`,
     );
   }
 
   return (
     <Card className="space-y-5 p-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-foreground">Nuevo peritaje</h2>
+        <h2 className="font-semibold text-foreground">Nueva acta</h2>
         <button
           onClick={onClose}
           aria-label="Cerrar"
@@ -337,7 +337,7 @@ function CreatePeritajeForm({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="Tipo de peritaje *">
+        <Field label="Tipo de acta *">
           <Select
             value={schemaId}
             onChange={(e) => {
@@ -369,7 +369,7 @@ function CreatePeritajeForm({
       {!!schema && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Field label="N° peritaje *">
+            <Field label="N° del acta *">
               <Input
                 value={peritajeNumber}
                 onChange={(e) => setPeritajeNumber(e.target.value)}
@@ -420,7 +420,7 @@ function CreatePeritajeForm({
           <Card className="p-4">
             <Label className="mb-2 inline-flex items-center gap-2">
               <Camera className="h-4 w-4 text-muted-foreground" />
-              Fotos del peritaje ({photos.length})
+              Fotos del acta ({photos.length})
             </Label>
             <Button asChild variant="outline" size="sm">
               <label htmlFor="photo-upload" className="cursor-pointer">
@@ -482,7 +482,7 @@ function CreatePeritajeForm({
           {createMutation.isError && (
             <p className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {((createMutation.error as { response?: { data?: { message?: string } } })?.response?.data?.message) ??
-                'No se pudo guardar el peritaje.'}
+                'No se pudo guardar el acta.'}
             </p>
           )}
 

@@ -35,7 +35,7 @@ export function PeritajeDetailPage() {
   if (!peritaje) {
     return (
       <div className="py-20 text-center text-muted-foreground">
-        Peritaje no encontrado.{' '}
+        Acta no encontrada.{' '}
         <Link to="/peritajes" className="text-primary hover:underline">
           Volver al listado
         </Link>
@@ -233,7 +233,7 @@ export function PeritajeDetailPage() {
                   className="mt-2"
                 >
                   <PenLine className="h-3 w-3" />
-                  Firmar peritaje
+                  Firmar el acta
                 </Button>
               )}
               {/* En impresión, deja un cuadro con línea */}
