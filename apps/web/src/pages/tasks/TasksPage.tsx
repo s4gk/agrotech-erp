@@ -84,6 +84,19 @@ export function TasksPage() {
   // real espera ocho segundos detrás del Deshacer.
   const deferred = useDeferredDelete({ onCommit: (id) => deleteMutation.mutate(id) });
 
+  /**
+   * Marcar hecha sin arrastrar. El tablero se maneja bien con el ratón, pero en
+   * el celular arrastrar una tarjeta a otra columna con el dedo mojado no sale:
+   * la tarea se quedaba pendiente aunque estuviera hecha desde las seis.
+   */
+  function handleDone(task: Task) {
+    const antes = task.status;
+    updateMutation.mutate({ id: task.id, status: 'DONE' });
+    toast.undo(`"${task.title}" queda hecha.`, () => {
+      updateMutation.mutate({ id: task.id, status: antes });
+    });
+  }
+
   async function handleDelete(task: Task) {
     const ok = await confirm({
       title: '¿Borrar esta tarea?',
@@ -144,7 +157,7 @@ export function TasksPage() {
       <PageHeader
         icon={ListTodo}
         title="Tareas del día"
-        description="Arrastra las tarjetas entre columnas para cambiar el estado."
+        description="Toca el visto para darla por hecha, o arrastra la tarjeta a otra columna."
         actions={
           <Button onClick={() => setShowForm((v) => !v)}>
             <Plus className="h-4 w-4" />
@@ -206,6 +219,7 @@ export function TasksPage() {
                 status={status}
                 tasks={(tasks?.[status] ?? []).filter((t) => !deferred.isHidden(t.id))}
                 onDelete={handleDelete}
+                onDone={handleDone}
               />
             ))}
           </div>
@@ -222,10 +236,12 @@ function KanbanColumn({
   status,
   tasks,
   onDelete,
+  onDone,
 }: {
   status: TaskStatus;
   tasks: Task[];
   onDelete: (task: Task) => void;
+  onDone: (task: Task) => void;
 }) {
   const info = STATUS_INFO[status];
   const { setNodeRef, isOver } = useDroppable({ id: status });
@@ -252,7 +268,7 @@ function KanbanColumn({
           </p>
         ) : (
           tasks.map((task) => (
-            <DraggableTask key={task.id} task={task} onDelete={onDelete} />
+            <DraggableTask key={task.id} task={task} onDelete={onDelete} onDone={onDone} />
           ))
         )}
       </div>
@@ -263,9 +279,11 @@ function KanbanColumn({
 function DraggableTask({
   task,
   onDelete,
+  onDone,
 }: {
   task: Task;
   onDelete: (task: Task) => void;
+  onDone: (task: Task) => void;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: task.id });
 
@@ -275,7 +293,12 @@ function DraggableTask({
       style={{ opacity: isDragging ? 0.4 : 1 }}
       className="touch-none"
     >
-      <TaskCardView task={task} onDelete={onDelete} dragHandleProps={{ ...attributes, ...listeners }} />
+      <TaskCardView
+        task={task}
+        onDelete={onDelete}
+        onDone={onDone}
+        dragHandleProps={{ ...attributes, ...listeners }}
+      />
     </div>
   );
 }
@@ -283,11 +306,13 @@ function DraggableTask({
 function TaskCardView({
   task,
   onDelete,
+  onDone,
   dragHandleProps,
   dragging,
 }: {
   task: Task;
   onDelete?: (task: Task) => void;
+  onDone?: (task: Task) => void;
   dragHandleProps?: React.HTMLAttributes<HTMLButtonElement>;
   dragging?: boolean;
 }) {
@@ -314,11 +339,22 @@ function TaskCardView({
           </button>
         )}
         <p className="flex-1 text-sm font-medium text-foreground">{task.title}</p>
+        {onDone && task.status !== 'DONE' && (
+          <button
+            onClick={() => onDone(task)}
+            className={cn(iconActionClass, 'text-muted-foreground/60 hover:bg-emerald-500/10 hover:text-emerald-600')}
+            title="Marcar como hecha"
+            aria-label={`Marcar "${task.title}" como hecha`}
+          >
+            <CheckCircle2 className="h-5 w-5" />
+          </button>
+        )}
         {onDelete && (
           <button
             onClick={() => onDelete(task)}
             className={cn(iconActionClass, 'text-muted-foreground/40 hover:text-destructive')}
             title="Eliminar"
+            aria-label={`Eliminar "${task.title}"`}
           >
             <Trash2 className="h-5 w-5" />
           </button>
