@@ -4,10 +4,10 @@ generator client {
 }
 
 datasource db {
-  provider   = "postgresql"
-  url        = env("DATABASE_URL")
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
   shadowDatabaseUrl = env("DATABASE_SHADOW_URL")
-  extensions = [uuidOssp(map: "uuid-ossp"), pgcrypto]
+  extensions        = [uuidOssp(map: "uuid-ossp"), pgcrypto]
 }
 
 // ─── MULTI-TENANCY ──────────────────────────────────────────────────────────
@@ -15,24 +15,24 @@ datasource db {
 model Organization {
   id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   name      String
-  taxId     String?  @map("tax_id")       // NIT en Colombia
+  taxId     String?  @map("tax_id") // NIT en Colombia
   country   String   @default("CO")
   currency  String   @default("COP")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  users  OrganizationUser[]
-  farms  Farm[]
+  users OrganizationUser[]
+  farms Farm[]
 
   @@map("organizations")
 }
 
 model OrganizationUser {
-  id             String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId String       @map("organization_id") @db.Uuid
-  userId         String       @map("user_id") @db.Uuid
-  role           UserRole     @default(WORKER)
-  createdAt      DateTime     @default(now()) @map("created_at")
+  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  role           UserRole @default(WORKER)
+  createdAt      DateTime @default(now()) @map("created_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -63,12 +63,12 @@ model User {
 }
 
 model RefreshToken {
-  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-  tokenHash String   @map("token_hash")
-  expiresAt DateTime @map("expires_at")
+  id        String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
-  createdAt DateTime @default(now()) @map("created_at")
+  createdAt DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -94,27 +94,27 @@ model Farm {
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  animals      Animal[]
-  kpiSnapshots FarmKpiSnapshot[]
-  milkingSessions  MilkingSession[]
-  bulkTankReadings BulkTankReading[]
-  milkTanks        MilkTank[]
-  batches          AnimalBatch[]
+  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  animals             Animal[]
+  kpiSnapshots        FarmKpiSnapshot[]
+  milkingSessions     MilkingSession[]
+  bulkTankReadings    BulkTankReading[]
+  milkTanks           MilkTank[]
+  batches             AnimalBatch[]
   rfidReaderLocations RfidReaderLocation[]
-  notifications      Notification[]
-  paddocks           Paddock[]
-  supplies           Supply[]
-  feedIngredients    FeedIngredient[]
-  workers            Worker[]
-  tasks              Task[]
-  financialMovements FinancialMovement[]
-  sales              Sale[]
-  payments           Payment[]
-  purchases          Purchase[]
-  peritajes          Peritaje[]
-  milkDailyByAnimal  MilkDailyByAnimal[]
-  milkDailyByFarm    MilkDailyByFarm[]
+  notifications       Notification[]
+  paddocks            Paddock[]
+  supplies            Supply[]
+  feedIngredients     FeedIngredient[]
+  workers             Worker[]
+  tasks               Task[]
+  financialMovements  FinancialMovement[]
+  sales               Sale[]
+  payments            Payment[]
+  purchases           Purchase[]
+  peritajes           Peritaje[]
+  milkDailyByAnimal   MilkDailyByAnimal[]
+  milkDailyByFarm     MilkDailyByFarm[]
 
   @@index([organizationId])
   @@map("farms")
@@ -123,35 +123,43 @@ model Farm {
 // ─── ANIMALS ────────────────────────────────────────────────────────────────
 
 model Animal {
-  id                  String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId      String      @map("organization_id") @db.Uuid
-  farmId              String      @map("farm_id") @db.Uuid
-  officialTag         String?     @map("official_tag")    // Chapeta SINIGÁN
-  privateTag          String?     @map("private_tag")     // Chapeta particular
-  name                String?
-  breed               String?
-  sex                 AnimalSex
-  birthDate           DateTime?   @map("birth_date")
-  color               String?
-  marks               String?
-  brandMark           String?     @map("brand_mark")
-  currentWeightKg     Decimal?    @map("current_weight_kg") @db.Decimal(8, 2)
-  dailyWeightGainKg   Decimal?    @map("daily_weight_gain_kg") @db.Decimal(6, 4)
-  femaleStatus        FemaleAnimalStatus? @map("female_status")
-  maleStatus          MaleAnimalStatus?   @map("male_status")
-  sireId              String?     @map("sire_id") @db.Uuid  // Padre
-  damId               String?     @map("dam_id") @db.Uuid   // Madre
-  isActive            Boolean     @default(true) @map("is_active")
-  milkWithholdUntil   DateTime?   @map("milk_withhold_until")
-  meatWithholdUntil   DateTime?   @map("meat_withhold_until")
-  createdAt           DateTime    @default(now()) @map("created_at")
-  updatedAt           DateTime    @updatedAt @map("updated_at")
+  id                String              @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId    String              @map("organization_id") @db.Uuid
+  farmId            String              @map("farm_id") @db.Uuid
+  officialTag       String?             @map("official_tag") // Chapeta SINIGÁN
+  privateTag        String?             @map("private_tag") // Chapeta particular
+  name              String?
+  breed             String?
+  sex               AnimalSex
+  birthDate         DateTime?           @map("birth_date")
+  color             String?
+  marks             String?
+  brandMark         String?             @map("brand_mark")
+  currentWeightKg   Decimal?            @map("current_weight_kg") @db.Decimal(8, 2)
+  dailyWeightGainKg Decimal?            @map("daily_weight_gain_kg") @db.Decimal(6, 4)
+  femaleStatus      FemaleAnimalStatus? @map("female_status")
+  maleStatus        MaleAnimalStatus?   @map("male_status")
+  sireId            String?             @map("sire_id") @db.Uuid // Padre
+  damId             String?             @map("dam_id") @db.Uuid // Madre
+  isActive          Boolean             @default(true) @map("is_active")
+  milkWithholdUntil DateTime?           @map("milk_withhold_until")
+  meatWithholdUntil DateTime?           @map("meat_withhold_until")
+  /// Potrero donde está el animal HOY. La verdad histórica vive en animal_movements.
+  paddockId         String?             @map("paddock_id") @db.Uuid
+  /// Motivo por el que el animal salió del hato. Sustituye al borrado blando a secas:
+  /// isActive=false sin motivo no distingue una venta de una muerte.
+  exitReason        AnimalExitReason?   @map("exit_reason")
+  exitDate          DateTime?           @map("exit_date")
+  exitNotes         String?             @map("exit_notes")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
 
-  farm   Farm   @relation(fields: [farmId], references: [id])
-  sire   Animal? @relation("Sire", fields: [sireId], references: [id])
-  dam    Animal? @relation("Dam", fields: [damId], references: [id])
-  sireOf Animal[] @relation("Sire")
-  damOf  Animal[] @relation("Dam")
+  farm    Farm     @relation(fields: [farmId], references: [id])
+  paddock Paddock? @relation(fields: [paddockId], references: [id], onDelete: SetNull)
+  sire    Animal?  @relation("Sire", fields: [sireId], references: [id])
+  dam     Animal?  @relation("Dam", fields: [damId], references: [id])
+  sireOf  Animal[] @relation("Sire")
+  damOf   Animal[] @relation("Dam")
 
   events AnimalEvent[]
   photos AnimalPhoto[]
@@ -163,12 +171,46 @@ model Animal {
   batchesSired     AnimalBatch[]     @relation("BatchSire")
   rfidAssignments  RfidAssignment[]
   rfidReadEvents   RfidReadEvent[]
+  movements        AnimalMovement[]
 
   @@index([organizationId])
   @@index([farmId])
   @@index([officialTag])
   @@index([organizationId, isActive])
+  @@index([paddockId])
   @@map("animals")
+}
+
+enum AnimalExitReason {
+  SALE
+  DEATH
+  THEFT
+  CULL
+}
+
+/// Historial de traslados entre potreros. Append-only: un animal puede pasar por
+/// muchos potreros y `animals.paddock_id` solo guarda el último.
+model AnimalMovement {
+  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  animalId       String   @map("animal_id") @db.Uuid
+  fromPaddockId  String?  @map("from_paddock_id") @db.Uuid
+  toPaddockId    String?  @map("to_paddock_id") @db.Uuid
+  movedAt        DateTime @map("moved_at")
+  reason         String?
+  notes          String?
+  createdById    String?  @map("created_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  animal      Animal   @relation(fields: [animalId], references: [id], onDelete: Cascade)
+  fromPaddock Paddock? @relation("MovementFrom", fields: [fromPaddockId], references: [id], onDelete: SetNull)
+  toPaddock   Paddock? @relation("MovementTo", fields: [toPaddockId], references: [id], onDelete: SetNull)
+
+  @@index([animalId, movedAt])
+  @@index([organizationId, movedAt])
+  @@index([toPaddockId])
+  @@index([fromPaddockId])
+  @@map("animal_movements")
 }
 
 // ─── ANIMAL EVENTS (append-only, base del offline sync) ─────────────────────
@@ -182,22 +224,22 @@ model AnimalEvent {
   schemaVersion  Int             @default(1) @map("schema_version")
   // eventDate = occurredAt (cuándo pasó), createdAt = recordedAt (cuándo se persistió)
   eventDate      DateTime        @map("event_date")
-  data           Json            // Payload tipado del evento
+  data           Json // Payload tipado del evento
   notes          String?
   createdById    String?         @map("created_by_id") @db.Uuid // actorId
   createdAt      DateTime        @default(now()) @map("created_at")
 
   // ── Event sourcing: orden, procedencia, integridad ──
-  sequence       Int?            // versión monotónica por animal (la asigna un trigger)
-  globalPosition BigInt          @default(autoincrement()) @map("global_position") // orden total
-  source         EventSource     @default(WEB)
-  deviceId       String?         @map("device_id")
-  correlationId  String?         @map("correlation_id") @db.Uuid
-  causationId    String?         @map("causation_id") @db.Uuid
-  ipAddress      String?         @map("ip_address")
-  idempotencyKey String?         @map("idempotency_key")
-  prevHash       String?         @map("prev_hash")
-  hash           String?         // cadena de integridad (la calcula un trigger)
+  sequence       Int? // versión monotónica por animal (la asigna un trigger)
+  globalPosition BigInt      @default(autoincrement()) @map("global_position") // orden total
+  source         EventSource @default(WEB)
+  deviceId       String?     @map("device_id")
+  correlationId  String?     @map("correlation_id") @db.Uuid
+  causationId    String?     @map("causation_id") @db.Uuid
+  ipAddress      String?     @map("ip_address")
+  idempotencyKey String?     @map("idempotency_key")
+  prevHash       String?     @map("prev_hash")
+  hash           String? // cadena de integridad (la calcula un trigger)
 
   animal Animal @relation(fields: [animalId], references: [id])
 
@@ -317,21 +359,21 @@ enum AnimalEventType {
 // ─── NOTIFICATIONS ──────────────────────────────────────────────────────────
 
 model Notification {
-  id             String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId String           @map("organization_id") @db.Uuid
-  userId         String?          @map("user_id") @db.Uuid
+  id             String               @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  userId         String?              @map("user_id") @db.Uuid
   type           NotificationType
   severity       NotificationSeverity @default(INFO)
   title          String
   message        String
   link           String?
-  animalId       String?          @map("animal_id") @db.Uuid
-  farmId         String?          @map("farm_id") @db.Uuid
-  farm           Farm?          @relation(fields: [farmId], references: [id], onDelete: Restrict)
-  dedupeKey      String?          @map("dedupe_key")
-  isRead         Boolean          @default(false) @map("is_read")
-  readAt         DateTime?        @map("read_at")
-  createdAt      DateTime         @default(now()) @map("created_at")
+  animalId       String?              @map("animal_id") @db.Uuid
+  farmId         String?              @map("farm_id") @db.Uuid
+  farm           Farm?                @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  dedupeKey      String?              @map("dedupe_key")
+  isRead         Boolean              @default(false) @map("is_read")
+  readAt         DateTime?            @map("read_at")
+  createdAt      DateTime             @default(now()) @map("created_at")
 
   @@unique([organizationId, dedupeKey])
   @@index([organizationId, isRead, createdAt])
@@ -378,7 +420,7 @@ model Paddock {
   id             String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   organizationId String        @map("organization_id") @db.Uuid
   farmId         String        @map("farm_id") @db.Uuid
-  farm           Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  farm           Farm          @relation(fields: [farmId], references: [id], onDelete: Restrict)
   name           String
   hectares       Decimal?      @db.Decimal(10, 2)
   mainForage     String?       @map("main_forage")
@@ -393,8 +435,11 @@ model Paddock {
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
 
-  occupations PaddockOccupation[]
-  batches     AnimalBatch[]
+  occupations   PaddockOccupation[]
+  batches       AnimalBatch[]
+  animals       Animal[]
+  movementsFrom AnimalMovement[]    @relation("MovementFrom")
+  movementsTo   AnimalMovement[]    @relation("MovementTo")
 
   @@index([organizationId])
   @@index([farmId, status])
@@ -402,16 +447,16 @@ model Paddock {
 }
 
 model PaddockOccupation {
-  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  paddockId      String   @map("paddock_id") @db.Uuid
-  startDate      DateTime @map("start_date")
-  plannedDays    Int      @map("planned_days")
+  id             String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  paddockId      String    @map("paddock_id") @db.Uuid
+  startDate      DateTime  @map("start_date")
+  plannedDays    Int       @map("planned_days")
   actualEndDate  DateTime? @map("actual_end_date")
-  headCount      Int?     @map("head_count")
-  batchLabel     String?  @map("batch_label")
+  headCount      Int?      @map("head_count")
+  batchLabel     String?   @map("batch_label")
   notes          String?
-  createdAt      DateTime @default(now()) @map("created_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
 
   paddock Paddock @relation(fields: [paddockId], references: [id], onDelete: Cascade)
 
@@ -461,7 +506,7 @@ model FeedIngredient {
   id              String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   organizationId  String   @map("organization_id") @db.Uuid
   farmId          String?  @map("farm_id") @db.Uuid
-  farm           Farm?          @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  farm            Farm?    @relation(fields: [farmId], references: [id], onDelete: Restrict)
   name            String
   dryMatterPct    Decimal  @default(100) @map("dry_matter_pct") @db.Decimal(6, 2)
   tdnPct          Decimal  @map("tdn_pct") @db.Decimal(6, 2)
@@ -531,22 +576,22 @@ enum SupplyTransactionType {
 // ─── WORKERS + TASKS ────────────────────────────────────────────────────────
 
 model Worker {
-  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  farmId         String?  @map("farm_id") @db.Uuid
-  farm           Farm?          @relation(fields: [farmId], references: [id], onDelete: Restrict)
-  fullName       String   @map("full_name")
-  documentNumber String?  @map("document_number")
+  id             String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  farmId         String?   @map("farm_id") @db.Uuid
+  farm           Farm?     @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  fullName       String    @map("full_name")
+  documentNumber String?   @map("document_number")
   role           String?
   phone          String?
-  baseSalary     Decimal? @map("base_salary") @db.Decimal(14, 2)
+  baseSalary     Decimal?  @map("base_salary") @db.Decimal(14, 2)
   hireDate       DateTime? @map("hire_date")
-  isActive       Boolean  @default(true) @map("is_active")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  workLogs WorkLog[]
-  tasks    Task[]
+  workLogs        WorkLog[]
+  tasks           Task[]
   milkingSessions MilkingSession[]
   milkRecords     MilkYieldRecord[]
 
@@ -576,7 +621,7 @@ model Task {
   id             String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   organizationId String       @map("organization_id") @db.Uuid
   farmId         String       @map("farm_id") @db.Uuid
-  farm           Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  farm           Farm         @relation(fields: [farmId], references: [id], onDelete: Restrict)
   workerId       String?      @map("worker_id") @db.Uuid
   title          String
   description    String?
@@ -617,20 +662,20 @@ enum TaskPriority {
 // ─── FINANCE (movimientos + flujo de caja) ──────────────────────────────────
 
 model FinancialMovement {
-  id             String                 @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId String                 @map("organization_id") @db.Uuid
-  farmId         String?                @map("farm_id") @db.Uuid
-  farm           Farm?          @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  id             String                @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String                @map("organization_id") @db.Uuid
+  farmId         String?               @map("farm_id") @db.Uuid
+  farm           Farm?                 @relation(fields: [farmId], references: [id], onDelete: Restrict)
   type           FinancialMovementType
   category       String
-  amount         Decimal                @db.Decimal(14, 2)
-  txDate         DateTime               @map("tx_date") @db.Date
+  amount         Decimal               @db.Decimal(14, 2)
+  txDate         DateTime              @map("tx_date") @db.Date
   description    String?
-  costCenter     String?                @map("cost_center")
+  costCenter     String?               @map("cost_center")
   reference      String?
-  receiptUrl     String?                @map("receipt_url")
-  createdAt      DateTime               @default(now()) @map("created_at")
-  updatedAt      DateTime               @updatedAt @map("updated_at")
+  receiptUrl     String?               @map("receipt_url")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
 
   @@index([organizationId, txDate])
   @@index([organizationId, type, txDate])
@@ -645,25 +690,25 @@ enum FinancialMovementType {
 // ─── COUNTERPARTIES (clientes y proveedores) ────────────────────────────────
 
 model Counterparty {
-  id             String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId String           @map("organization_id") @db.Uuid
-  kind           CounterpartyKind @default(CLIENT)
-  legalName      String           @map("legal_name")
-  tradeName      String?          @map("trade_name")
-  taxId          String?          @map("tax_id")
-  contactName    String?          @map("contact_name")
-  phone          String?
-  email          String?
-  address        String?
-  city           String?
+  id              String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId  String           @map("organization_id") @db.Uuid
+  kind            CounterpartyKind @default(CLIENT)
+  legalName       String           @map("legal_name")
+  tradeName       String?          @map("trade_name")
+  taxId           String?          @map("tax_id")
+  contactName     String?          @map("contact_name")
+  phone           String?
+  email           String?
+  address         String?
+  city            String?
   /// Plazo de pago en días; 0 = contado. Alimenta el dueDate de los documentos.
-  paymentTermDays Int             @default(0) @map("payment_term_days")
+  paymentTermDays Int              @default(0) @map("payment_term_days")
   /// Cupo de crédito. null = sin cupo definido (no se valida).
-  creditLimit    Decimal?         @map("credit_limit") @db.Decimal(14, 2)
-  notes          String?
-  isActive       Boolean          @default(true) @map("is_active")
-  createdAt      DateTime         @default(now()) @map("created_at")
-  updatedAt      DateTime         @updatedAt @map("updated_at")
+  creditLimit     Decimal?         @map("credit_limit") @db.Decimal(14, 2)
+  notes           String?
+  isActive        Boolean          @default(true) @map("is_active")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
 
   sales     Sale[]
   payments  Payment[]
@@ -682,31 +727,31 @@ enum CounterpartyKind {
 // ─── SALES (ventas de leche, carne y animales) ──────────────────────────────
 
 model Sale {
-  id              String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId  String         @map("organization_id") @db.Uuid
-  farmId          String         @map("farm_id") @db.Uuid
-  farm           Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
-  counterpartyId  String?        @map("counterparty_id") @db.Uuid
-  saleType        SaleType       @map("sale_type")
-  saleDate        DateTime       @map("sale_date") @db.Date
-  quantity        Decimal        @db.Decimal(14, 4)
-  unit            String         @default("UN")
-  unitPrice       Decimal        @map("unit_price") @db.Decimal(14, 2)
-  subtotal        Decimal        @default(0) @db.Decimal(14, 2)
+  id             String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  farmId         String        @map("farm_id") @db.Uuid
+  farm           Farm          @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  counterpartyId String?       @map("counterparty_id") @db.Uuid
+  saleType       SaleType      @map("sale_type")
+  saleDate       DateTime      @map("sale_date") @db.Date
+  quantity       Decimal       @db.Decimal(14, 4)
+  unit           String        @default("UN")
+  unitPrice      Decimal       @map("unit_price") @db.Decimal(14, 2)
+  subtotal       Decimal       @default(0) @db.Decimal(14, 2)
   /// Tarifa de IVA aplicada, en porcentaje (0, 5, 19…). El monto se deriva.
-  taxRate         Decimal        @default(0) @map("tax_rate") @db.Decimal(5, 2)
-  taxAmount       Decimal        @default(0) @map("tax_amount") @db.Decimal(14, 2)
-  totalAmount     Decimal        @map("total_amount") @db.Decimal(14, 2)
-  paidAmount      Decimal        @default(0) @map("paid_amount") @db.Decimal(14, 2)
-  paymentStatus   PaymentStatus  @default(PENDING) @map("payment_status")
-  dueDate         DateTime?      @map("due_date") @db.Date
-  paymentMethod   String?        @map("payment_method")
-  invoiceNumber   String?        @map("invoice_number")
-  notes           String?
-  createdAt       DateTime       @default(now()) @map("created_at")
-  updatedAt       DateTime       @updatedAt @map("updated_at")
+  taxRate        Decimal       @default(0) @map("tax_rate") @db.Decimal(5, 2)
+  taxAmount      Decimal       @default(0) @map("tax_amount") @db.Decimal(14, 2)
+  totalAmount    Decimal       @map("total_amount") @db.Decimal(14, 2)
+  paidAmount     Decimal       @default(0) @map("paid_amount") @db.Decimal(14, 2)
+  paymentStatus  PaymentStatus @default(PENDING) @map("payment_status")
+  dueDate        DateTime?     @map("due_date") @db.Date
+  paymentMethod  String?       @map("payment_method")
+  invoiceNumber  String?       @map("invoice_number")
+  notes          String?
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
 
-  counterparty Counterparty? @relation(fields: [counterpartyId], references: [id], onDelete: SetNull)
+  counterparty Counterparty?       @relation(fields: [counterpartyId], references: [id], onDelete: SetNull)
   items        SaleItem[]
   allocations  PaymentAllocation[]
 
@@ -717,9 +762,9 @@ model Sale {
 }
 
 model SaleItem {
-  id          String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  saleId      String  @map("sale_id") @db.Uuid
-  animalId    String? @map("animal_id") @db.Uuid
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  saleId      String   @map("sale_id") @db.Uuid
+  animalId    String?  @map("animal_id") @db.Uuid
   description String
   weightKg    Decimal? @map("weight_kg") @db.Decimal(8, 2)
   unitPrice   Decimal  @map("unit_price") @db.Decimal(14, 2)
@@ -743,23 +788,23 @@ enum SaleType {
 // ─── MOVEMENT GUIDES (GSMI - Guía Sanitaria Movilización Interna) ───────────
 
 model MovementGuide {
-  id              String              @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId  String              @map("organization_id") @db.Uuid
-  guideNumber     String              @map("guide_number")
-  guideDate       DateTime            @map("guide_date") @db.Date
-  originFarmId    String              @map("origin_farm_id") @db.Uuid
-  destinationName String              @map("destination_name")
-  destinationCity String?             @map("destination_city")
-  destinationTaxId String?            @map("destination_tax_id")
-  transporter     String?
-  transporterPlate String?            @map("transporter_plate")
-  motive          String?
-  animalIds       String[]            @map("animal_ids") @db.Uuid
-  headCount       Int                 @map("head_count")
-  status          MovementGuideStatus @default(DRAFT)
-  notes           String?
-  createdAt       DateTime            @default(now()) @map("created_at")
-  updatedAt       DateTime            @updatedAt @map("updated_at")
+  id               String              @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId   String              @map("organization_id") @db.Uuid
+  guideNumber      String              @map("guide_number")
+  guideDate        DateTime            @map("guide_date") @db.Date
+  originFarmId     String              @map("origin_farm_id") @db.Uuid
+  destinationName  String              @map("destination_name")
+  destinationCity  String?             @map("destination_city")
+  destinationTaxId String?             @map("destination_tax_id")
+  transporter      String?
+  transporterPlate String?             @map("transporter_plate")
+  motive           String?
+  animalIds        String[]            @map("animal_ids") @db.Uuid
+  headCount        Int                 @map("head_count")
+  status           MovementGuideStatus @default(DRAFT)
+  notes            String?
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
 
   @@unique([organizationId, guideNumber])
   @@index([organizationId, guideDate])
@@ -843,25 +888,25 @@ model FarmKpiSnapshot {
   farmId         String   @map("farm_id") @db.Uuid
   snapshotDate   DateTime @map("snapshot_date") @db.Date
 
-  totalAnimals   Int      @default(0) @map("total_animals")
-  females        Int      @default(0)
-  males          Int      @default(0)
-  pregnant       Int      @default(0)
-  lactating      Int      @default(0)
-  calvesYtd      Int      @default(0) @map("calves_ytd")
-  birthsLast12m  Int      @default(0) @map("births_last_12m")
-  avgDailyGainKg Decimal? @map("avg_daily_gain_kg") @db.Decimal(6, 4)
-  totalWeightKg  Decimal? @map("total_weight_kg") @db.Decimal(14, 2)
+  totalAnimals       Int      @default(0) @map("total_animals")
+  females            Int      @default(0)
+  males              Int      @default(0)
+  pregnant           Int      @default(0)
+  lactating          Int      @default(0)
+  calvesYtd          Int      @default(0) @map("calves_ytd")
+  birthsLast12m      Int      @default(0) @map("births_last_12m")
+  avgDailyGainKg     Decimal? @map("avg_daily_gain_kg") @db.Decimal(6, 4)
+  totalWeightKg      Decimal? @map("total_weight_kg") @db.Decimal(14, 2)
   avgCalvingInterval Decimal? @map("avg_calving_interval") @db.Decimal(8, 2)
 
-  incomeYtd      Decimal? @map("income_ytd") @db.Decimal(14, 2)
-  expenseYtd     Decimal? @map("expense_ytd") @db.Decimal(14, 2)
-  netYtd         Decimal? @map("net_ytd") @db.Decimal(14, 2)
-  milkSalesYtd   Decimal? @map("milk_sales_ytd") @db.Decimal(14, 2)
+  incomeYtd    Decimal? @map("income_ytd") @db.Decimal(14, 2)
+  expenseYtd   Decimal? @map("expense_ytd") @db.Decimal(14, 2)
+  netYtd       Decimal? @map("net_ytd") @db.Decimal(14, 2)
+  milkSalesYtd Decimal? @map("milk_sales_ytd") @db.Decimal(14, 2)
 
   /// Payload extra para KPIs futuros sin migración
-  data           Json?
-  createdAt      DateTime @default(now()) @map("created_at")
+  data      Json?
+  createdAt DateTime @default(now()) @map("created_at")
 
   farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
 
@@ -873,20 +918,20 @@ model FarmKpiSnapshot {
 // ─── SOCIOS / INVERSORES (participaciones + distribución de utilidades) ─────
 
 model Partner {
-  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  fullName       String   @map("full_name")
-  taxId          String?  @map("tax_id")
+  id             String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  fullName       String    @map("full_name")
+  taxId          String?   @map("tax_id")
   email          String?
   phone          String?
   /// Porcentaje de participación (0–100)
-  sharePercent   Decimal  @default(0) @map("share_percent") @db.Decimal(7, 4)
+  sharePercent   Decimal   @default(0) @map("share_percent") @db.Decimal(7, 4)
   role           String?
   joinedAt       DateTime? @map("joined_at") @db.Date
   notes          String?
-  isActive       Boolean  @default(true) @map("is_active")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
   shares ProfitDistributionShare[]
 
@@ -911,12 +956,12 @@ model ProfitDistribution {
 }
 
 model ProfitDistributionShare {
-  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  distributionId String   @map("distribution_id") @db.Uuid
-  partnerId      String   @map("partner_id") @db.Uuid
-  partnerName    String   @map("partner_name")
-  sharePercent   Decimal  @map("share_percent") @db.Decimal(7, 4)
-  amount         Decimal  @db.Decimal(14, 2)
+  id             String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  distributionId String  @map("distribution_id") @db.Uuid
+  partnerId      String  @map("partner_id") @db.Uuid
+  partnerName    String  @map("partner_name")
+  sharePercent   Decimal @map("share_percent") @db.Decimal(7, 4)
+  amount         Decimal @db.Decimal(14, 2)
 
   distribution ProfitDistribution @relation(fields: [distributionId], references: [id], onDelete: Cascade)
   partner      Partner            @relation(fields: [partnerId], references: [id], onDelete: Cascade)
@@ -985,28 +1030,28 @@ model MilkYieldRecord {
 }
 
 model Lactation {
-  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId   String          @map("organization_id") @db.Uuid
-  animalId         String          @map("animal_id") @db.Uuid
-  lactationNumber  Int             @map("lactation_number")
-  calvingDate      DateTime        @map("calving_date") @db.Date
-  calvingEventId   String?         @map("calving_event_id") @db.Uuid
-  dryOffDate       DateTime?       @map("dry_off_date") @db.Date
-  status           LactationStatus @default(LACTATING)
-  peakLiters       Decimal?        @map("peak_liters") @db.Decimal(8, 2)
-  peakDim          Int?            @map("peak_dim")
-  totalLiters      Decimal?        @map("total_liters") @db.Decimal(10, 2)
-  daysInMilk       Int?            @map("days_in_milk")
-  persistencyPct   Decimal?        @map("persistency_pct") @db.Decimal(5, 2)
-  woodPersistencyIndex Decimal?    @map("wood_persistency_index") @db.Decimal(8, 4)
-  proj305Liters    Decimal?        @map("proj_305_liters") @db.Decimal(10, 2)
-  woodA            Decimal?        @map("wood_a") @db.Decimal(10, 4)
-  woodB            Decimal?        @map("wood_b") @db.Decimal(10, 6)
-  woodC            Decimal?        @map("wood_c") @db.Decimal(10, 6)
-  woodR2           Decimal?        @map("wood_r2") @db.Decimal(5, 4)
-  metricsUpdatedAt DateTime?       @map("metrics_updated_at")
-  createdAt        DateTime        @default(now()) @map("created_at")
-  updatedAt        DateTime        @updatedAt @map("updated_at")
+  id                   String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId       String          @map("organization_id") @db.Uuid
+  animalId             String          @map("animal_id") @db.Uuid
+  lactationNumber      Int             @map("lactation_number")
+  calvingDate          DateTime        @map("calving_date") @db.Date
+  calvingEventId       String?         @map("calving_event_id") @db.Uuid
+  dryOffDate           DateTime?       @map("dry_off_date") @db.Date
+  status               LactationStatus @default(LACTATING)
+  peakLiters           Decimal?        @map("peak_liters") @db.Decimal(8, 2)
+  peakDim              Int?            @map("peak_dim")
+  totalLiters          Decimal?        @map("total_liters") @db.Decimal(10, 2)
+  daysInMilk           Int?            @map("days_in_milk")
+  persistencyPct       Decimal?        @map("persistency_pct") @db.Decimal(5, 2)
+  woodPersistencyIndex Decimal?        @map("wood_persistency_index") @db.Decimal(8, 4)
+  proj305Liters        Decimal?        @map("proj_305_liters") @db.Decimal(10, 2)
+  woodA                Decimal?        @map("wood_a") @db.Decimal(10, 4)
+  woodB                Decimal?        @map("wood_b") @db.Decimal(10, 6)
+  woodC                Decimal?        @map("wood_c") @db.Decimal(10, 6)
+  woodR2               Decimal?        @map("wood_r2") @db.Decimal(5, 4)
+  metricsUpdatedAt     DateTime?       @map("metrics_updated_at")
+  createdAt            DateTime        @default(now()) @map("created_at")
+  updatedAt            DateTime        @updatedAt @map("updated_at")
 
   animal  Animal            @relation(fields: [animalId], references: [id])
   records MilkYieldRecord[]
@@ -1064,19 +1109,19 @@ model BulkTankReading {
 }
 
 model MilkQualityTest {
-  id             String     @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId String     @map("organization_id") @db.Uuid
-  animalId       String     @map("animal_id") @db.Uuid
-  lactationId    String?    @map("lactation_id") @db.Uuid
-  sampleDate     DateTime   @map("sample_date") @db.Date
-  fatPct         Decimal?   @map("fat_pct") @db.Decimal(4, 2)
-  proteinPct     Decimal?   @map("protein_pct") @db.Decimal(4, 2)
-  sccThousands   Int?       @map("scc_thousands")
-  lactosePct     Decimal?   @map("lactose_pct") @db.Decimal(4, 2)
-  ureaMgDl       Decimal?   @map("urea_mg_dl") @db.Decimal(6, 2)
-  fpcm           Decimal?   @db.Decimal(8, 2)
+  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  animalId       String   @map("animal_id") @db.Uuid
+  lactationId    String?  @map("lactation_id") @db.Uuid
+  sampleDate     DateTime @map("sample_date") @db.Date
+  fatPct         Decimal? @map("fat_pct") @db.Decimal(4, 2)
+  proteinPct     Decimal? @map("protein_pct") @db.Decimal(4, 2)
+  sccThousands   Int?     @map("scc_thousands")
+  lactosePct     Decimal? @map("lactose_pct") @db.Decimal(4, 2)
+  ureaMgDl       Decimal? @map("urea_mg_dl") @db.Decimal(6, 2)
+  fpcm           Decimal? @db.Decimal(8, 2)
   notes          String?
-  createdAt      DateTime   @default(now()) @map("created_at")
+  createdAt      DateTime @default(now()) @map("created_at")
 
   animal    Animal     @relation(fields: [animalId], references: [id])
   lactation Lactation? @relation(fields: [lactationId], references: [id])
@@ -1090,7 +1135,7 @@ model MilkDailyByAnimal {
   id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
   farmId         String   @map("farm_id") @db.Uuid
-  farm           Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  farm           Farm     @relation(fields: [farmId], references: [id], onDelete: Restrict)
   animalId       String   @map("animal_id") @db.Uuid
   lactationId    String?  @map("lactation_id") @db.Uuid
   day            DateTime @db.Date
@@ -1109,7 +1154,7 @@ model MilkDailyByFarm {
   id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
   farmId         String   @map("farm_id") @db.Uuid
-  farm           Farm           @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  farm           Farm     @relation(fields: [farmId], references: [id], onDelete: Restrict)
   day            DateTime @db.Date
   totalLiters    Decimal  @map("total_liters") @db.Decimal(12, 2)
   cowsMilked     Int      @map("cows_milked")
@@ -1319,17 +1364,17 @@ model RfidTag {
 }
 
 model RfidAssignment {
-  id              String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId  String   @map("organization_id") @db.Uuid
-  tagId           String   @map("tag_id") @db.Uuid
-  animalId        String   @map("animal_id") @db.Uuid
-  assignedAt      DateTime @map("assigned_at")
-  removedAt       DateTime? @map("removed_at")
-  assignedById    String?  @map("assigned_by_id") @db.Uuid
+  id              String                   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId  String                   @map("organization_id") @db.Uuid
+  tagId           String                   @map("tag_id") @db.Uuid
+  animalId        String                   @map("animal_id") @db.Uuid
+  assignedAt      DateTime                 @map("assigned_at")
+  removedAt       DateTime?                @map("removed_at")
+  assignedById    String?                  @map("assigned_by_id") @db.Uuid
   removedReason   RfidAssignmentEndReason? @map("removed_reason")
-  replacedByTagId String?  @map("replaced_by_tag_id") @db.Uuid
+  replacedByTagId String?                  @map("replaced_by_tag_id") @db.Uuid
   notes           String?
-  createdAt       DateTime @default(now()) @map("created_at")
+  createdAt       DateTime                 @default(now()) @map("created_at")
 
   tag    RfidTag @relation(fields: [tagId], references: [id])
   animal Animal  @relation(fields: [animalId], references: [id])
@@ -1341,15 +1386,15 @@ model RfidAssignment {
 }
 
 model RfidReaderLocation {
-  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId String   @map("organization_id") @db.Uuid
-  farmId         String   @map("farm_id") @db.Uuid
+  id             String              @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  farmId         String              @map("farm_id") @db.Uuid
   name           String
   purpose        RfidLocationPurpose
-  paddockId      String?  @map("paddock_id") @db.Uuid
-  latitude       Decimal? @db.Decimal(10, 7)
-  longitude      Decimal? @db.Decimal(10, 7)
-  createdAt      DateTime @default(now()) @map("created_at")
+  paddockId      String?             @map("paddock_id") @db.Uuid
+  latitude       Decimal?            @db.Decimal(10, 7)
+  longitude      Decimal?            @db.Decimal(10, 7)
+  createdAt      DateTime            @default(now()) @map("created_at")
 
   farm    Farm         @relation(fields: [farmId], references: [id])
   readers RfidReader[]
@@ -1601,8 +1646,8 @@ enum RfidLogLevel {
 enum PaymentStatus {
   PENDING /// sin abonos
   PARTIAL /// abonado parcialmente
-  PAID    /// saldado
-  VOID    /// anulado
+  PAID /// saldado
+  VOID /// anulado
 }
 
 /// Sentido del dinero: cobro a cliente (CxC) o pago a proveedor (CxP).
@@ -1620,7 +1665,7 @@ enum PaymentMethodKind {
 }
 
 enum PurchaseStatus {
-  DRAFT     /// editable, sin efectos contables ni de inventario
+  DRAFT /// editable, sin efectos contables ni de inventario
   CONFIRMED /// aplicada: generó entrada de insumos + egreso + CxP
   CANCELLED
 }
@@ -1654,15 +1699,15 @@ model Payment {
 /// Cruce de un abono contra un documento concreto. Exactamente uno de
 /// `saleId`/`purchaseId` va lleno (CHECK en migración).
 model PaymentAllocation {
-  id         String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  paymentId  String   @map("payment_id") @db.Uuid
-  payment    Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  saleId     String?  @map("sale_id") @db.Uuid
-  sale       Sale?    @relation(fields: [saleId], references: [id], onDelete: Cascade)
-  purchaseId String?  @map("purchase_id") @db.Uuid
+  id         String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  paymentId  String    @map("payment_id") @db.Uuid
+  payment    Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  saleId     String?   @map("sale_id") @db.Uuid
+  sale       Sale?     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  purchaseId String?   @map("purchase_id") @db.Uuid
   purchase   Purchase? @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
-  amount     Decimal  @db.Decimal(14, 2)
-  createdAt  DateTime @default(now()) @map("created_at")
+  amount     Decimal   @db.Decimal(14, 2)
+  createdAt  DateTime  @default(now()) @map("created_at")
 
   @@index([paymentId])
   @@index([saleId])
