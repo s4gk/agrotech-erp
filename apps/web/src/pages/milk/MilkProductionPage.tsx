@@ -341,6 +341,25 @@ function CapturePanel({ farmId }: { farmId: string }) {
   }
 
   function escribir(animalId: string, value: string) {
+    // Borrar la casilla es "no he apuntado nada", no "apunta cero": se quita del
+    // borrador para que al recargar vuelva a salir lo que el servidor tenga
+    // guardado de esa vaca. El PATCH no sabe borrar renglones y está bien así.
+    if (value.trim() === '') {
+      clearTimeout(timers.current[animalId]);
+      pendientes.current.delete(animalId);
+      setLiters((prev) => {
+        const next = { ...prev };
+        delete next[animalId];
+        if (draftKey) void idbSet(draftKey, next);
+        return next;
+      });
+      setRowState((s) => {
+        const next = { ...s };
+        delete next[animalId];
+        return next;
+      });
+      return;
+    }
     setLiters((prev) => {
       const next = { ...prev, [animalId]: value };
       if (draftKey) void idbSet(draftKey, next);

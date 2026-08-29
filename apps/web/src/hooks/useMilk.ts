@@ -169,9 +169,15 @@ export function useAddRecords() {
  *
  * Sin señal se encola con `coalesceKey` por sesión+animal, así que corregir seis
  * veces los litros de la misma vaca deja UNA entrada, no seis.
+ *
+ * A propósito NO invalida nada al terminar: es la escritura más repetida de la
+ * app (una por vaca, con el turno abierto) y recargar el tablero de leche
+ * entero en cada renglón se traduce en treinta viajes de red donde hay dos
+ * rayas de señal. El estado del renglón lo pinta la pantalla, y las cifras se
+ * recalculan al cerrar el turno. Lo que se encoló sin señal sí invalida al
+ * salir de la cola.
  */
 export function usePatchRecord() {
-  const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
       sessionId,
@@ -191,7 +197,6 @@ export function usePatchRecord() {
           coalesceKey: `milk:${sessionId}:${animalId}`,
         },
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['milk'] }),
   });
 }
 

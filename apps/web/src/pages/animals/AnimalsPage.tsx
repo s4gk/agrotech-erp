@@ -51,11 +51,14 @@ const COLS = 'grid-cols-[1.3fr_1.7fr_0.8fr_0.8fr_1.4fr_1.3fr]';
  * Ahora scrollea el <main> del layout, así que el virtualizador necesita saber
  * cuántos píxeles de encabezado y filtros hay por encima.
  */
-function useScrollHost(listRef: React.RefObject<HTMLDivElement>) {
+function useScrollHost(listRef: React.RefObject<HTMLDivElement>, listo: boolean) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [margin, setMargin] = useState(0);
 
   useLayoutEffect(() => {
+    // `listo` no se usa dentro: está en las dependencias porque el contenedor
+    // de la lista no existe hasta que hay animales que pintar, y sin volver a
+    // ejecutar esto en ese momento nos quedaríamos sin elemento que scrollea.
     const el = listRef.current;
     if (!el) return;
     const sc =
@@ -73,7 +76,7 @@ function useScrollHost(listRef: React.RefObject<HTMLDivElement>) {
     if (el.parentElement) ro.observe(el.parentElement);
     ro.observe(sc);
     return () => ro.disconnect();
-  }, [listRef]);
+  }, [listRef, listo]);
 
   return { host, margin };
 }
@@ -125,7 +128,7 @@ export function AnimalsPage() {
   }, [herd, debouncedSearch, sex, status, paddockId, batchMembers]);
 
   const listRef = useRef<HTMLDivElement>(null);
-  const { host, margin } = useScrollHost(listRef);
+  const { host, margin } = useScrollHost(listRef, animals.length > 0);
 
   const virtualizer = useVirtualizer({
     count: animals.length,
