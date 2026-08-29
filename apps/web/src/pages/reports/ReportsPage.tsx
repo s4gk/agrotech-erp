@@ -29,6 +29,7 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
+import { Glosario, HelpTip } from '@/components/ui/help-tip';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
@@ -227,14 +228,14 @@ export function ReportsPage() {
               tone="rose"
             />
             <StatCard
-              label="Utilidad"
+              label={<span className="inline-flex items-center gap-0.5">Utilidad<HelpTip term="utilidadNeta" /></span>}
               value={statement ? formatCurrency(statement.profit) : '—'}
               hint={statement ? `antes ${formatCurrency(statement.priorProfit)}` : undefined}
               icon={Wallet}
               tone={(statement?.profit ?? 0) >= 0 ? 'primary' : 'rose'}
             />
             <StatCard
-              label="Margen"
+              label={<span className="inline-flex items-center gap-0.5">Margen neto<HelpTip term="margenNeto" /></span>}
               value={statement?.marginPercent != null ? `${statement.marginPercent}%` : '—'}
               hint={
                 statement?.priorMarginPercent != null
@@ -631,6 +632,10 @@ export function ReportsPage() {
           )}
         </Card>
       )}
+
+      {/* La pestaña "Cómo va el hato" trae su propio glosario (el de
+          AnalyticsPage); repetirlo aquí dejaría dos listas seguidas. */}
+      {tab !== 'hato' && <Glosario claves={['utilidadNeta', 'margenNeto', 'ytd']} />}
     </PageContainer>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -39,6 +39,8 @@ import { useExecutiveDashboard, useFarmComparison, useKpiTrend } from '@/hooks/u
 import { useNotifications, type Notification } from '@/hooks/useNotifications';
 import { useTasksByFarms, type Task } from '@/hooks/useWorkforce';
 import { useReceivablesSummary } from '@/hooks/useReceivables';
+import { Glosario, HelpTip } from '@/components/ui/help-tip';
+import type { ClaveGlosario } from '@/lib/glosario';
 import { cn, formatCompactCurrency, formatCurrency, formatNumber } from '@/lib/utils';
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -157,6 +159,8 @@ function Sparkline({ values }: { values: number[] }) {
 
 interface KpiCellProps {
   label: string;
+  /** Término del glosario que explica el rótulo. */
+  help?: ClaveGlosario;
   value: React.ReactNode;
   unit?: string;
   /** Variación en el periodo. Solo se pasa cuando hay serie para calcularla. */
@@ -167,10 +171,13 @@ interface KpiCellProps {
 }
 
 /** Una celda de la franja de indicadores. Sin caja ni ícono de color: el peso lo lleva la cifra. */
-function KpiCell({ label, value, unit, delta, hint, series, className }: KpiCellProps) {
+function KpiCell({ label, help, value, unit, delta, hint, series, className }: KpiCellProps) {
   return (
     <div className={cn('bg-card p-4 sm:p-5', className)}>
-      <p className="text-xs font-bold uppercase tracking-[0.09em] text-muted-foreground">{label}</p>
+      <p className="flex items-center gap-0.5 text-xs font-bold uppercase tracking-[0.09em] text-muted-foreground">
+        {label}
+        {help && <HelpTip term={help} />}
+      </p>
       <div className="mt-2 flex items-end justify-between gap-2">
         <p className="text-2xl font-bold leading-none tracking-tight text-foreground">
           {value}
@@ -209,28 +216,28 @@ interface TriageItemProps {
   tone: Tone;
   /** Sin destino se pinta como texto: no todas las categorías tienen página propia. */
   to?: string;
+  /** Alternativa a `to` cuando el destino está en esta misma pantalla. */
+  onClick?: () => void;
+  /** Marca la casilla como el filtro que está aplicado ahora mismo. */
+  activo?: boolean;
   className?: string;
 }
 
 /** Un contador de la franja de triaje. En cero baja a tono neutro en vez de gritar. */
-function TriageItem({ count, title, subtitle, tone, to, className: extra }: TriageItemProps) {
+function TriageItem({ count, title, subtitle, tone, to, onClick, activo, className: extra }: TriageItemProps) {
   const actualTone: Tone = count === 0 ? 'muted' : tone;
   const className = cn(
-    'flex items-center gap-3 bg-card p-4 sm:p-5',
-    to && 'transition-colors hover:bg-muted/40',
+    'flex w-full items-center gap-3 bg-card p-4 text-left sm:p-5',
+    (to || onClick) && 'transition-colors hover:bg-muted/40',
+    activo && 'bg-muted/60',
     extra,
   );
-  const Wrapper = ({ children }: { children: React.ReactNode }) =>
-    to ? (
-      <Link to={to} className={className}>
-        {children}
-      </Link>
-    ) : (
-      <div className={className}>{children}</div>
-    );
-
-  return (
-    <Wrapper>
+  // El contenido va aparte y la envoltura se elige abajo. Definir aquí un
+  // componente `Wrapper` sería más corto, pero React lo trata como un tipo
+  // nuevo en cada render y desmonta el botón: al pulsarlo se pierde el foco
+  // justo cuando el lector de pantalla iba a leer el cambio.
+  const contenido = (
+    <>
       <span className={cn('h-2 w-2 shrink-0 rounded-full', DOT_TONES[actualTone])} />
       <span
         className={cn(
@@ -247,8 +254,24 @@ function TriageItem({ count, title, subtitle, tone, to, className: extra }: Tria
         <span className="block line-clamp-2 text-sm font-semibold text-foreground">{title}</span>
         <span className="block line-clamp-2 text-sm text-muted-foreground">{subtitle}</span>
       </span>
-    </Wrapper>
+    </>
   );
+
+  if (to) {
+    return (
+      <Link to={to} className={className}>
+        {contenido}
+      </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-pressed={activo} className={className}>
+        {contenido}
+      </button>
+    );
+  }
+  return <div className={className}>{contenido}</div>;
 }
 
 interface QueueRowProps {
@@ -416,7 +439,25 @@ export function DashboardPage() {
   const vaccineCount = countByType(VACCINE_TYPES);
   // Resto (partos, celos, secado, seguimientos, sistema): sin esta casilla no
   // aparecerían en ningún contador.
-  const otherAlertsCount = alerts.filter((a) => !CLASSIFIED.includes(a.type)).length;
+  // CLASSIFIED se rearma en cada render pero su contenido es constante: no
+  // entra en las dependencias a propósito, o el memo no memorizaría nada.
+  const otherAlerts = useMemo(() => alerts.filter((a) => !CLASSIFIED.includes(a.type)), [alerts]);
+  const otherAlertsCount = otherAlerts.length;
+
+  /* Las otras cuatro casillas del triaje llevan a una pantalla; "Otras alertas"
+     no tiene ninguna, porque mezcla partos, celos, secado y avisos del sistema
+     y no hay un módulo que los reúna. Antes eso la dejaba muerta: un número que
+     no se podía abrir. Ahora filtra la cola de pendientes de aquí abajo, que es
+     el único sitio donde esas alertas se ven una por una. */
+  const [soloOtras, setSoloOtras] = useState(false);
+  const colaRef = useRef<HTMLDivElement>(null);
+
+  function verOtrasAlertas() {
+    setSoloOtras((v) => !v);
+    // El Panel es largo: sin esto se pulsa arriba y el efecto ocurre fuera de
+    // pantalla. requestAnimationFrame para que la cola ya esté repintada.
+    requestAnimationFrame(() => colaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
 
   const openTasks = useMemo(
     () => allTasks.filter((t) => t.status === 'PENDING' || t.status === 'IN_PROGRESS'),
@@ -429,7 +470,7 @@ export function DashboardPage() {
   type QueueEntry = QueueRowProps & { rank: number; sortKey: number };
 
   const queue = useMemo<QueueEntry[]>(() => {
-    const fromAlerts: QueueEntry[] = alerts.map((a) => {
+    const fromAlerts: QueueEntry[] = (soloOtras ? otherAlerts : alerts).map((a) => {
       const tone = SEVERITY_TONE[a.severity];
       return {
         icon: NOTIFICATION_ICONS[a.type] ?? Info,
@@ -471,8 +512,10 @@ export function DashboardPage() {
       };
     });
 
-    return [...fromAlerts, ...fromTasks].sort((a, b) => a.rank - b.rank || a.sortKey - b.sortKey);
-  }, [alerts, openTasks]);
+    // Con el filtro puesto las tareas sobran: lo que se pidió ver son alertas.
+    const entradas = soloOtras ? fromAlerts : [...fromAlerts, ...fromTasks];
+    return entradas.sort((a, b) => a.rank - b.rank || a.sortKey - b.sortKey);
+  }, [alerts, otherAlerts, soloOtras, openTasks]);
 
   const queueTop = queue.slice(0, 6);
   const queueLoading = alertsLoading || tasksLoading;
@@ -630,8 +673,10 @@ export function DashboardPage() {
               <TriageItem
                 count={otherAlertsCount}
                 title="Otras alertas"
-                subtitle="Partos, celos, secado y avisos del sistema"
+                subtitle={soloOtras ? 'Mostrándose abajo · toca para quitar el filtro' : 'Partos, celos, secado y avisos del sistema'}
                 tone="info"
+                activo={soloOtras}
+                {...(otherAlertsCount > 0 ? { onClick: verOtrasAlertas } : {})}
               />
               <TriageItem
                 className="sm:col-span-2 xl:col-span-1"
@@ -668,6 +713,7 @@ export function DashboardPage() {
 
               <KpiCell
                 label="Carga animal"
+                help="cargaAnimal"
                 value={isGlobalLoading || stockingRate === null ? '—' : formatNumber(stockingRate, 2)}
                 {...(stockingRate !== null ? { unit: 'cab/ha' } : {})}
                 {...(stockingSeries && stockingSeries.length > 1 ? { series: stockingSeries } : {})}
@@ -688,6 +734,7 @@ export function DashboardPage() {
 
               <KpiCell
                 label="GMD del hato"
+                help="gmd"
                 value={
                   isGlobalLoading || !kpis?.avgDailyGainKg ? '—' : formatNumber(kpis.avgDailyGainKg, 3)
                 }
@@ -697,6 +744,7 @@ export function DashboardPage() {
 
               <KpiCell
                 label="Tasa de preñez"
+                help="tasaPrenez"
                 value={isGlobalLoading ? '—' : formatNumber(kpis?.pregnancyRate ?? 0, 1)}
                 unit="%"
                 hint={`${formatNumber(kpis?.pregnant ?? 0)} preñadas de ${formatNumber(females)} hembras`}
@@ -704,7 +752,8 @@ export function DashboardPage() {
 
               <KpiCell
                 className="col-span-2 md:col-span-1"
-                label="Utilidad neta YTD"
+                label="Utilidad del año"
+                help="utilidadNeta"
                 value={isGlobalLoading ? '—' : formatCompactCurrency(netYtd)}
                 series={netSeries.length > 1 ? netSeries : undefined}
                 {...(netDelta !== null && netDelta !== 0
@@ -836,12 +885,24 @@ export function DashboardPage() {
             </Card>
 
             {/* Alertas y tareas en una sola cola, ordenada por urgencia. */}
-            <Card className="flex flex-col p-5">
+            <Card ref={colaRef} className="flex flex-col p-5">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-sm font-bold tracking-tight text-foreground">Cola de pendientes</h2>
-                <span className="text-sm text-muted-foreground">
-                  {queue.length > 0 ? `${queue.length} en total` : 'al día'}
-                </span>
+                <h2 className="text-sm font-bold tracking-tight text-foreground">
+                  {soloOtras ? 'Otras alertas' : 'Cola de pendientes'}
+                </h2>
+                {soloOtras ? (
+                  <button
+                    type="button"
+                    onClick={() => setSoloOtras(false)}
+                    className="text-sm font-semibold text-primary hover:underline"
+                  >
+                    Ver todo
+                  </button>
+                ) : (
+                  <span className="text-sm text-muted-foreground">
+                    {queue.length > 0 ? `${queue.length} en total` : 'al día'}
+                  </span>
+                )}
               </div>
 
               <div className="mt-2 flex-1">
@@ -854,9 +915,13 @@ export function DashboardPage() {
                 ) : queueTop.length === 0 ? (
                   <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-lg border border-dashed border-border p-6 text-center">
                     <CheckCircle2 className="mb-2 h-7 w-7 text-emerald-600 dark:text-emerald-400" />
-                    <p className="text-sm font-bold text-foreground">Sin pendientes</p>
+                    <p className="text-sm font-bold text-foreground">
+                      {soloOtras ? 'Ninguna otra alerta' : 'Sin pendientes'}
+                    </p>
                     <p className="mt-0.5 text-sm text-muted-foreground">
-                      Ni alertas sanitarias ni tareas abiertas
+                      {soloOtras
+                        ? 'No hay partos, celos, secados ni avisos del sistema'
+                        : 'Ni alertas sanitarias ni tareas abiertas'}
                     </p>
                   </div>
                 ) : (
@@ -939,8 +1004,9 @@ export function DashboardPage() {
 
               <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                  <p className="flex items-center gap-0.5 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
                     Intervalo entre partos
+                    <HelpTip term="iep" />
                   </p>
                   <p className="mt-1 text-base font-bold tabular-nums text-foreground">
                     {kpis?.avgCalvingInterval
@@ -949,8 +1015,9 @@ export function DashboardPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
-                    Biomasa estimada
+                  <p className="flex items-center gap-0.5 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                    Kilos de ganado en pie
+                    <HelpTip term="kilosEnPie" />
                   </p>
                   <p className="mt-1 text-base font-bold tabular-nums text-foreground">
                     {kpis?.totalWeightKg ? `${formatNumber(kpis.totalWeightKg)} kg` : '—'}
@@ -973,7 +1040,7 @@ export function DashboardPage() {
                 <h2 className="text-sm font-bold tracking-tight text-foreground">
                   Finanzas del año en curso
                 </h2>
-                <span className="text-sm text-muted-foreground">acumulado YTD</span>
+                <span className="text-sm text-muted-foreground">del 1 de enero a hoy</span>
               </div>
 
               <div className="mt-4 flex flex-col gap-3.5">
@@ -1018,7 +1085,12 @@ export function DashboardPage() {
 
               <div className="mt-5 flex flex-col gap-2.5 border-t border-border pt-4">
                 <MoneyRow
-                  label="Margen neto"
+                  label={
+                    <span className="inline-flex items-center gap-0.5">
+                      Margen neto
+                      <HelpTip term="margenNeto" />
+                    </span>
+                  }
                   value={incomeYtd > 0 ? `${formatNumber((netYtd / incomeYtd) * 100, 1)} %` : '—'}
                 />
                 <MoneyRow
@@ -1077,7 +1149,7 @@ export function DashboardPage() {
                     <th className="hidden pb-2.5 pl-4 text-right font-bold lg:table-cell">
                       IEP días
                     </th>
-                    <th className="pb-2.5 pl-4 text-right font-bold">Utilidad YTD</th>
+                    <th className="pb-2.5 pl-4 text-right font-bold">Utilidad del año</th>
                     <th className="w-7 pb-2.5" />
                   </tr>
                 </thead>
@@ -1172,6 +1244,21 @@ export function DashboardPage() {
               </table>
             </div>
           </Card>
+
+          {/* 6 · Las palabras del Panel, explicadas. Plegado: quien ya las sabe
+              no las ve, y quien no, no tiene que preguntarle a nadie. */}
+          <Glosario
+            claves={[
+              'cargaAnimal',
+              'gmd',
+              'iep',
+              'tasaPrenez',
+              'kilosEnPie',
+              'utilidadNeta',
+              'margenNeto',
+              'ytd',
+            ]}
+          />
         </div>
       )}
     </PageContainer>

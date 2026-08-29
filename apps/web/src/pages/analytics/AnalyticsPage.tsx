@@ -42,15 +42,20 @@ import { cn, formatCurrency, formatNumber } from '@/lib/utils';
 import { exportToExcel } from '@/lib/export';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
+import { Glosario, HelpTip } from '@/components/ui/help-tip';
+import type { ClaveGlosario } from '@/lib/glosario';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/input';
 
-function Panel({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+function Panel({ title, help, children, action }: { title: string; help?: ClaveGlosario; children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <Card className="p-5 flex flex-col hover:shadow-md transition-shadow duration-200">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">{title}</h3>
+        <h3 className="flex items-center gap-0.5 text-xs font-bold uppercase tracking-wider text-foreground">
+          {title}
+          {help && <HelpTip term={help} />}
+        </h3>
         {action}
       </div>
       <div className="flex-1">{children}</div>
@@ -194,7 +199,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
           )}
         >
           <Layers className="h-4 w-4" />
-          Ejecutivo
+          Resumen
         </button>
         <button
           onClick={() => setActiveTab('repro')}
@@ -206,7 +211,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
           )}
         >
           <Heart className="h-4 w-4" />
-          Reproductivo
+          Preñez y partos
         </button>
         <button
           onClick={() => setActiveTab('prod')}
@@ -218,7 +223,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
           )}
         >
           <TrendingUp className="h-4 w-4" />
-          Productivo
+          Engorde y leche
         </button>
         <button
           onClick={() => setActiveTab('comp')}
@@ -230,7 +235,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
           )}
         >
           <Beef className="h-4 w-4" />
-          Comparativo Fincas
+          Comparar fincas
         </button>
       </div>
 
@@ -248,7 +253,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                 className="hover:-translate-y-0.5 hover:shadow-sm transition-all"
               />
               <StatCard
-                label="Tasa preñez"
+                label={<span className="inline-flex items-center gap-0.5">Tasa preñez<HelpTip term="tasaPrenez" /></span>}
                 value={isLoading ? '—' : `${formatNumber(t?.pregnancyRate ?? 0, 1)}%`}
                 icon={Heart}
                 tone="rose"
@@ -256,7 +261,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                 hint={`${t?.pregnant ?? 0} gestantes`}
               />
               <StatCard
-                label="GMD promedio"
+                label={<span className="inline-flex items-center gap-0.5">GMD promedio<HelpTip term="gmd" /></span>}
                 value={isLoading ? '—' : `${formatNumber(t?.avgDailyGainKg ?? 0, 3)} kg`}
                 icon={TrendingUp}
                 tone="blue"
@@ -264,7 +269,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                 hint="Ganancia Diaria"
               />
               <StatCard
-                label="IEP promedio"
+                label={<span className="inline-flex items-center gap-0.5">IEP promedio<HelpTip term="iep" /></span>}
                 value={isLoading ? '—' : t?.avgCalvingInterval ? `${formatNumber(t.avgCalvingInterval, 0)} d` : '—'}
                 icon={Baby}
                 tone="violet"
@@ -277,7 +282,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                 icon={Droplets}
                 tone="blue"
                 className="hover:-translate-y-0.5 hover:shadow-sm transition-all"
-                hint="YTD Acumulado"
+                hint="del 1 de enero a hoy"
               />
               <StatCard
                 label="Utilidad neta"
@@ -285,7 +290,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                 icon={Banknote}
                 tone={t?.netYtd && t.netYtd >= 0 ? 'primary' : 'rose'}
                 className="hover:-translate-y-0.5 hover:shadow-sm transition-all"
-                hint="YTD Acumulado"
+                hint="del 1 de enero a hoy"
               />
             </div>
 
@@ -296,9 +301,11 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                   <BarChart3 className="h-8 w-8" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-foreground">Resumen de Gestión Consolidado</h3>
+                  <h3 className="text-sm font-bold text-foreground">Qué estás viendo</h3>
                   <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                    Este panel compila el desempeño operativo, reproductivo y financiero de todas las explotaciones ganaderas activas. Use el selector de finca superior para aislar los indicadores de un predio en particular. La base de datos es sincronizada offline-first para garantizar operatividad continua en campo.
+                    Los números de todas tus fincas juntos: cuánto ganado hay, cómo va la preñez,
+                    cuánto engorda y cuánto queda de plata. Con el selector de arriba miras una
+                    sola finca. Si trabajaste sin señal, lo que apuntaste entra en cuanto vuelva.
                   </p>
                 </div>
               </div>
@@ -309,7 +316,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
         {/* TAB REPRODUCTIVO */}
         {activeTab === 'repro' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Panel title="Intervalo entre partos (IEP) por mes">
+            <Panel title="Intervalo entre partos (IEP) por mes" help="iep">
               {reproLoading ? (
                 <div className="h-[240px] w-full animate-pulse rounded bg-muted" />
               ) : repro?.calvingInterval?.length ? (
@@ -376,7 +383,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {/* GMD Promedio */}
-              <Panel title="GMD promedio mensual (kg/día)">
+              <Panel title="GMD promedio mensual (kg/día)" help="gmd">
                 {prodLoading ? (
                   <div className="h-[240px] w-full animate-pulse rounded bg-muted" />
                 ) : prod?.gmdSeries?.length ? (
@@ -412,6 +419,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
               {/* Curva de Lactancia modelo de Wood */}
               <Panel
                 title="Curva de lactancia ajustada (modelo de Wood)"
+                help="curvaWood"
                 action={
                   prod?.lactationParams ? (
                     <span className="text-sm font-bold text-muted-foreground bg-muted px-2.5 py-1 rounded-lg">
@@ -621,6 +629,11 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
             )}
           </Panel>
         )}
+
+        {/* Las siglas de esta pantalla, en cristiano. */}
+        <Glosario
+          claves={['gmd', 'iep', 'cargaAnimal', 'tasaPrenez', 'curvaWood', 'utilidadNeta', 'ytd']}
+        />
       </div>
     </PageContainer>
   );

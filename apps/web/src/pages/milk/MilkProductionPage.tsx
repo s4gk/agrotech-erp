@@ -46,6 +46,7 @@ import {
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
+import { HelpTip } from '@/components/ui/help-tip';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { useConfirm } from '@/components/ui/confirm-dialog';
@@ -773,7 +774,12 @@ function CurvePanel({ farmId }: { farmId: string }) {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <StatCard label="Pico" value={`${fmt(curve.peak?.peakLiters, 1)} L`} hint={`DIM ${fmt(curve.peak?.peakDim)}`} tone="primary" />
             <StatCard label="Proyección 305d" value={`${fmt(curve.projected305)} L`} tone="blue" />
-            <StatCard label="Ajuste Wood R²" value={curve.wood ? curve.wood.r2.toFixed(3) : '—'} tone="violet" />
+            <StatCard
+              label={<span className="inline-flex items-center gap-0.5">Ajuste de la curva<HelpTip term="curvaWood" /></span>}
+              value={curve.wood ? curve.wood.r2.toFixed(3) : '—'}
+              hint="1,000 = la curva calca los ordeños"
+              tone="violet"
+            />
             <StatCard
               label="Confianza"
               value={curve.lowConfidence ? 'Baja' : 'Alta'}

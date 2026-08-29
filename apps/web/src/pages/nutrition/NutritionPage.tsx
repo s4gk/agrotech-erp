@@ -14,6 +14,7 @@ import { Card } from '@/components/ui/card';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
+import { Glosario, HelpTip } from '@/components/ui/help-tip';
 
 const emptyForm = {
   name: '',
@@ -109,10 +110,10 @@ export function NutritionPage() {
               <Field label="Consumo MS (kg/día)">
                 <Input type="number" step="0.1" min="0" value={dmiKg} onChange={(e) => setDmiKg(e.target.value)} />
               </Field>
-              <Field label="NDT mín. (%)">
+              <Field label={<span className="inline-flex items-center gap-0.5">NDT mín. (%)<HelpTip term="ndt" /></span>}>
                 <Input type="number" step="1" min="0" max="100" value={minTdnPct} onChange={(e) => setMinTdn(e.target.value)} />
               </Field>
-              <Field label="PC mín. (%)">
+              <Field label={<span className="inline-flex items-center gap-0.5">PC mín. (%)<HelpTip term="pc" /></span>}>
                 <Input type="number" step="0.5" min="0" max="100" value={minCpPct} onChange={(e) => setMinCp(e.target.value)} />
               </Field>
             </div>
@@ -265,6 +266,9 @@ export function NutritionPage() {
           </form>
         </Card>
       </div>
+
+      {/* NDT y PC son las dos siglas que más se preguntan aquí. */}
+      <Glosario claves={['ndt', 'pc']} />
     </PageContainer>
   );
 }
