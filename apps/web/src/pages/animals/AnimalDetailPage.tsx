@@ -1,15 +1,38 @@
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Beef, Pencil, Trash2, History } from 'lucide-react';
-import { useAnimal, useDeleteAnimal } from '@/hooks/useAnimals';
+import {
+  Beef,
+  Pencil,
+  Trash2,
+  History,
+  Scale,
+  Syringe,
+  Stethoscope,
+  Heart,
+  MapPin,
+  Camera,
+  AlertTriangle,
+} from 'lucide-react';
+import { useAnimal } from '@/hooks/useAnimals';
 import { usePedigree } from '@/hooks/useGenealogy';
 import { PedigreeTree } from '@/components/genealogy/PedigreeTree';
+import { QuickRecordSheet, type QuickActionId } from '@/components/quick/QuickRecordSheet';
+import { TransferDialog } from '@/components/animals/TransferDialog';
+import { ExitDialog } from '@/components/animals/ExitDialog';
 import {
   FEMALE_STATUS_LABELS,
   MALE_STATUS_LABELS,
   STATUS_COLORS,
   EVENT_TYPE_LABELS,
 } from '@/types/animal.types';
+import {
+  animalGmd,
+  animalTag,
+  animalWeightKg,
+  formatAge,
+  meatWithhold,
+  milkWithhold,
+} from '@/lib/animals';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,14 +47,57 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
+/** Un dato del encabezado: rótulo pequeño arriba, número grande abajo. */
+function HeadStat({
+  label,
+  value,
+  hint,
+  tone = 'normal',
+}: {
+  label: string;
+  value: React.ReactNode;
+  hint?: React.ReactNode;
+  tone?: 'normal' | 'alert';
+}) {
+  return (
+    <div
+      className={
+        tone === 'alert'
+          ? 'rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2'
+          : 'rounded-lg border border-border bg-muted/40 px-3 py-2'
+      }
+    >
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p
+        className={
+          tone === 'alert'
+            ? 'mt-0.5 text-base font-semibold text-rose-700 dark:text-rose-400'
+            : 'mt-0.5 text-base font-semibold text-foreground'
+        }
+      >
+        {value}
+      </p>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
+const ACCIONES: { id: QuickActionId; label: string; icon: React.ComponentType<{ className?: string }>; femaleOnly?: boolean }[] = [
+  { id: 'weight', label: 'Pesar', icon: Scale },
+  { id: 'vaccine', label: 'Vacunar', icon: Syringe },
+  { id: 'treatment', label: 'Tratar', icon: Stethoscope },
+  { id: 'heat', label: 'Celo', icon: Heart, femaleOnly: true },
+];
+
 export function AnimalDetailPage() {
   const { farmId, animalId } = useParams<{ farmId: string; animalId: string }>();
   const navigate = useNavigate();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [quickAction, setQuickAction] = useState<QuickActionId | null>(null);
+  const [showTransfer, setShowTransfer] = useState(false);
+  const [showExit, setShowExit] = useState(false);
 
   const { data: animal, isLoading } = useAnimal(farmId!, animalId!);
   const { data: pedigree } = usePedigree(animalId);
-  const deleteMutation = useDeleteAnimal(farmId!);
 
   if (isLoading) {
     return (
@@ -57,13 +123,14 @@ export function AnimalDetailPage() {
     ? (FEMALE_STATUS_LABELS[statusKey] ?? MALE_STATUS_LABELS[statusKey] ?? statusKey)
     : null;
   const statusColor = statusKey ? (STATUS_COLORS[statusKey] ?? 'bg-muted text-muted-foreground') : '';
-  const tag = animal.officialTag ?? animal.privateTag ?? '(sin chapeta)';
+  const tag = animalTag(animal);
   const displayName = animal.name ? `${animal.name} — ${tag}` : tag;
 
-  async function handleDelete() {
-    await deleteMutation.mutateAsync(animalId!);
-    navigate(`/farms/${farmId}/animals`);
-  }
+  const peso = animalWeightKg(animal);
+  const gmd = animalGmd(animal);
+  const retiroLeche = milkWithhold(animal);
+  const retiroCarne = meatWithhold(animal);
+  const foto = animal.photos?.find((p) => p.isPrimary) ?? animal.photos?.[0];
 
   return (
     <PageContainer>
@@ -110,13 +177,66 @@ export function AnimalDetailPage() {
                 Editar
               </Link>
             </Button>
-            <Button variant="destructive" onClick={() => setConfirmDelete(true)}>
+            <Button variant="destructive" onClick={() => setShowExit(true)}>
               <Trash2 className="h-4 w-4" />
               Dar de baja
             </Button>
           </>
         }
       />
+
+      {/* Lo que hay que saber sin bajar la pantalla */}
+      <Card className="p-5">
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <Foto url={foto?.url} tag={tag} />
+          <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <HeadStat label="Edad" value={formatAge(animal.birthDate)} />
+            <HeadStat
+              label="Peso"
+              value={peso == null ? '—' : `${Math.round(peso)} kg`}
+              hint={gmd == null ? undefined : `GMD ${gmd.toFixed(3)} kg/día`}
+            />
+            <HeadStat label="Estado" value={statusLabel ?? '—'} />
+            <HeadStat label="Potrero" value={animal.paddock?.name ?? 'Sin potrero'} />
+            {retiroLeche || retiroCarne ? (
+              <HeadStat
+                label="Retiro activo"
+                tone="alert"
+                value={
+                  <span className="flex items-center gap-1">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    {retiroLeche ? 'Leche' : ''}
+                    {retiroLeche && retiroCarne ? ' y ' : ''}
+                    {retiroCarne ? 'Carne' : ''}
+                  </span>
+                }
+                hint={
+                  <>
+                    {retiroLeche && `Leche hasta ${retiroLeche.until.toLocaleDateString('es-CO')}. `}
+                    {retiroCarne && `Carne hasta ${retiroCarne.until.toLocaleDateString('es-CO')}.`}
+                  </>
+                }
+              />
+            ) : (
+              <HeadStat label="Retiro activo" value="Ninguno" />
+            )}
+          </div>
+        </div>
+
+        {/* Acciones rápidas: lo que se apunta parado al lado del animal */}
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+          {ACCIONES.filter((a) => !a.femaleOnly || animal.sex === 'FEMALE').map((a) => (
+            <Button key={a.id} variant="outline" onClick={() => setQuickAction(a.id)}>
+              <a.icon className="h-5 w-5" />
+              {a.label}
+            </Button>
+          ))}
+          <Button variant="outline" onClick={() => setShowTransfer(true)}>
+            <MapPin className="h-5 w-5" />
+            Trasladar
+          </Button>
+        </div>
+      </Card>
 
       {/* Info grid */}
       <Card className="p-5">
@@ -166,21 +286,6 @@ export function AnimalDetailPage() {
         </dl>
       </Card>
 
-      {/* Genealogía */}
-      <Card className="p-5">
-        <h2 className="mb-4 font-semibold text-foreground">Árbol genealógico (4 generaciones)</h2>
-        {pedigree ? (
-          <PedigreeTree
-            tree={pedigree.tree}
-            inbreeding={pedigree.inbreeding}
-            generations={4}
-            farmId={farmId}
-          />
-        ) : (
-          <p className="py-4 text-center text-sm text-muted-foreground">Cargando genealogía…</p>
-        )}
-      </Card>
-
       {/* Events timeline */}
       <Card className="p-5">
         <div className="mb-4 flex items-center justify-between">
@@ -225,30 +330,105 @@ export function AnimalDetailPage() {
         )}
       </Card>
 
-      {/* Confirm delete modal */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <Card className="mx-4 w-full max-w-sm p-6 shadow-xl">
-            <h3 className="mb-2 font-semibold text-foreground">Dar de baja al animal</h3>
-            <p className="mb-5 text-sm text-muted-foreground">
-              Esta acción marcará al animal como inactivo. Sus registros históricos se conservan.
-              ¿Continuar?
-            </p>
-            <div className="flex justify-end gap-3">
-              <Button variant="outline" onClick={() => setConfirmDelete(false)}>
-                Cancelar
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={handleDelete}
-                disabled={deleteMutation.isPending}
-              >
-                {deleteMutation.isPending ? 'Procesando...' : 'Confirmar baja'}
-              </Button>
-            </div>
-          </Card>
-        </div>
+      {/* Traslados: dónde ha estado */}
+      {animal.movements?.length ? (
+        <Card className="p-5">
+          <details>
+            <summary className="cursor-pointer select-none font-semibold text-foreground">
+              Traslados de potrero
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                ({animal.movements.length})
+              </span>
+            </summary>
+            <ul className="mt-3 divide-y divide-border">
+              {animal.movements.map((m) => (
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                  <span className="text-foreground">
+                    {m.fromPaddock?.name ?? 'Sin potrero'} → {m.toPaddock?.name ?? 'Sin potrero'}
+                    {m.reason && <span className="text-muted-foreground"> · {m.reason}</span>}
+                  </span>
+                  <time className="text-muted-foreground">
+                    {new Date(m.movedAt).toLocaleDateString('es-CO')}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </Card>
+      ) : null}
+
+      {/* Genealogía: plegada y al final. Se consulta una vez al año, no a diario. */}
+      <Card className="p-5">
+        <details>
+          <summary className="cursor-pointer select-none font-semibold text-foreground">
+            Árbol genealógico (4 generaciones)
+          </summary>
+          <div className="mt-4">
+            {pedigree ? (
+              <PedigreeTree
+                tree={pedigree.tree}
+                inbreeding={pedigree.inbreeding}
+                generations={4}
+                farmId={farmId}
+              />
+            ) : (
+              <p className="py-4 text-center text-sm text-muted-foreground">Cargando genealogía…</p>
+            )}
+          </div>
+        </details>
+      </Card>
+
+      <QuickRecordSheet
+        open={!!quickAction}
+        onOpenChange={(v) => !v && setQuickAction(null)}
+        animalId={animalId}
+        action={quickAction ?? undefined}
+      />
+
+      {showTransfer && (
+        <TransferDialog
+          farmId={farmId!}
+          animalIds={[animalId!]}
+          titulo={`Trasladar a ${tag}`}
+          defaultToPaddockId={animal.paddock?.id}
+          onCancel={() => setShowTransfer(false)}
+        />
+      )}
+
+      {showExit && (
+        <ExitDialog
+          farmId={farmId!}
+          animalId={animalId!}
+          nombre={tag}
+          onCancel={() => setShowExit(false)}
+          onDone={() => navigate(`/farms/${farmId}/animals`)}
+        />
       )}
     </PageContainer>
+  );
+}
+
+/**
+ * Foto del animal. El modelo `AnimalPhoto` existe desde el principio y nadie la
+ * mostraba: quien reconoce a la vaca por la cara tenía que abrir la galería del
+ * celular. Todavía no hay por dónde subirla desde aquí (falta el endpoint), así
+ * que se muestra la que haya y se dice claro cuando no hay ninguna.
+ */
+function Foto({ url, tag }: { url?: string; tag: string }) {
+  if (!url) {
+    return (
+      <div className="flex h-32 w-32 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-muted/30 text-muted-foreground">
+        <Camera className="h-7 w-7" />
+        <span className="text-xs">Sin foto</span>
+      </div>
+    );
+  }
+  return (
+    <img
+      src={url}
+      alt={`Foto de ${tag}`}
+      loading="lazy"
+      className="h-32 w-32 shrink-0 rounded-xl border border-border object-cover"
+    />
   );
 }
