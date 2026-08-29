@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -10,10 +10,13 @@ import {
   Sprout,
   Clock,
   X,
+  Beef,
+  Search,
 } from 'lucide-react';
 import {
   usePaddocks,
   usePaddockSummary,
+  usePaddockAnimals,
   useCreatePaddock,
   useStartOccupation,
   useEndOccupation,
@@ -21,13 +24,19 @@ import {
   type Paddock,
   type PaddockStatus,
 } from '@/hooks/usePaddocks';
+import { useHerd, useTransferAnimals } from '@/hooks/useAnimals';
+import { animalTag, compareByTag, formatAge } from '@/lib/animals';
+import { isQueued } from '@/lib/offline-queue';
+import { cn } from '@/lib/utils';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
-import { Input, Field } from '@/components/ui/input';
+import { Input, Select, Field } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import { todayLocalISO } from '@/lib/dates';
 
 const STATUS_INFO: Record<
@@ -50,39 +59,25 @@ const createSchema = z.object({
   notes: z.string().optional().or(z.literal('')),
 });
 
-const occupySchema = z.object({
-  paddockId: z.string().uuid(),
-  startDate: z.string().min(8),
-  plannedDays: z
-    .union([z.string(), z.number()])
-    .transform((v) => Number(v))
-    .refine((v) => v >= 1, 'Mínimo 1 día'),
-  headCount: z
-    .union([z.string(), z.number()])
-    .transform((v) => (v === '' || v == null ? undefined : Number(v)))
-    .optional(),
-  batchLabel: z.string().max(80).optional().or(z.literal('')),
-  notes: z.string().optional().or(z.literal('')),
-});
-
 export function PaddocksPage() {
   const { farmId } = useParams<{ farmId: string }>();
   const [showForm, setShowForm] = useState(false);
   const [occupyTarget, setOccupyTarget] = useState<Paddock | null>(null);
+  const [abierto, setAbierto] = useState<string | null>(null);
 
   const { data: paddocks = [], isLoading } = usePaddocks(farmId);
   const { data: summary } = usePaddockSummary(farmId);
   const createMutation = useCreatePaddock(farmId!);
-  const occupyMutation = useStartOccupation(farmId!);
   const endMutation = useEndOccupation(farmId!);
   const availableMutation = useMarkPaddockAvailable(farmId!);
+  const transfer = useTransferAnimals(farmId!);
+  const confirm = useConfirm();
+  // El hato cacheado sirve para saber quién está en cada potrero sin pedirlo de
+  // nuevo (y sin señal): `paddock` viaja en cada animal desde F4.
+  const { data: herd } = useHerd(farmId!);
 
   const createForm = useForm<z.infer<typeof createSchema>>({
     resolver: zodResolver(createSchema),
-  });
-  const occupyForm = useForm<z.infer<typeof occupySchema>>({
-    resolver: zodResolver(occupySchema),
-    defaultValues: { startDate: todayLocalISO(), plannedDays: 30 },
   });
 
   async function handleCreate(values: z.infer<typeof createSchema>) {
@@ -94,20 +89,42 @@ export function PaddocksPage() {
     });
     createForm.reset();
     setShowForm(false);
+    toast.ok('Potrero creado.');
   }
 
-  async function handleOccupy(values: z.infer<typeof occupySchema>) {
-    if (!occupyTarget) return;
-    await occupyMutation.mutateAsync({
-      paddockId: occupyTarget.id,
-      startDate: values.startDate,
-      plannedDays: values.plannedDays,
-      headCount: typeof values.headCount === 'number' ? values.headCount : undefined,
-      batchLabel: values.batchLabel || undefined,
-      notes: values.notes || undefined,
-    });
-    occupyForm.reset({ startDate: todayLocalISO(), plannedDays: 30 });
-    setOccupyTarget(null);
+  /**
+   * Sacar el lote cierra la ocupación y, si el ganadero quiere, deja el potrero
+   * de verdad vacío. Antes solo cerraba la ficha: el potrero figuraba libre con
+   * treinta novillos comiéndose el pasto.
+   */
+  async function sacarLote(p: Paddock, occupationId: string) {
+    await endMutation.mutateAsync({ occupationId });
+    if (p.headCount > 0) {
+      const ok = await confirm({
+        title: `¿Sacar también a los ${p.headCount} animales?`,
+        description:
+          `Quedarían sin potrero hasta que los metas en otro. Si los vas a mover a un potrero ` +
+          `concreto, es mejor decir que no y trasladarlos desde el potrero de destino.`,
+        confirmLabel: 'Sacarlos del potrero',
+      });
+      if (ok) {
+        const animalIds = (herd ?? [])
+          .filter((a) => a.isActive && a.paddock?.id === p.id)
+          .map((a) => a.id);
+        if (animalIds.length) {
+          const res = await transfer.mutateAsync({
+            animalIds,
+            toPaddockId: null,
+            reason: `Salida de ${p.name}`,
+          });
+          toast.ok(
+            isQueued(res)
+              ? 'Salida guardada sin señal. Se manda sola al reconectar.'
+              : `${animalIds.length} animales salieron de ${p.name}.`,
+          );
+        }
+      }
+    }
   }
 
   return (
@@ -128,7 +145,17 @@ export function PaddocksPage() {
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <StatCard label="Total" value={summary?.totals.total ?? 0} icon={Trees} tone="slate" />
         <StatCard label="Disponibles" value={summary?.totals.available ?? 0} icon={Sprout} tone="primary" />
-        <StatCard label="Ocupados" value={summary?.totals.occupied ?? 0} icon={Trees} tone="amber" />
+        <StatCard
+          label="Cabezas en potrero"
+          value={summary?.totals.heads ?? 0}
+          icon={Beef}
+          tone="amber"
+          hint={
+            summary?.totals.headsPerHectare != null
+              ? `${summary.totals.headsPerHectare.toFixed(2)} por hectárea`
+              : undefined
+          }
+        />
         <StatCard label="Hectáreas totales" value={summary?.totals.hectares.toFixed(1) ?? '0.0'} icon={Sprout} tone="blue" />
       </div>
 
@@ -158,7 +185,7 @@ export function PaddocksPage() {
                 <Input {...createForm.register('name')} placeholder="Potrero El Roble" />
               </Field>
               <Field label="Hectáreas">
-                <Input type="number" step="0.01" min="0" {...createForm.register('hectares')} />
+                <Input type="number" inputMode="decimal" step="0.01" min="0" {...createForm.register('hectares')} />
               </Field>
               <Field label="Forraje principal">
                 <Input {...createForm.register('mainForage')} placeholder="Brachiaria" />
@@ -198,8 +225,8 @@ export function PaddocksPage() {
             const over = elapsed != null && current && elapsed > current.plannedDays;
             return (
               <Card key={p.id} className="p-4 transition-shadow hover:shadow-md">
-                <div className="mb-3 flex items-start justify-between">
-                  <div>
+                <div className="mb-3 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
                     <h3 className="font-semibold text-foreground">{p.name}</h3>
                     <p className="text-sm text-muted-foreground">
                       {p.hectares ? `${p.hectares} ha · ` : ''}
@@ -212,6 +239,23 @@ export function PaddocksPage() {
                   </Badge>
                 </div>
 
+                {/* El conteo es real: sale de los animales, no de un campo escrito a mano */}
+                <button
+                  type="button"
+                  onClick={() => setAbierto(abierto === p.id ? null : p.id)}
+                  className="mb-2 flex w-full items-center justify-between rounded-lg border border-border px-3 py-2 text-left text-sm hover:bg-muted"
+                >
+                  <span className="flex items-center gap-2 font-medium text-foreground">
+                    <Beef className="h-4 w-4 text-primary" />
+                    {p.headCount} {p.headCount === 1 ? 'cabeza' : 'cabezas'}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {abierto === p.id ? 'Ocultar' : 'Ver quiénes'}
+                  </span>
+                </button>
+
+                {abierto === p.id && <ListaDelPotrero farmId={farmId!} paddock={p} />}
+
                 {current && (
                   <div
                     className={
@@ -222,22 +266,21 @@ export function PaddocksPage() {
                   >
                     <strong>Día {elapsed}</strong> / {current.plannedDays}{' '}
                     {current.batchLabel && `· ${current.batchLabel}`}
-                    {current.headCount && ` · ${current.headCount} cabezas`}
                     {over && ' · Sobrepastoreo'}
                   </div>
                 )}
 
-                <div className="mt-2 flex gap-2">
-                  {p.status === 'AVAILABLE' && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {p.status !== 'CLOSED' && (
                     <Button size="sm" variant="outline" onClick={() => setOccupyTarget(p)}>
-                      Ocupar
+                      {p.headCount > 0 ? 'Meter más animales' : 'Meter animales'}
                     </Button>
                   )}
                   {p.status === 'OCCUPIED' && current && (
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => endMutation.mutate({ occupationId: current.id })}
+                      onClick={() => void sacarLote(p, current.id)}
                       disabled={endMutation.isPending}
                     >
                       Sacar lote
@@ -260,45 +303,280 @@ export function PaddocksPage() {
         </div>
       )}
 
-      {/* Modal ocupar */}
       {occupyTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <Card className="w-full max-w-md shadow-xl">
-            <form onSubmit={occupyForm.handleSubmit(handleOccupy)} className="space-y-3 p-5">
-              <h2 className="font-semibold text-foreground">
-                Ocupar potrero <span className="text-primary">{occupyTarget.name}</span>
-              </h2>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Inicio *">
-                  <Input type="date" {...occupyForm.register('startDate')} />
-                </Field>
-                <Field label="Días planificados *">
-                  <Input type="number" min="1" {...occupyForm.register('plannedDays')} />
-                </Field>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Cabezas">
-                  <Input type="number" min="0" {...occupyForm.register('headCount')} />
-                </Field>
-                <Field label="Lote">
-                  <Input {...occupyForm.register('batchLabel')} placeholder="Vacas paridas" />
-                </Field>
-              </div>
-              <Field label="Notas">
-                <Input {...occupyForm.register('notes')} />
-              </Field>
-              <div className="flex justify-end gap-2 pt-1">
-                <Button type="button" variant="outline" onClick={() => setOccupyTarget(null)}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={occupyMutation.isPending}>
-                  {occupyMutation.isPending ? 'Guardando…' : 'Ocupar potrero'}
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </div>
+        <OcuparDialog
+          farmId={farmId!}
+          paddock={occupyTarget}
+          onClose={() => setOccupyTarget(null)}
+        />
       )}
     </PageContainer>
+  );
+}
+
+/** Los animales que hay dentro, con enlace a su ficha. */
+function ListaDelPotrero({ farmId, paddock }: { farmId: string; paddock: Paddock }) {
+  const { data, isLoading } = usePaddockAnimals(farmId, paddock.id);
+
+  if (isLoading) {
+    return <p className="mb-2 py-2 text-center text-sm text-muted-foreground">Cargando…</p>;
+  }
+  if (!data?.length) {
+    return (
+      <p className="mb-2 py-2 text-center text-sm text-muted-foreground">
+        No hay ningún animal en este potrero.
+      </p>
+    );
+  }
+  return (
+    <ul className="mb-2 max-h-48 divide-y divide-border overflow-auto rounded-lg border border-border">
+      {data.map((a) => (
+        <li key={a.id}>
+          <Link
+            to={`/farms/${farmId}/animals/${a.id}`}
+            className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted"
+          >
+            <span className="font-medium text-foreground">
+              {a.officialTag ?? a.privateTag ?? '(sin chapeta)'}
+            </span>
+            {a.name && <span className="truncate text-muted-foreground">· {a.name}</span>}
+            <span className="ml-auto shrink-0 text-muted-foreground">
+              {formatAge(a.birthDate)}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Meter animales al potrero.
+ *
+ * Antes esto era "cabezas: 30" y "lote: vacas paridas", los dos a mano y los
+ * dos mentira a los tres días. Ahora se eligen los animales de verdad: se
+ * trasladan (queda el historial en `animal_movements`) y la ocupación se abre
+ * con el conteo que salga de ahí.
+ */
+function OcuparDialog({
+  farmId,
+  paddock,
+  onClose,
+}: {
+  farmId: string;
+  paddock: Paddock;
+  onClose: () => void;
+}) {
+  const { data: herd } = useHerd(farmId);
+  const transfer = useTransferAnimals(farmId);
+  const occupy = useStartOccupation(farmId);
+
+  const [startDate, setStartDate] = useState(todayLocalISO());
+  const [plannedDays, setPlannedDays] = useState('30');
+  const [notes, setNotes] = useState('');
+  const [q, setQ] = useState('');
+  const [origen, setOrigen] = useState('');
+  const [sel, setSel] = useState<Set<string>>(new Set());
+
+  const activos = useMemo(
+    () => (herd ?? []).filter((a) => a.isActive).sort(compareByTag),
+    [herd],
+  );
+  const yaDentro = useMemo(
+    () => activos.filter((a) => a.paddock?.id === paddock.id).length,
+    [activos, paddock.id],
+  );
+
+  // Potreros de donde se puede traer ganado, sacados del propio hato: si un
+  // potrero está vacío no tiene sentido ofrecerlo como origen.
+  const origenes = useMemo(() => {
+    const m = new Map<string, { id: string; name: string; n: number }>();
+    for (const a of activos) {
+      if (!a.paddock || a.paddock.id === paddock.id) continue;
+      const e = m.get(a.paddock.id) ?? { id: a.paddock.id, name: a.paddock.name, n: 0 };
+      e.n++;
+      m.set(a.paddock.id, e);
+    }
+    return [...m.values()].sort((x, y) => x.name.localeCompare(y.name, 'es'));
+  }, [activos, paddock.id]);
+
+  const candidatos = useMemo(() => {
+    let list = activos.filter((a) => a.paddock?.id !== paddock.id);
+    if (origen === 'SIN_POTRERO') list = list.filter((a) => !a.paddock);
+    else if (origen) list = list.filter((a) => a.paddock?.id === origen);
+    const t = q.trim().toLowerCase();
+    if (t) {
+      list = list.filter((a) =>
+        `${a.officialTag ?? ''} ${a.privateTag ?? ''} ${a.name ?? ''}`.toLowerCase().includes(t),
+      );
+    }
+    return list;
+  }, [activos, paddock.id, origen, q]);
+
+  function toggle(id: string) {
+    setSel((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function submit() {
+    const animalIds = [...sel];
+    const dias = Number(plannedDays);
+    if (!Number.isFinite(dias) || dias < 1) {
+      toast.error('Los días planificados tienen que ser al menos 1.');
+      return;
+    }
+    try {
+      if (animalIds.length) {
+        await transfer.mutateAsync({
+          animalIds,
+          toPaddockId: paddock.id,
+          reason: `Entrada a ${paddock.name}`,
+          movedAt: startDate,
+        });
+      }
+      await occupy.mutateAsync({
+        paddockId: paddock.id,
+        startDate,
+        plannedDays: dias,
+        headCount: yaDentro + animalIds.length,
+        notes: notes.trim() || undefined,
+      });
+      toast.ok(
+        animalIds.length
+          ? `${animalIds.length} ${animalIds.length === 1 ? 'animal entró' : 'animales entraron'} a ${paddock.name}.`
+          : `${paddock.name} queda ocupado.`,
+      );
+      onClose();
+    } catch (e) {
+      const msg = (e as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+      toast.error(typeof msg === 'string' ? msg : 'No se pudo ocupar el potrero.');
+    }
+  }
+
+  const trabajando = transfer.isPending || occupy.isPending;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <Card className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden">
+        <div className="border-b border-border p-5">
+          <h2 className="font-semibold text-foreground">
+            Meter animales en <span className="text-primary">{paddock.name}</span>
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Hoy hay {yaDentro} {yaDentro === 1 ? 'animal' : 'animales'} dentro. Los que elijas aquí
+            se trasladan y quedan apuntados.
+          </p>
+        </div>
+
+        <div className="flex-1 space-y-3 overflow-y-auto p-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Entran el día">
+              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            </Field>
+            <Field label="Días planificados">
+              <Input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                value={plannedDays}
+                onChange={(e) => setPlannedDays(e.target.value)}
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Buscar chapeta o nombre…"
+                className="pl-9"
+              />
+            </div>
+            <Select value={origen} onChange={(e) => setOrigen(e.target.value)} aria-label="Traer desde">
+              <option value="">Traer de cualquier parte</option>
+              <option value="SIN_POTRERO">Los que no tienen potrero</option>
+              {origenes.map((o) => (
+                <option key={o.id} value={o.id}>
+                  Traer de {o.name} ({o.n})
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setSel((prev) => {
+                const next = new Set(prev);
+                candidatos.forEach((a) => next.add(a.id));
+                return next;
+              })}
+            >
+              Elegir los {candidatos.length} que se ven
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setSel(new Set())}>
+              Limpiar
+            </Button>
+            <span className="text-sm text-muted-foreground">
+              {sel.size} elegido{sel.size === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          <div className="max-h-72 overflow-auto rounded-lg border border-border">
+            {candidatos.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No hay animales fuera de este potrero con ese filtro.
+              </p>
+            ) : (
+              candidatos.map((a) => {
+                const checked = sel.has(a.id);
+                return (
+                  <label
+                    key={a.id}
+                    className={cn(
+                      'flex cursor-pointer items-center gap-3 border-b border-border/60 px-3 py-2 text-sm last:border-0',
+                      checked ? 'bg-primary/10' : 'hover:bg-muted',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggle(a.id)}
+                      className="h-5 w-5 rounded border-input text-primary"
+                    />
+                    <span className="font-medium text-foreground">{animalTag(a)}</span>
+                    {a.name && <span className="truncate text-muted-foreground">· {a.name}</span>}
+                    <span className="ml-auto shrink-0 text-muted-foreground">
+                      {a.paddock?.name ?? 'Sin potrero'}
+                    </span>
+                  </label>
+                );
+              })
+            )}
+          </div>
+
+          <Field label="Notas">
+            <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </Field>
+        </div>
+
+        <div className="flex justify-end gap-2 border-t border-border p-5">
+          <Button variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button onClick={submit} disabled={trabajando}>
+            {trabajando ? 'Guardando…' : 'Ocupar potrero'}
+          </Button>
+        </div>
+      </Card>
+    </div>
   );
 }

@@ -108,6 +108,22 @@ export function usePaddockSummary(farmId: string | null | undefined) {
   });
 }
 
+/**
+ * Quién está HOY en el potrero, contado desde `animals.paddock_id` y no desde
+ * el número que alguien escribió a mano al abrir la ocupación.
+ */
+export function usePaddockAnimals(farmId: string | null | undefined, paddockId: string | null) {
+  return useQuery({
+    queryKey: ['paddocks', farmId, paddockId, 'animals'],
+    queryFn: () =>
+      apiClient
+        .get<{ data: PaddockAnimal[] }>(`/farms/${farmId}/paddocks/${paddockId}/animals`)
+        .then((r) => r.data.data),
+    enabled: !!farmId && !!paddockId,
+    staleTime: 30_000,
+  });
+}
+
 export function useCreatePaddock(farmId: string) {
   const qc = useQueryClient();
   return useMutation({
