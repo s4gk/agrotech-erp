@@ -27,6 +27,22 @@ const queryClient = new QueryClient({
       retry: 1,
       refetchOnWindowFocus: false,
     },
+    mutations: {
+      // Sin esto, la cola offline no existe.
+      //
+      // React Query, por defecto, NO ejecuta una mutación cuando el navegador
+      // se declara sin conexión: la deja "pausada" a la espera de que vuelva la
+      // señal. Como toda escritura de la app pasa por una mutación, y es dentro
+      // de la mutación donde `offlineCapablePost` decide si manda o encola, el
+      // efecto real era que en el corral el botón se quedaba en "Guardando…"
+      // para siempre y el dato no se guardaba ni se encolaba. Verificado en el
+      // navegador antes de este cambio.
+      //
+      // Con 'always' la mutación siempre corre y la decisión vuelve a ser
+      // nuestra: lo que sabe encolarse se encola, y lo que no, falla rápido con
+      // un aviso — que es infinitamente mejor que un botón girando sin fin.
+      networkMode: 'always',
+    },
   },
 });
 
