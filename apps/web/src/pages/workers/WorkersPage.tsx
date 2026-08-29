@@ -3,16 +3,21 @@ import { cn } from '@/lib/utils';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Users, Calendar, Trash2 } from 'lucide-react';
+import { Plus, Users, Calendar, Trash2, MessageCircle, Pencil, UserCog } from 'lucide-react';
+import { UserRole } from '@agrotech/shared';
 import {
   useWorkers,
   useCreateWorker,
+  useUpdateWorker,
   useDeleteWorker,
   useCreateWorkLog,
   usePayroll,
 } from '@/hooks/useWorkforce';
+import { usePeople, useSetPersonPhone, type PersonProfile } from '@/hooks/usePeople';
+import { useAuthStore } from '@/store/auth.store';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
@@ -44,6 +49,9 @@ const logSchema = z.object({
 export function WorkersPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [logTarget, setLogTarget] = useState<{ id: string; name: string } | null>(null);
+  const [phoneTarget, setPhoneTarget] = useState<{ id: string; name: string; phone: string } | null>(
+    null,
+  );
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth() + 1);
@@ -51,6 +59,7 @@ export function WorkersPage() {
   const { data: workers = [], isLoading } = useWorkers();
   const { data: payroll = [] } = usePayroll(year, month);
   const createWorker = useCreateWorker();
+  const updateWorker = useUpdateWorker();
   const deleteWorker = useDeleteWorker();
   const createLog = useCreateWorkLog();
 
@@ -102,7 +111,7 @@ export function WorkersPage() {
       <PageHeader
         icon={Users}
         title="Personal"
-        description="Trabajadores, jornales y resumen mensual de horas."
+        description="Trabajadores, jornales, horas del mes y el teléfono con el que cada quien le habla al bot."
         actions={
           <Button onClick={() => setShowCreate((v) => !v)}>
             <Plus className="h-4 w-4" />
@@ -164,8 +173,12 @@ export function WorkersPage() {
               <Field label="Cargo">
                 <Input {...workerForm.register('role')} placeholder="Mayordomo" />
               </Field>
-              <Field label="Teléfono">
-                <Input {...workerForm.register('phone')} />
+              <Field label="Teléfono WhatsApp">
+                <Input
+                  {...workerForm.register('phone')}
+                  inputMode="tel"
+                  placeholder="+57 300 123 4567"
+                />
               </Field>
               <Field label="Salario base">
                 <Input type="number" step="0.01" {...workerForm.register('baseSalary')} />
@@ -217,6 +230,22 @@ export function WorkersPage() {
                   {w.documentNumber && (
                     <p className="truncate text-sm text-muted-foreground">CC {w.documentNumber}</p>
                   )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPhoneTarget({ id: w.id, name: w.fullName, phone: w.phone ?? '' })
+                    }
+                    className="mt-0.5 flex items-center gap-1.5 text-sm hover:underline"
+                    title="Teléfono de WhatsApp"
+                  >
+                    <MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    {w.phone ? (
+                      <span className="truncate text-muted-foreground">{w.phone}</span>
+                    ) : (
+                      <span className="text-amber-600 dark:text-amber-400">Sin WhatsApp</span>
+                    )}
+                    <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
+                  </button>
                 </div>
                 <span className="text-sm text-muted-foreground">{w.role ?? '—'}</span>
                 <span className="text-sm font-medium text-foreground">{p?.hoursRegular ?? 0}</span>
@@ -244,6 +273,23 @@ export function WorkersPage() {
           })}
         </Card>
       )}
+
+      {/* Teléfono de WhatsApp del trabajador. Vive aquí porque es un dato de la
+          ficha, no de un directorio aparte: quien da de alta al mayordomo es
+          quien sabe su número. */}
+      {phoneTarget && (
+        <PhoneDialog
+          target={phoneTarget}
+          saving={updateWorker.isPending}
+          onCancel={() => setPhoneTarget(null)}
+          onSave={async (phone) => {
+            await updateWorker.mutateAsync({ id: phoneTarget.id, phone });
+            setPhoneTarget(null);
+          }}
+        />
+      )}
+
+      <SystemUsersSection />
 
       {/* Modal jornal */}
       {logTarget && (
@@ -285,5 +331,151 @@ export function WorkersPage() {
         </div>
       )}
     </PageContainer>
+  );
+}
+
+/** Un teléfono sirve si tiene al menos 7 dígitos. */
+function phoneValid(value: string): boolean {
+  return value.replace(/\D/g, '').length >= 7;
+}
+
+function PhoneDialog({
+  target,
+  saving,
+  onCancel,
+  onSave,
+}: {
+  target: { name: string; phone: string };
+  saving: boolean;
+  onCancel: () => void;
+  onSave: (phone: string) => void | Promise<void>;
+}) {
+  const [phone, setPhone] = useState(target.phone);
+  const valid = phoneValid(phone);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <Card className="w-full max-w-md shadow-xl">
+        <div className="space-y-3 p-5">
+          <h2 className="font-semibold text-foreground">
+            Teléfono WhatsApp — <span className="text-primary">{target.name}</span>
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Es el número con el que el asistente de WhatsApp reconoce a esta persona.
+          </p>
+          <Field label="Número">
+            <Input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              inputMode="tel"
+              placeholder="+57 300 123 4567"
+              autoFocus
+            />
+          </Field>
+          {phone.length > 0 && !valid && (
+            <p className="text-sm text-destructive">Número inválido (mínimo 7 dígitos).</p>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Cancelar
+            </Button>
+            <Button type="button" disabled={!valid || saving} onClick={() => onSave(phone.trim())}>
+              {saving ? 'Guardando…' : 'Guardar'}
+            </Button>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * Usuarios del sistema.
+ *
+ * Antes esto era la pantalla "Personas", un directorio aparte que repetía a los
+ * trabajadores que ya estaban aquí. De aquella pantalla solo hacía falta una
+ * cosa que no cabe en la ficha del trabajador: el teléfono de quienes tienen
+ * cuenta en el ERP. Se queda como una sección al pie de Personal, para
+ * OWNER/FOREMAN, que es lo que el API deja ver.
+ */
+function SystemUsersSection() {
+  const role = useAuthStore((s) => s.role);
+  const allowed = role === UserRole.OWNER || role === UserRole.FOREMAN;
+  const people = usePeople();
+  const [target, setTarget] = useState<PersonProfile | null>(null);
+  const setPhone = useSetPersonPhone();
+
+  if (!allowed) return null;
+
+  const users = people.data?.users ?? [];
+  const sinVincular = users.filter((u) => !u.linked).length;
+
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <UserCog className="h-5 w-5 text-muted-foreground" />
+        <h2 className="font-semibold text-foreground">
+          Usuarios del sistema <span className="text-muted-foreground">({users.length})</span>
+        </h2>
+        {sinVincular > 0 && (
+          <Badge variant="warning">{sinVincular} sin teléfono para el bot</Badge>
+        )}
+      </div>
+
+      {people.isLoading ? (
+        <Card className="p-4 text-sm text-muted-foreground">Cargando…</Card>
+      ) : people.isError ? (
+        <Card className="p-4 text-sm text-destructive">
+          No se pudo cargar la lista de usuarios.
+        </Card>
+      ) : users.length === 0 ? (
+        <Card className="p-4 text-sm text-muted-foreground">No hay usuarios registrados.</Card>
+      ) : (
+        <Card className="overflow-hidden">
+          {users.map((u) => (
+            <div
+              key={`${u.actorType}:${u.actorId}`}
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-4 py-3 last:border-0"
+            >
+              <div className="min-w-0">
+                <p className="truncate font-medium text-foreground">{u.name}</p>
+                <p className="truncate text-sm text-muted-foreground">
+                  {[u.role, u.email].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTarget(u)}
+                className="flex items-center gap-1.5 text-sm hover:underline"
+              >
+                <MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" />
+                {u.phone ? (
+                  <span className="text-muted-foreground">{u.phone}</span>
+                ) : (
+                  <span className="text-amber-600 dark:text-amber-400">Sin WhatsApp</span>
+                )}
+                <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
+              </button>
+            </div>
+          ))}
+        </Card>
+      )}
+
+      {target && (
+        <PhoneDialog
+          target={{ name: target.name, phone: target.phone ?? '' }}
+          saving={setPhone.isPending}
+          onCancel={() => setTarget(null)}
+          onSave={async (phone) => {
+            await setPhone.mutateAsync({
+              actorType: target.actorType,
+              actorId: target.actorId,
+              phone,
+            });
+            setTarget(null);
+          }}
+        />
+      )}
+    </section>
   );
 }

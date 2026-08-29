@@ -43,9 +43,9 @@ No se tocan las páginas.
 
 Cuatro archivos. Sin cambios de ruta, sin cambios de datos, sin cambios de API.
 
-- [ ] `store/auth.store.ts` — persistir `currentFarmId` en `partialize` (hoy el campo existe y no lo usa nadie).
-- [ ] Nuevo `components/layout/FarmSwitcher.tsx` — selector en la barra superior. Al cambiar de finca conserva la subruta (`/farms/A/animals` → `/farms/B/animals`). Autoselección cuando la organización tiene una sola finca.
-- [ ] `AppLayout.tsx` — reestructurar `TOP_NAV` + `FARM_NAV` (28 ítems sueltos) en **6 grupos**:
+- [x] `store/auth.store.ts` — persistir `currentFarmId` en `partialize` (hoy el campo existe y no lo usa nadie).
+- [x] Nuevo `components/layout/FarmSwitcher.tsx` — selector en la barra superior. Al cambiar de finca conserva la subruta (`/farms/A/animals` → `/farms/B/animals`). Autoselección cuando la organización tiene una sola finca.
+- [x] `AppLayout.tsx` — reestructurar `TOP_NAV` + `FARM_NAV` (28 ítems sueltos) en **6 grupos**:
   - **HOY** — Panel, Tareas
   - **HATO** — Animales, Salud, Reproducción, Pesos, Ordeño, Lotes, RFID
   - **CAMPO** — Potreros, Mapa, Insumos, Nutrición, Personal
@@ -53,13 +53,13 @@ Cuatro archivos. Sin cambios de ruta, sin cambios de datos, sin cambios de API.
   - **PAPELES** — Cumplimiento ICA, Actas
   - **AJUSTES** — Fincas, Perfil, Seguridad, WhatsApp
   HOY y HATO abiertos por defecto; el resto plegados. El estado de plegado se recuerda.
-- [ ] Los destinos de finca ya no dependen de que la URL traiga `farmId`: lo toman del store. Sin finca en el store → `/farms` con mensaje "elige una finca".
-- [ ] Absorber **Personas** dentro de **Personal** (campo "teléfono WhatsApp" en la ficha del trabajador). Quitar el ítem del menú, dejar la ruta redirigiendo.
-- [ ] Absorber **Inteligencia de negocio** dentro de **Reportes** como pestaña. Renombrar lo que quede visible a "Cómo va el hato".
-- [ ] `TopBar.tsx` — búsqueda global sin condición de finca (busca en la finca activa, con opción "en todas"). Quitar el `⌘K` visible en móvil.
-- [ ] `TopBar.tsx` — migas de pan derivadas de una tabla de rutas, no de `if` encadenados: hoy quedan vacías en Ordeño, Lotes, RFID, Potreros, Mapa y Tareas.
-- [ ] Barra inferior en móvil (`md:hidden`): Hoy · Hato · **+** · Plata · Más.
-- [ ] `routes/index.tsx` — ruta `*` con pantalla 404 y `/perfil`.
+- [x] Los destinos de finca ya no dependen de que la URL traiga `farmId`: lo toman del store. Sin finca en el store → `/farms` con mensaje "elige una finca".
+- [x] Absorber **Personas** dentro de **Personal** (campo "teléfono WhatsApp" en la ficha del trabajador). Quitar el ítem del menú, dejar la ruta redirigiendo.
+- [x] Absorber **Inteligencia de negocio** dentro de **Reportes** como pestaña. Renombrar lo que quede visible a "Cómo va el hato".
+- [x] `TopBar.tsx` — búsqueda global sin condición de finca (busca en la finca activa, con opción "en todas"). Quitar el `⌘K` visible en móvil.
+- [x] `TopBar.tsx` — migas de pan derivadas de una tabla de rutas, no de `if` encadenados: hoy quedan vacías en Ordeño, Lotes, RFID, Potreros, Mapa y Tareas.
+- [x] Barra inferior en móvil (`md:hidden`): Hoy · Hato · **+** · Plata · Más.
+- [x] `routes/index.tsx` — ruta `*` con pantalla 404 y `/perfil`.
 
 **Verificación:** entrar recién logueado y llegar a Animales sin pasar por Fincas; cambiar de finca desde cualquier pantalla y quedarse en la misma sección.
 

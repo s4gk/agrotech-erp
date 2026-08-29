@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   FileBarChart,
   Download,
@@ -11,6 +12,7 @@ import {
   FileText,
   ArrowUpRight,
   ArrowDownRight,
+  BarChart3,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
 import { useFarms } from '@/hooks/useFarms';
@@ -33,7 +35,17 @@ import { Button } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { todayLocalISO } from '@/lib/dates';
 
-type Tab = 'income' | 'tax' | 'kardex';
+type Tab = 'income' | 'tax' | 'kardex' | 'hato';
+
+/**
+ * "Cómo va el hato" (antes "Inteligencia de negocio") vive aquí como una
+ * pestaña más: era una pantalla suelta en el menú que nadie relacionaba con
+ * los reportes, y son lo mismo visto de dos maneras. Se carga aparte porque
+ * arrastra recharts.
+ */
+const AnalyticsPage = lazy(() =>
+  import('@/pages/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
+);
 
 /** Primer día del mes, N meses atrás. */
 function monthsAgoISO(n: number): string {
@@ -96,7 +108,14 @@ function DownloadPair({
 
 export function ReportsPage() {
   const { currentOrganizationId } = useAuthStore();
-  const [tab, setTab] = useState<Tab>('income');
+  // La pestaña vive en la URL para poder enlazar directo a "cómo va el hato".
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = (['income', 'tax', 'kardex', 'hato'] as const).includes(
+    params.get('ver') as Tab,
+  )
+    ? (params.get('ver') as Tab)
+    : 'income';
+  const setTab = (next: Tab) => setParams(next === 'income' ? {} : { ver: next }, { replace: true });
   const [from, setFrom] = useState(monthsAgoISO(5));
   const [to, setTo] = useState(todayLocalISO());
   const [farmFilter, setFarmFilter] = useState('');
@@ -115,7 +134,7 @@ export function ReportsPage() {
       <PageHeader
         icon={FileBarChart}
         title="Reportes"
-        description="Estado de resultados y kardex de inventario, descargables en Excel y PDF."
+        description="Estado de resultados, IVA, kardex y cómo va el hato. Todo descargable en Excel y PDF."
       />
 
       <div className="flex flex-wrap items-end gap-2">
@@ -125,6 +144,7 @@ export function ReportsPage() {
               ['income', 'Estado de resultados'],
               ['tax', 'IVA'],
               ['kardex', 'Kardex'],
+              ['hato', 'Cómo va el hato'],
             ] as const
           ).map(([val, label]) => (
             <button
@@ -141,13 +161,17 @@ export function ReportsPage() {
             </button>
           ))}
         </div>
-        <Field label="Desde">
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </Field>
-        <Field label="Hasta">
-          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        </Field>
-        {tab !== 'kardex' ? (
+        {tab !== 'hato' && (
+          <>
+            <Field label="Desde">
+              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            </Field>
+            <Field label="Hasta">
+              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            </Field>
+          </>
+        )}
+        {tab === 'hato' ? null : tab !== 'kardex' ? (
           <Field label="Finca">
             <Select value={farmFilter} onChange={(e) => setFarmFilter(e.target.value)}>
               <option value="">Todas</option>
@@ -171,6 +195,19 @@ export function ReportsPage() {
           </Field>
         )}
       </div>
+
+      {tab === 'hato' && (
+        <Suspense
+          fallback={
+            <Card className="p-6 text-center text-base text-muted-foreground">
+              <BarChart3 className="mx-auto mb-2 h-6 w-6 animate-pulse" />
+              Cargando los números del hato…
+            </Card>
+          }
+        >
+          <AnalyticsPage embedded />
+        </Suspense>
+      )}
 
       {tab === 'income' && (
         <>

@@ -74,8 +74,11 @@ const SecurityPage = lazy(() =>
 const WhatsappConfigPage = lazy(() =>
   import('@/pages/settings/WhatsappConfigPage').then((m) => ({ default: m.WhatsappConfigPage })),
 );
-const PersonasPage = lazy(() =>
-  import('@/pages/people/PersonasPage').then((m) => ({ default: m.PersonasPage })),
+const ProfilePage = lazy(() =>
+  import('@/pages/settings/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
+const NotFoundPage = lazy(() =>
+  import('@/pages/errors/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
 const MilkProductionPage = lazy(() =>
   import('@/pages/milk/MilkProductionPage').then((m) => ({ default: m.MilkProductionPage })),
@@ -98,7 +101,6 @@ const RfidDashboardPage = lazy(() =>
 // Roles autorizados (deben coincidir con la navegación en AppLayout).
 const FINANCE_ROLES = [UserRole.OWNER, UserRole.ACCOUNTANT];
 const MANAGEMENT_ROLES = [UserRole.OWNER];
-const PEOPLE_ROLES = [UserRole.OWNER, UserRole.FOREMAN];
 
 /** Fallback de carga mientras se resuelve el chunk diferido de una ruta. */
 function RouteFallback() {
@@ -190,14 +192,11 @@ export const router = createBrowserRouter([
             ),
           },
           { path: 'workers', element: <WorkersPage /> },
-          {
-            path: 'personas',
-            element: (
-              <RequireRole roles={PEOPLE_ROLES}>
-                <PersonasPage />
-              </RequireRole>
-            ),
-          },
+          { path: 'perfil', element: <ProfilePage /> },
+          // Personas se absorbió dentro de Personal (el teléfono de WhatsApp es
+          // ahora un campo de la ficha). La ruta se queda redirigiendo porque
+          // hay enlaces viejos circulando por WhatsApp.
+          { path: 'personas', element: <Navigate to="/workers" replace /> },
           {
             path: 'finance',
             element: (
@@ -259,6 +258,9 @@ export const router = createBrowserRouter([
           { path: 'farms/:farmId/paddocks', element: <PaddocksPage /> },
           { path: 'farms/:farmId/map', element: <FarmMapPage /> },
           { path: 'farms/:farmId/tasks', element: <TasksPage /> },
+
+          // Cualquier otra dirección cae aquí en vez de dejar el marco vacío.
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],

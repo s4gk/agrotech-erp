@@ -67,7 +67,14 @@ const FARM_TYPE_LABELS: Record<string, string> = {
 type SortField = 'name' | 'totalAnimals' | 'stockingRate' | 'pregnancyRate' | 'avgDailyGainKg' | 'avgCalvingInterval' | 'netYtd';
 type SortOrder = 'asc' | 'desc';
 
-export function AnalyticsPage() {
+/**
+ * Cómo va el hato.
+ *
+ * Se llamaba "Inteligencia de negocio", que en una finca no quiere decir nada.
+ * Con `embedded` se pinta sin encabezado propio: así vive también como una
+ * pestaña dentro de Reportes, que es donde la busca quien lleva las cuentas.
+ */
+export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { currentOrganizationId } = useAuthStore();
   const { data: farms } = useFarms(currentOrganizationId);
   const [farmId, setFarmId] = useState<string>('');
@@ -136,39 +143,44 @@ export function AnalyticsPage() {
     );
   };
 
+  const controls = (
+    <>
+      <Select
+        value={farmId}
+        onChange={(e) => setFarmId(e.target.value)}
+        className="max-w-[200px] bg-card border-border font-bold text-sm"
+      >
+        <option value="">Todas las fincas</option>
+        {farms?.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.name}
+          </option>
+        ))}
+      </Select>
+      <Button
+        variant="outline"
+        onClick={() => recompute.mutate()}
+        disabled={recompute.isPending}
+        className="font-bold gap-1 text-sm shadow-sm bg-card border-border"
+      >
+        <RefreshCw className={cn('h-3.5 w-3.5', recompute.isPending && 'animate-spin')} />
+        Sincronizar
+      </Button>
+    </>
+  );
+
   return (
     <PageContainer>
-      {/* Page Header */}
-      <PageHeader
-        icon={BarChart3}
-        title="Inteligencia de negocio"
-        description="Analíticas avanzadas del hato y rendimiento del grupo empresarial"
-        actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <Select
-              value={farmId}
-              onChange={(e) => setFarmId(e.target.value)}
-              className="max-w-[200px] bg-card border-border font-bold text-sm"
-            >
-              <option value="">Todas las fincas</option>
-              {farms?.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </Select>
-            <Button
-              variant="outline"
-              onClick={() => recompute.mutate()}
-              disabled={recompute.isPending}
-              className="font-bold gap-1 text-sm shadow-sm bg-card border-border"
-            >
-              <RefreshCw className={cn('h-3.5 w-3.5', recompute.isPending && 'animate-spin')} />
-              Sincronizar
-            </Button>
-          </div>
-        }
-      />
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-end gap-3">{controls}</div>
+      ) : (
+        <PageHeader
+          icon={BarChart3}
+          title="Cómo va el hato"
+          description="Los números del hato y la comparación entre fincas"
+          actions={<div className="flex flex-wrap items-center gap-3">{controls}</div>}
+        />
+      )}
 
       {/* Tabs por área estilo premium */}
       <div className="flex border-b border-border overflow-x-auto gap-1 pb-px scrollbar-none">
