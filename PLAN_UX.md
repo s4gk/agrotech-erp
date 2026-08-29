@@ -126,12 +126,12 @@ Adición sobre la auditoría. Es la respuesta corta a "demasiados clics" de las 
 
 ## F6 · Móvil — el sistema en el corral
 
-- [ ] Barrido de las ~30 `grid-cols-2` sin punto de quiebre → `grid-cols-1 sm:grid-cols-2` (Reproducción, Salud, Insumos, Contrapartes, Potreros, Onboarding, Animales, Fincas, Peritajes, Cumplimiento, Seguridad).
-- [ ] Las 10 rejillas `grid-cols-[...]` que hacen de tabla → tarjeta apilada en móvil.
-- [ ] Tablas con `min-width` (Panel: 860px) → contenedor con `overflow-x:auto` y columnas prioritarias visibles.
-- [ ] `inputMode="decimal"` en los 47 campos numéricos; formateo de miles en vivo en los campos de dinero.
-- [ ] Etiquetas `aria-` en botones de ícono y estados de carga (hoy: 3 de 39 pantallas).
-- [ ] `SyncManager` — que la barra inferior de sincronización no tape la barra de navegación móvil.
+- [x] Barrido de las ~30 `grid-cols-2` sin punto de quiebre → `grid-cols-1 sm:grid-cols-2` (Reproducción, Salud, Insumos, Contrapartes, Potreros, Onboarding, Animales, Fincas, Peritajes, Cumplimiento, Seguridad).
+- [x] Las 10 rejillas `grid-cols-[...]` que hacen de tabla → tarjeta apilada en móvil.
+- [x] Tablas con `min-width` (Panel: 860px) → contenedor con `overflow-x:auto` y columnas prioritarias visibles.
+- [x] `inputMode="decimal"` en los 47 campos numéricos; formateo de miles en vivo en los campos de dinero.
+- [x] Etiquetas `aria-` en botones de ícono y estados de carga (hoy: 3 de 39 pantallas).
+- [x] `SyncManager` — que la barra inferior de sincronización no tape la barra de navegación móvil.
 
 **Verificación:** recorrido completo en 360×640 sin scroll horizontal en ninguna pantalla.
 
