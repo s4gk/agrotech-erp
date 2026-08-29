@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   LineChart,
@@ -12,7 +12,21 @@ import {
   ResponsiveContainer,
   ReferenceDot,
 } from 'recharts';
-import { Milk, Droplets, TrendingUp, Users, FlaskConical, Award } from 'lucide-react';
+import {
+  Milk,
+  Droplets,
+  TrendingUp,
+  Users,
+  FlaskConical,
+  Award,
+  Search,
+  AlertTriangle,
+  Baby,
+  Check,
+  CloudOff,
+  Loader2,
+} from 'lucide-react';
+import { get as idbGet, set as idbSet, del as idbDel } from 'idb-keyval';
 import { useHerd } from '@/hooks/useAnimals';
 import {
   useLactationStatus,
@@ -21,7 +35,8 @@ import {
   useAnimalLactations,
   useLactationCurve,
   useOpenSession,
-  useAddRecords,
+  usePatchRecord,
+  useSession,
   useCloseSession,
   useOpenLactation,
   useRegisterTank,
@@ -32,7 +47,19 @@ import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
-import { Input, Field } from '@/components/ui/input';
+import { Input, Select, Field } from '@/components/ui/input';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { isQueued } from '@/lib/offline-queue';
+import { cn } from '@/lib/utils';
+import {
+  animalTag,
+  compareByTag,
+  isLactating,
+  milkWithhold,
+  type ActiveWithhold,
+} from '@/lib/animals';
+import type { Animal } from '@/types/animal.types';
 import { toast } from '@/components/ui/toast';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -146,97 +173,521 @@ function MilkerRanking({ farmId }: { farmId?: string }) {
   );
 }
 
+// ─── Captura de ordeño ───────────────────────────────────────────────────────
+
+/**
+ * La pantalla donde se pasa media hora de la mañana.
+ *
+ * Tres cosas que antes se perdían y ahora no:
+ *
+ * 1. **Nada se guarda al final.** Cada litro escrito sale solo, con retardo, al
+ *    `PATCH .../records` (guardado incremental de F4). Si el celular se apaga en
+ *    la vaca 18, las 17 anteriores ya están en el servidor. Al volver a entrar
+ *    la sesión abierta se retoma y la rejilla se repuebla.
+ * 2. **Sin señal tampoco se pierde.** Lo escrito queda en IndexedDB (borrador
+ *    local) y además se encola con `coalesceKey` por sesión+vaca, así que
+ *    corregir seis veces la misma vaca manda una sola petición al reconectar.
+ * 3. **La vaca en retiro no se ordeña al tanque.** Franja roja, fecha de fin y
+ *    casilla bloqueada. Se puede desbloquear, pero hay que decir que sí: es la
+ *    diferencia entre echar la leche al tanque y echarla a los terneros.
+ */
+
+const DRAFT_PREFIX = 'agrotech-milk-draft:';
+const SESSION_PREFIX = 'agrotech-milk-session:';
+/** Retardo del guardado: lo justo para no mandar una petición por tecla. */
+const SAVE_DEBOUNCE_MS = 800;
+
+type RowState = 'saving' | 'saved' | 'queued' | 'error';
+
+const SHIFT_LABELS: Record<string, string> = { AM: 'mañana', PM: 'tarde', THIRD: 'tercer ordeño' };
+
+function readStoredSession(farmId: string): string | null {
+  try {
+    return window.localStorage.getItem(SESSION_PREFIX + farmId);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredSession(farmId: string, sessionId: string | null) {
+  try {
+    if (sessionId) window.localStorage.setItem(SESSION_PREFIX + farmId, sessionId);
+    else window.localStorage.removeItem(SESSION_PREFIX + farmId);
+  } catch {
+    /* modo privado: se pierde el retomar, no los datos */
+  }
+}
+
 function CapturePanel({ farmId }: { farmId: string }) {
   const { data: herd } = useHerd(farmId);
-  const females = useMemo(() => (herd ?? []).filter((a) => a.sex === 'FEMALE'), [herd]);
+  const online = useOnlineStatus();
+  const confirm = useConfirm();
+
   const [sessionDate, setSessionDate] = useState(todayLocalISO());
   const [shift, setShift] = useState('AM');
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(() => readStoredSession(farmId));
   const [liters, setLiters] = useState<Record<string, string>>({});
+  const [rowState, setRowState] = useState<Record<string, RowState>>({});
+  const [search, setSearch] = useState('');
+  const [soloLactancia, setSoloLactancia] = useState(true);
+  const [desbloqueadas, setDesbloqueadas] = useState<Set<string>>(new Set());
+  const [partoDe, setPartoDe] = useState<Animal | null>(null);
+  const [hidratado, setHidratado] = useState(false);
 
   const openSession = useOpenSession(farmId);
-  const addRecords = useAddRecords();
+  const patchRecord = usePatchRecord();
   const closeSession = useCloseSession();
   const openLactation = useOpenLactation();
+  const sesion = useSession(sessionId);
 
+  // Temporizadores por vaca + lo que todavía no ha salido, para poder vaciarlo
+  // todo antes de cerrar la sesión.
+  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const pendientes = useRef<Map<string, string>>(new Map());
+
+  const draftKey = sessionId ? DRAFT_PREFIX + sessionId : null;
+
+  // ── Retomar: borrador local primero, luego lo que el servidor ya tiene ──
+  useEffect(() => {
+    let vivo = true;
+    if (!sessionId) {
+      setHidratado(true);
+      return;
+    }
+    setHidratado(false);
+    idbGet<Record<string, string>>(DRAFT_PREFIX + sessionId).then((draft) => {
+      if (!vivo) return;
+      if (draft) setLiters((prev) => ({ ...draft, ...prev }));
+      setHidratado(true);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [sessionId]);
+
+  // El servidor rellena los huecos, nunca pisa lo que el ganadero está
+  // escribiendo ahora mismo: el borrador local es más nuevo por definición.
+  useEffect(() => {
+    const detalle = sesion.data;
+    if (!detalle || !hidratado) return;
+    if (detalle.status !== 'OPEN') {
+      writeStoredSession(farmId, null);
+      setSessionId(null);
+      return;
+    }
+    setShift(detalle.shift);
+    setSessionDate(detalle.sessionDate.slice(0, 10));
+    setLiters((prev) => {
+      const next = { ...prev };
+      for (const r of detalle.records ?? []) {
+        if (next[r.animalId] == null) next[r.animalId] = String(Number(r.liters));
+      }
+      return next;
+    });
+    setRowState((prev) => {
+      const next = { ...prev };
+      for (const r of detalle.records ?? []) if (!next[r.animalId]) next[r.animalId] = 'saved';
+      return next;
+    });
+  }, [sesion.data, hidratado, farmId]);
+
+  useEffect(() => () => {
+    Object.values(timers.current).forEach(clearTimeout);
+  }, []);
+
+  // ── Lista de vacas ──
+  const hembras = useMemo(
+    () => (herd ?? []).filter((a) => a.sex === 'FEMALE' && a.isActive).sort(compareByTag),
+    [herd],
+  );
+  const enLactancia = useMemo(() => hembras.filter(isLactating), [hembras]);
+  // Si ninguna hembra tiene el estado al día, filtrar por lactancia dejaría la
+  // pantalla vacía y el ordeño sin dónde apuntarse. En ese caso se muestran
+  // todas y se dice por qué.
+  const sinEstados = enLactancia.length === 0;
+  const base = soloLactancia && !sinEstados ? enLactancia : hembras;
+
+  const vacas = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter((a) =>
+      `${a.officialTag ?? ''} ${a.privateTag ?? ''} ${a.name ?? ''}`.toLowerCase().includes(q),
+    );
+  }, [base, search]);
+
+  const apuntadas = useMemo(
+    () => Object.entries(liters).filter(([, v]) => v !== '' && Number(v) > 0),
+    [liters],
+  );
+  const totalLitros = apuntadas.reduce((s, [, v]) => s + Number(v), 0);
+
+  // ── Guardado incremental ──
+  async function guardar(animalId: string, raw: string) {
+    pendientes.current.delete(animalId);
+    if (!sessionId) return;
+    if (raw.trim() === '') return; // borrar el campo no borra el renglón guardado
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0 || n > 100) {
+      setRowState((s) => ({ ...s, [animalId]: 'error' }));
+      return;
+    }
+    setRowState((s) => ({ ...s, [animalId]: 'saving' }));
+    try {
+      const res = await patchRecord.mutateAsync({ sessionId, animalId, liters: n });
+      setRowState((s) => ({ ...s, [animalId]: isQueued(res) ? 'queued' : 'saved' }));
+    } catch {
+      setRowState((s) => ({ ...s, [animalId]: 'error' }));
+    }
+  }
+
+  function escribir(animalId: string, value: string) {
+    setLiters((prev) => {
+      const next = { ...prev, [animalId]: value };
+      if (draftKey) void idbSet(draftKey, next);
+      return next;
+    });
+    pendientes.current.set(animalId, value);
+    setRowState((s) => ({ ...s, [animalId]: 'saving' }));
+    clearTimeout(timers.current[animalId]);
+    timers.current[animalId] = setTimeout(() => void guardar(animalId, value), SAVE_DEBOUNCE_MS);
+  }
+
+  /** Vacía lo que quedó en el aire. Se llama antes de cerrar. */
+  async function vaciarPendientes() {
+    const enCola = [...pendientes.current.entries()];
+    Object.values(timers.current).forEach(clearTimeout);
+    timers.current = {};
+    for (const [animalId, value] of enCola) await guardar(animalId, value);
+  }
+
+  // ── Abrir / cerrar sesión ──
   const start = async () => {
-    const s = await openSession.mutateAsync({ sessionDate, shift });
-    setSessionId(s.id);
-    toast.ok(`Sesión de ordeño ${shift} abierta.`);
+    if (!online) {
+      toast.error('Abrir el turno necesita señal: el servidor tiene que dar el número de sesión.');
+      return;
+    }
+    try {
+      const s = await openSession.mutateAsync({ sessionDate, shift });
+      writeStoredSession(farmId, s.id);
+      setSessionId(s.id);
+      setLiters({});
+      setRowState({});
+      toast.ok(`Turno de la ${SHIFT_LABELS[shift] ?? shift} abierto. Ya puedes apuntar.`);
+    } catch {
+      toast.error('No se pudo abrir el turno. Revisa que no haya otro abierto igual.');
+    }
   };
 
   const finish = async () => {
     if (!sessionId) return;
-    const records = Object.entries(liters)
-      .filter(([, v]) => v && +v > 0)
-      .map(([animalId, v]) => ({ animalId, liters: +v }));
-    if (records.length) await addRecords.mutateAsync({ sessionId, records });
-    const res = await closeSession.mutateAsync(sessionId);
-    toast.ok(`Ordeño cerrado: ${fmt(res.totalLiters, 1)} L de ${res.cowsMilked} vacas.`);
-    setSessionId(null);
-    setLiters({});
+    await vaciarPendientes();
+    const enCola = Object.values(rowState).filter((s) => s === 'queued').length;
+    const ok = await confirm({
+      title: '¿Cerrar el ordeño?',
+      description:
+        `Vas a cerrar con ${apuntadas.length} vaca${apuntadas.length === 1 ? '' : 's'} y ` +
+        `${totalLitros.toLocaleString('es-CO', { maximumFractionDigits: 1 })} litros. ` +
+        (enCola > 0
+          ? `Ojo: ${enCola} renglón(es) siguen esperando señal y entrarán al reconectar.`
+          : 'Después de cerrar no se pueden apuntar más litros en este turno.'),
+      confirmLabel: 'Cerrar ordeño',
+    });
+    if (!ok) return;
+    try {
+      const res = await closeSession.mutateAsync(sessionId);
+      toast.ok(`Ordeño cerrado: ${fmt(res.totalLiters, 1)} L de ${res.cowsMilked} vacas.`);
+      if (draftKey) void idbDel(draftKey);
+      writeStoredSession(farmId, null);
+      setSessionId(null);
+      setLiters({});
+      setRowState({});
+      setDesbloqueadas(new Set());
+    } catch {
+      toast.error('No se pudo cerrar el turno. Vuelve a intentarlo.');
+    }
   };
 
-  return (
-    <Card className="p-5">
-      {!sessionId ? (
+  async function desbloquear(a: Animal, retiro: ActiveWithhold) {
+    const ok = await confirm({
+      title: `${animalTag(a)} está en retiro de leche`,
+      description: (
+        <>
+          Su leche no puede ir al tanque hasta el{' '}
+          <strong>{retiro.until.toLocaleDateString('es-CO')}</strong>
+          {retiro.daysLeft > 0 ? ` (faltan ${retiro.daysLeft} día${retiro.daysLeft === 1 ? '' : 's'})` : ' (termina hoy)'}.
+          Apunta los litros solo si vas a descartarlos o dárselos a los terneros.
+        </>
+      ),
+      confirmLabel: 'Apuntar de todos modos',
+      destructive: true,
+    });
+    if (ok) setDesbloqueadas((s) => new Set(s).add(a.id));
+  }
+
+  async function registrarParto(fecha: string) {
+    if (!partoDe) return;
+    const a = partoDe;
+    setPartoDe(null);
+    try {
+      const res = await openLactation.mutateAsync({ animalId: a.id, calvingDate: fecha });
+      toast.ok(
+        isQueued(res)
+          ? `Parto de ${animalTag(a)} guardado sin señal. Se manda solo al reconectar.`
+          : `Parto de ${animalTag(a)} apuntado: empieza lactancia.`,
+      );
+    } catch {
+      toast.error(`No se pudo apuntar el parto de ${animalTag(a)}.`);
+    }
+  }
+
+  // ── Turno sin abrir ──
+  if (!sessionId) {
+    return (
+      <Card className="p-5">
+        <h3 className="mb-3 font-semibold text-foreground">Abrir turno de ordeño</h3>
         <div className="flex flex-wrap items-end gap-3">
           <Field label="Fecha">
             <Input type="date" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} />
           </Field>
           <Field label="Turno">
-            <select
-              className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
-              value={shift}
-              onChange={(e) => setShift(e.target.value)}
-            >
-              <option value="AM">AM</option>
-              <option value="PM">PM</option>
-              <option value="THIRD">3er ordeño</option>
-            </select>
+            <Select value={shift} onChange={(e) => setShift(e.target.value)} className="w-48">
+              <option value="AM">Mañana</option>
+              <option value="PM">Tarde</option>
+              <option value="THIRD">Tercer ordeño</option>
+            </Select>
           </Field>
           <Button onClick={start} disabled={openSession.isPending}>
-            Abrir sesión
+            {openSession.isPending ? 'Abriendo…' : 'Abrir turno'}
           </Button>
         </div>
-      ) : (
+        {!online && (
+          <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">
+            Sin señal no se puede abrir un turno nuevo. Si ya tenías uno abierto, se retoma solo al
+            volver a entrar.
+          </p>
+        )}
+      </Card>
+    );
+  }
+
+  // ── Turno abierto ──
+  return (
+    <>
+      <Card className="p-5">
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <Badge variant="info">Sesión {shift} abierta</Badge>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="info">Turno de la {SHIFT_LABELS[shift] ?? shift} abierto</Badge>
+              <span className="text-sm text-muted-foreground">
+                {apuntadas.length} de {base.length} vacas ·{' '}
+                <strong className="text-foreground">{fmt(totalLitros, 1)} L</strong>
+              </span>
+              {!online && <Badge variant="warning">Sin señal: se guarda en el teléfono</Badge>}
+            </div>
             <Button onClick={finish} disabled={closeSession.isPending}>
-              Cerrar y calcular
+              {closeSession.isPending ? 'Cerrando…' : 'Cerrar y calcular'}
             </Button>
           </div>
-          <div className="grid max-h-[420px] grid-cols-1 gap-2 overflow-y-auto md:grid-cols-2">
-            {females.map((a) => (
-              <div key={a.id} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
-                <span className="flex-1 text-sm font-medium">
-                  {a.name ?? a.officialTag ?? a.id.slice(0, 6)}
-                </span>
-                <Input
-                  type="number"
-                  inputMode="decimal"
-                  placeholder="L"
-                  className="w-24"
-                  value={liters[a.id] ?? ''}
-                  onChange={(e) => setLiters((s) => ({ ...s, [a.id]: e.target.value }))}
-                />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  title="Registrar parto/lactancia"
-                  onClick={() =>
-                    openLactation.mutate({ animalId: a.id, calvingDate: sessionDate })
-                  }
-                >
-                  + Parto
-                </Button>
-              </div>
+
+          <div className="flex flex-wrap gap-2">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar chapeta o nombre…"
+                className="pl-9"
+              />
+            </div>
+            <Select
+              className="w-full sm:w-56"
+              value={soloLactancia ? 'lactancia' : 'todas'}
+              onChange={(e) => setSoloLactancia(e.target.value === 'lactancia')}
+              aria-label="Qué vacas mostrar"
+            >
+              <option value="lactancia">Solo en lactancia ({enLactancia.length})</option>
+              <option value="todas">Todas las hembras ({hembras.length})</option>
+            </Select>
+          </div>
+
+          {sinEstados && (
+            <p className="text-sm text-amber-700 dark:text-amber-400">
+              Ninguna hembra figura como lactante o recién parida, así que se muestran todas. Apunta
+              el parto con el botón de cada vaca para que la lista se afine sola.
+            </p>
+          )}
+
+          <p className="text-sm text-muted-foreground">
+            Cada litro que escribas se guarda solo. Puedes cerrar la pantalla y seguir después.
+          </p>
+
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {vacas.map((a) => (
+              <FilaVaca
+                key={a.id}
+                animal={a}
+                value={liters[a.id] ?? ''}
+                estado={rowState[a.id]}
+                desbloqueada={desbloqueadas.has(a.id)}
+                onChange={(v) => escribir(a.id, v)}
+                onDesbloquear={(retiro) => void desbloquear(a, retiro)}
+                onParto={() => setPartoDe(a)}
+              />
             ))}
+            {vacas.length === 0 && (
+              <p className="col-span-full py-6 text-center text-sm text-muted-foreground">
+                Ninguna vaca coincide con la búsqueda.
+              </p>
+            )}
           </div>
         </div>
+      </Card>
+
+      {partoDe && (
+        <PartoDialog
+          animal={partoDe}
+          pendiente={openLactation.isPending}
+          onCancel={() => setPartoDe(null)}
+          onConfirm={registrarParto}
+        />
       )}
-    </Card>
+    </>
+  );
+}
+
+/** Un renglón del ordeño: la vaca, su casilla de litros y su aviso de retiro. */
+function FilaVaca({
+  animal,
+  value,
+  estado,
+  desbloqueada,
+  onChange,
+  onDesbloquear,
+  onParto,
+}: {
+  animal: Animal;
+  value: string;
+  estado?: RowState;
+  desbloqueada: boolean;
+  onChange: (v: string) => void;
+  onDesbloquear: (retiro: ActiveWithhold) => void;
+  onParto: () => void;
+}) {
+  const retiro = milkWithhold(animal);
+  const bloqueada = !!retiro && !desbloqueada;
+  const tag = animalTag(animal);
+
+  return (
+    <div
+      className={cn(
+        'flex items-center gap-3 rounded-lg border px-3 py-2',
+        retiro
+          ? 'border-l-4 border-rose-500 bg-rose-500/5 dark:bg-rose-500/10'
+          : 'border-border',
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-base font-medium text-foreground">
+          {tag}
+          {animal.name && <span className="ml-2 font-normal text-muted-foreground">{animal.name}</span>}
+        </p>
+        {retiro ? (
+          <p className="flex items-center gap-1 text-sm font-medium text-rose-700 dark:text-rose-400">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            Retiro de leche hasta el {retiro.until.toLocaleDateString('es-CO')}
+            {retiro.daysLeft === 0 ? ' (hoy)' : ` (${retiro.daysLeft} d)`}
+          </p>
+        ) : (
+          animal.paddock && (
+            <p className="truncate text-sm text-muted-foreground">{animal.paddock.name}</p>
+          )
+        )}
+      </div>
+
+      {bloqueada ? (
+        <Button variant="outline" size="sm" onClick={() => onDesbloquear(retiro!)}>
+          Desbloquear
+        </Button>
+      ) : (
+        <div className="flex items-center gap-1">
+          <Input
+            type="number"
+            inputMode="decimal"
+            step="0.1"
+            min="0"
+            placeholder="L"
+            className="w-24 text-right"
+            aria-label={`Litros de ${tag}`}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <EstadoRenglon estado={estado} />
+        </div>
+      )}
+
+      <Button
+        variant="ghost"
+        size="sm"
+        title={`Apuntar parto de ${tag}`}
+        aria-label={`Apuntar parto de ${tag}`}
+        onClick={onParto}
+      >
+        <Baby className="h-5 w-5" />
+      </Button>
+    </div>
+  );
+}
+
+/** El puntito que dice si el renglón ya salió, está en cola o falló. */
+function EstadoRenglon({ estado }: { estado?: RowState }) {
+  if (!estado) return <span className="w-5" />;
+  if (estado === 'saving')
+    return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Guardando" />;
+  if (estado === 'saved')
+    return <Check className="h-5 w-5 text-emerald-600" aria-label="Guardado" />;
+  if (estado === 'queued')
+    return <CloudOff className="h-5 w-5 text-amber-600" aria-label="En cola, sin señal" />;
+  return <AlertTriangle className="h-5 w-5 text-destructive" aria-label="No se pudo guardar" />;
+}
+
+/**
+ * "+ Parto" abría una lactancia de un toque, con la fecha del turno, sin
+ * preguntar. Un dedo torcido en la rejilla del ordeño reescribía la vida
+ * reproductiva de la vaca. Ahora hay que confirmar y decir cuándo parió.
+ */
+function PartoDialog({
+  animal,
+  pendiente,
+  onCancel,
+  onConfirm,
+}: {
+  animal: Animal;
+  pendiente: boolean;
+  onCancel: () => void;
+  onConfirm: (fecha: string) => void;
+}) {
+  const [fecha, setFecha] = useState(todayLocalISO());
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <Card className="w-full max-w-sm p-5">
+        <h3 className="font-semibold text-foreground">Apuntar parto de {animalTag(animal)}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Se abre una lactancia nueva desde la fecha del parto. Si la vaca ya tenía una abierta, se
+          cierra sola.
+        </p>
+        <Field label="¿Qué día parió?" className="mt-4">
+          <Input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        </Field>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="outline" onClick={onCancel}>
+            Cancelar
+          </Button>
+          <Button onClick={() => onConfirm(fecha)} disabled={pendiente}>
+            {pendiente ? 'Guardando…' : 'Apuntar parto'}
+          </Button>
+        </div>
+      </Card>
+    </div>
   );
 }
 

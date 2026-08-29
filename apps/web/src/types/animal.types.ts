@@ -12,6 +12,14 @@ export interface Animal {
   femaleStatus: string | null;
   maleStatus: string | null;
   isActive: boolean;
+  /** Último peso registrado. Prisma serializa los Decimal como string. */
+  currentWeightKg: number | string | null;
+  /** Ganancia media diaria, kg/día. Mismo detalle del Decimal. */
+  dailyWeightGainKg: number | string | null;
+  /** Fin del retiro de leche. Con fecha futura, esa vaca NO se ordeña al tanque. */
+  milkWithholdUntil: string | null;
+  /** Fin del retiro de carne. Con fecha futura, ese animal NO se manda a sacrificio. */
+  meatWithholdUntil: string | null;
   farmId: string;
   organizationId: string;
   createdAt: string;
@@ -39,7 +47,7 @@ export interface AnimalDetail extends Animal {
   sire: { id: string; name: string | null; officialTag: string | null; breed: string | null } | null;
   dam: { id: string; name: string | null; officialTag: string | null; breed: string | null } | null;
   events: AnimalEvent[];
-  photos: { id: string; url: string; createdAt: string }[];
+  photos: { id: string; url: string; isPrimary?: boolean; createdAt: string }[];
   movements: Array<{
     id: string;
     movedAt: string;

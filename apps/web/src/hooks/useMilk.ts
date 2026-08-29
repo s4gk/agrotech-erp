@@ -13,6 +13,20 @@ export interface MilkingSession {
   _count?: { records: number };
 }
 
+/** Un renglón guardado de la sesión: la vaca y sus litros. */
+export interface MilkYieldRecordRow {
+  id: string;
+  animalId: string;
+  liters: number | string;
+  dim: number | null;
+  animal?: { name: string | null; officialTag: string | null; privateTag: string | null };
+}
+
+export interface MilkingSessionDetail extends MilkingSession {
+  farmId: string;
+  records: MilkYieldRecordRow[];
+}
+
 export interface FarmProductionRow {
   period: string;
   totalLiters: number;
@@ -81,6 +95,20 @@ export function useSessions(farmId?: string) {
     queryKey: ['milk', 'sessions', farmId],
     queryFn: () => getList<MilkingSession>(`/milk/farms/${farmId}/sessions`),
     enabled: !!farmId,
+  });
+}
+
+/**
+ * Detalle de la sesión con sus renglones. Es lo que permite retomar un ordeño
+ * a medias: al recargar la página los litros ya apuntados vuelven a la rejilla
+ * en vez de quedarse solo en el servidor.
+ */
+export function useSession(sessionId: string | null) {
+  return useQuery({
+    queryKey: ['milk', 'session', sessionId],
+    queryFn: () => get<MilkingSessionDetail>(`/milk/sessions/${sessionId}`),
+    enabled: !!sessionId,
+    staleTime: 10_000,
   });
 }
 

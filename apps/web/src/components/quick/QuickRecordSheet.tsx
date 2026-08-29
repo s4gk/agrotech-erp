@@ -32,6 +32,7 @@ import { useActiveFarm } from '@/components/layout/FarmSwitcher';
 import { apiClient } from '@/lib/api-client';
 import { isQueued, offlineCapablePost } from '@/lib/offline-queue';
 import { todayLocalISO } from '@/lib/dates';
+import { animalLabel, tagMatchesEpc } from '@/lib/animals';
 import { cn, formatCurrency } from '@/lib/utils';
 import { toast } from '@/components/ui/toast';
 import { Button, iconActionClass } from '@/components/ui/button';
@@ -65,7 +66,7 @@ import type { Animal } from '@/types/animal.types';
 
 // ─── Catálogo de acciones ────────────────────────────────────────────────────
 
-type ActionId =
+export type QuickActionId =
   | 'weight'
   | 'vaccine'
   | 'treatment'
@@ -74,6 +75,8 @@ type ActionId =
   | 'birth'
   | 'sale'
   | 'newAnimal';
+
+type ActionId = QuickActionId;
 
 interface ActionDef {
   id: ActionId;
@@ -99,36 +102,11 @@ const ACTIONS: ActionDef[] = [
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
 
-function animalLabel(a: Animal): string {
-  return a.officialTag ?? a.privateTag ?? a.name ?? 'Sin chapeta';
-}
-
 /** Mensaje del servidor si lo hay; si no, el nuestro. Nunca un "[object Object]". */
 function errMsg(e: unknown, fallback: string): string {
   const raw = (e as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
   if (Array.isArray(raw)) return raw.filter((x) => typeof x === 'string').join('. ') || fallback;
   return typeof raw === 'string' && raw.trim() ? raw : fallback;
-}
-
-function onlyDigits(s: string | null | undefined): string {
-  return (s ?? '').replace(/\D/g, '');
-}
-
-/**
- * ¿Esta lectura del lector corresponde a este animal?
- *
- * El EPC son 15 dígitos ISO y la chapeta escrita en el lomo suele ser un trozo
- * de ese número (o al revés). Comparamos por el final y exigimos al menos 8
- * dígitos en común: con menos, dos animales distintos empatarían.
- */
-const MIN_TAG_DIGITS = 8;
-function tagMatchesEpc(a: Animal, epc: string): boolean {
-  const e = onlyDigits(epc);
-  if (e.length < MIN_TAG_DIGITS) return false;
-  return [a.officialTag, a.privateTag].some((tag) => {
-    const t = onlyDigits(tag);
-    return t.length >= MIN_TAG_DIGITS && (t.endsWith(e) || e.endsWith(t));
-  });
 }
 
 const OFFLINE_MSG = 'Guardado sin señal. Se manda solo al reconectar.';
@@ -138,9 +116,17 @@ const OFFLINE_MSG = 'Guardado sin señal. Se manda solo al reconectar.';
 export interface QuickRecordSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * Animal ya elegido. Lo usa la ficha del animal: si el ganadero está mirando
+   * a la vaca 214 y toca "Pesar", volver a buscarla en un buscador es el clic
+   * de más que esta hoja vino a quitar.
+   */
+  animalId?: string;
+  /** Acción con la que abrir directamente, sin pasar por la rejilla. */
+  action?: QuickActionId;
 }
 
-export function QuickRecordSheet({ open, onOpenChange }: QuickRecordSheetProps) {
+export function QuickRecordSheet({ open, onOpenChange, animalId, action }: QuickRecordSheetProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -155,17 +141,38 @@ export function QuickRecordSheet({ open, onOpenChange }: QuickRecordSheetProps) 
             'sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border',
           )}
         >
-          <QuickRecordBody onClose={() => onOpenChange(false)} />
+          <QuickRecordBody
+            onClose={() => onOpenChange(false)}
+            initialAnimalId={animalId}
+            initialAction={action}
+          />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
 }
 
-function QuickRecordBody({ onClose }: { onClose: () => void }) {
+function QuickRecordBody({
+  onClose,
+  initialAnimalId,
+  initialAction,
+}: {
+  onClose: () => void;
+  initialAnimalId?: string;
+  initialAction?: ActionId;
+}) {
   const { farmId } = useActiveFarm();
-  const [actionId, setActionId] = useState<ActionId | null>(null);
+  const [actionId, setActionId] = useState<ActionId | null>(initialAction ?? null);
   const [animal, setAnimal] = useState<Animal | null>(null);
+  const { data: herd } = useHerd(farmId ?? '');
+
+  // Con animal preseleccionado no hay que buscar nada: se siembra en cuanto el
+  // hato cacheado está en memoria (viene de IndexedDB, así que es inmediato).
+  useEffect(() => {
+    if (!initialAnimalId || animal?.id === initialAnimalId) return;
+    const found = (herd ?? []).find((a) => a.id === initialAnimalId);
+    if (found) setAnimal(found);
+  }, [initialAnimalId, herd, animal?.id]);
 
   const action = ACTIONS.find((a) => a.id === actionId) ?? null;
 
