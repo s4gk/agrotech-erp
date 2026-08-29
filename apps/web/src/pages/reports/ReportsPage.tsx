@@ -211,7 +211,7 @@ export function ReportsPage() {
 
       {tab === 'income' && (
         <>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
             <StatCard
               label="Ingresos"
               value={statement ? formatCurrency(statement.income.total) : '—'}
@@ -367,7 +367,7 @@ export function ReportsPage() {
 
       {tab === 'tax' && (
         <>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
             <StatCard
               label="IVA generado"
               value={taxes ? formatCurrency(taxes.generated.tax) : '—'}
