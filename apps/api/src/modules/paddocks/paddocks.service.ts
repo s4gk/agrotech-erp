@@ -32,13 +32,33 @@ export class PaddocksService {
             orderBy: { startDate: 'desc' },
             take: 1,
           },
+          _count: { select: { animals: { where: { isActive: true } } } },
         },
         skip: w.skip,
         take: w.take,
       }),
       this.prisma.paddock.count({ where }),
     ]);
-    return buildPageFromWindow(data, total, w);
+    return buildPageFromWindow(data.map((p) => this.conCabezas(p)), total, w);
+  }
+
+  /**
+   * Añade el conteo real de cabezas (animales con `paddock_id` apuntando aquí).
+   *
+   * `headCount` de la ocupación era un número escrito a mano al empezar el
+   * pastoreo: no se movía cuando entraba o salía un animal, así que a los tres
+   * días mentía. Se mantiene expuesto como `headCountDeclarado` porque para los
+   * potreros anteriores a esta migración es el único dato que hay.
+   */
+  private conCabezas<
+    T extends { _count: { animals: number }; occupations: Array<{ headCount: number | null }> },
+  >(paddock: T) {
+    const { _count, ...resto } = paddock;
+    return {
+      ...resto,
+      headCount: _count.animals,
+      headCountDeclarado: paddock.occupations[0]?.headCount ?? null,
+    };
   }
 
   async findOne(id: string, organizationId: string) {
@@ -46,10 +66,30 @@ export class PaddocksService {
       where: { id, organizationId, isActive: true },
       include: {
         occupations: { orderBy: { startDate: 'desc' } },
+        _count: { select: { animals: { where: { isActive: true } } } },
       },
     });
     if (!paddock) throw new NotFoundException('Potrero no encontrado');
-    return paddock;
+    return this.conCabezas(paddock);
+  }
+
+  /** Los animales que hay HOY en el potrero. Es lo que se cuenta al entrar a un lote. */
+  async animals(id: string, organizationId: string) {
+    await this.findOne(id, organizationId);
+    return this.prisma.animal.findMany({
+      where: { paddockId: id, organizationId, isActive: true },
+      orderBy: [{ officialTag: 'asc' }, { privateTag: 'asc' }],
+      select: {
+        id: true,
+        officialTag: true,
+        privateTag: true,
+        name: true,
+        sex: true,
+        breed: true,
+        birthDate: true,
+        currentWeightKg: true,
+      },
+    });
   }
 
   async create(farmId: string, organizationId: string, dto: CreatePaddockDto) {
@@ -135,18 +175,25 @@ export class PaddocksService {
   async farmSummary(farmId: string, organizationId: string) {
     // list() devuelve { data, meta }; aquí solo necesitamos el array.
     const { data: paddocks } = await this.list(farmId, organizationId);
+    const hectares = paddocks.reduce((acc, p) => acc + Number(p.hectares ?? 0), 0);
+    const heads = paddocks.reduce((acc, p) => acc + (p.headCount ?? 0), 0);
     const totals = {
       total: paddocks.length,
       available: paddocks.filter((p) => p.status === 'AVAILABLE').length,
       occupied: paddocks.filter((p) => p.status === 'OCCUPIED').length,
       resting: paddocks.filter((p) => p.status === 'RESTING').length,
-      hectares: paddocks.reduce((acc, p) => acc + Number(p.hectares ?? 0), 0),
+      hectares,
+      // Cabezas contadas de verdad, no declaradas. La carga animal deja de ser
+      // una cuenta sobre un número que alguien escribió hace tres semanas.
+      heads,
+      headsPerHectare: hectares > 0 ? +(heads / hectares).toFixed(2) : null,
     };
     const overgrazed: Array<{
       paddockId: string;
       paddockName: string;
       daysOver: number;
       plannedDays: number;
+      headCount: number;
     }> = [];
     const today = new Date();
     for (const p of paddocks) {
@@ -161,6 +208,7 @@ export class PaddocksService {
           paddockName: p.name,
           daysOver: elapsed - current.plannedDays,
           plannedDays: current.plannedDays,
+          headCount: p.headCount ?? 0,
         });
       }
     }

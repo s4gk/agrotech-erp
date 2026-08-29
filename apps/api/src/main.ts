@@ -23,6 +23,14 @@ async function bootstrap() {
   app.use(helmet());
   app.use(cookieParser());
 
+  // El límite de express por defecto son 100 kB, y con eso la importación de
+  // hato se cae con un 413 en cuanto el archivo pasa de unos 1.500 animales
+  // (y un .xlsx viaja en base64, que infla un 33%). Lo mismo valía para las
+  // fotos y firmas de las actas. 12 MB da margen sin abrir la puerta de par en
+  // par; el throttler global sigue limitando cuántas de estas se pueden mandar.
+  app.useBodyParser('json', { limit: '12mb' });
+  app.useBodyParser('urlencoded', { limit: '12mb', extended: true });
+
   // Los archivos subidos (fotos/firmas de peritajes = PII) NO se sirven más como
   // estáticos bajo /uploads. El antiguo gate sólo exigía un refresh_token válido
   // (cualquier usuario autenticado podía leer archivos de OTRA organización

@@ -129,6 +129,133 @@ export class MilkService {
     return { count: created.length, records: created };
   }
 
+  /**
+   * Guardado incremental del ordeño: por cada vaca del payload, si ya había un
+   * registro en esta sesión lo ACTUALIZA, y si no lo crea.
+   *
+   * Por qué hace falta además de addRecords: el ordeñador va escribiendo litros
+   * vaca por vaca durante 40 minutos, y hasta ahora eso vivía solo en el estado
+   * de React. Un bloqueo de pantalla, una recarga o que se acabe la batería y se
+   * pierde el ordeño entero. Con esto la pantalla puede persistir cada campo que
+   * se escribe, y reescribir el mismo animal no duplica su renglón.
+   *
+   * Se corrige el registro, no se borra: el evento MILK_YIELD del event store es
+   * inmutable (trigger append-only), así que una corrección emite OTRO evento con
+   * los litros nuevos. La cadena de hash queda intacta y el historial cuenta la
+   * verdad: primero se apuntaron 12, luego se corrigieron a 14.
+   */
+  async patchRecords(organizationId: string, sessionId: string, dto: AddRecordsDto) {
+    const session = await this.prisma.milkingSession.findFirst({
+      where: { id: sessionId, organizationId },
+    });
+    if (!session) throw new NotFoundException('Sesión no encontrada');
+    if (session.status !== MilkingSessionStatus.OPEN)
+      throw new BadRequestException('La sesión no está abierta');
+
+    const animalIds = [...new Set(dto.records.map((r) => r.animalId))];
+    if (animalIds.length !== dto.records.length) {
+      throw new BadRequestException(
+        'El mismo animal viene repetido en el envío; mande un solo renglón por vaca',
+      );
+    }
+
+    // Los animales tienen que ser de la organización: sin esta comprobación se
+    // podrían colar litros a vacas de otra finca mandando su id a pelo.
+    const animalesValidos = await this.prisma.animal.count({
+      where: { id: { in: animalIds }, organizationId },
+    });
+    if (animalesValidos !== animalIds.length) {
+      throw new BadRequestException('Alguno de los animales no pertenece a esta organización');
+    }
+
+    const [existentes, activeLactations] = await Promise.all([
+      this.prisma.milkYieldRecord.findMany({
+        where: { sessionId, animalId: { in: animalIds } },
+        select: { id: true, animalId: true, liters: true, lactationId: true },
+      }),
+      this.prisma.lactation.findMany({
+        where: { organizationId, animalId: { in: animalIds }, status: LactationStatus.LACTATING },
+        orderBy: { calvingDate: 'desc' },
+        select: { id: true, animalId: true, calvingDate: true },
+      }),
+    ]);
+    const registroPorAnimal = new Map(existentes.map((r) => [r.animalId, r]));
+    const lactationByAnimal = new Map<string, { id: string; calvingDate: Date }>();
+    for (const l of activeLactations) {
+      if (!lactationByAnimal.has(l.animalId)) {
+        lactationByAnimal.set(l.animalId, { id: l.id, calvingDate: l.calvingDate });
+      }
+    }
+
+    const resultado = await this.prisma.$transaction(
+      async (tx) => {
+        const out: { animalId: string; recordId: string; accion: 'CREADO' | 'ACTUALIZADO' | 'IGUAL' }[] = [];
+        for (const r of dto.records) {
+          const lactation = lactationByAnimal.get(r.animalId) ?? null;
+          const dim = lactation
+            ? Math.max(0, diffDays(lactation.calvingDate, session.sessionDate))
+            : null;
+          const previo = registroPorAnimal.get(r.animalId);
+
+          if (previo && Number(previo.liters) === r.liters) {
+            // Reenvío idéntico: la pantalla reintenta tras un corte de red o el
+            // dedo vuelve al mismo campo. No se toca nada ni se emite evento.
+            out.push({ animalId: r.animalId, recordId: previo.id, accion: 'IGUAL' });
+            continue;
+          }
+
+          const datos = {
+            milkerId: r.milkerId ?? session.milkerId,
+            liters: r.liters,
+            dim,
+            conductivity: r.conductivity,
+            temperatureC: r.temperatureC,
+            flagged: r.flagged ?? false,
+            discardReason: r.discardReason,
+            lactationId: lactation?.id ?? null,
+          };
+
+          const record = previo
+            ? await tx.milkYieldRecord.update({ where: { id: previo.id }, data: datos })
+            : await tx.milkYieldRecord.create({
+                data: { organizationId, sessionId, animalId: r.animalId, ...datos },
+              });
+
+          await tx.animalEvent.create({
+            data: {
+              animalId: r.animalId,
+              organizationId,
+              eventType: AnimalEventType.MILK_YIELD,
+              eventDate: session.sessionDate,
+              data: {
+                liters: r.liters,
+                shift: session.shift,
+                dim,
+                sessionId,
+                ...(previo ? { corrigeLitros: Number(previo.liters) } : {}),
+              },
+            },
+          });
+
+          out.push({
+            animalId: r.animalId,
+            recordId: record.id,
+            accion: previo ? 'ACTUALIZADO' : 'CREADO',
+          });
+        }
+        return out;
+      },
+      { timeout: 60_000, maxWait: 15_000 },
+    );
+
+    return {
+      created: resultado.filter((r) => r.accion === 'CREADO').length,
+      updated: resultado.filter((r) => r.accion === 'ACTUALIZADO').length,
+      unchanged: resultado.filter((r) => r.accion === 'IGUAL').length,
+      records: resultado,
+    };
+  }
+
   /** Cierra la sesión, denormaliza totales y materializa los rollups del día. */
   async closeSession(organizationId: string, sessionId: string) {
     const session = await this.prisma.milkingSession.findFirst({

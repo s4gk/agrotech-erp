@@ -75,6 +75,13 @@ export class PaddocksController {
     return this.service.findOne(id, user.organizationId);
   }
 
+  @Get(':id/animals')
+  @ApiOperation({ summary: 'Animales que hay hoy en el potrero' })
+  @ApiOkResponse({ description: 'Listado de animales con paddock_id apuntando a este potrero' })
+  animals(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.service.animals(id, user.organizationId);
+  }
+
   @Patch(':id')
   @ApiOperation({ summary: 'Actualizar potrero' })
   @ApiOkResponse({ type: PaddockResponseDto })

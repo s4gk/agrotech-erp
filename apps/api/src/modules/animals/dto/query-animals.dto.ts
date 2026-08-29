@@ -23,4 +23,12 @@ export class QueryAnimalsDto {
   @ApiProperty({ required: false })
   @IsOptional() @IsString()
   status?: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'UUID del potrero, o "SIN_POTRERO" para los animales que no están asignados a ninguno.',
+  })
+  @IsOptional() @IsString()
+  paddockId?: string;
 }

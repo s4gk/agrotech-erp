@@ -67,6 +67,15 @@ export class MilkController {
     return this.milk.addRecords(user.organizationId, id, dto);
   }
 
+  @Patch('sessions/:id/records')
+  @ApiOperation({
+    summary: 'Guardado incremental: crea o corrige el renglón de cada vaca sin duplicar',
+  })
+  @ApiOkResponse({ description: 'Cuántos renglones se crearon, se corrigieron y cuántos ya estaban' })
+  patchRecords(@Param('id') id: string, @CurrentUser() user: JwtPayload, @Body() dto: AddRecordsDto) {
+    return this.milk.patchRecords(user.organizationId, id, dto);
+  }
+
   @Post('sessions/:id/close')
   @ApiOperation({ summary: 'Cerrar sesión → rollups + recálculo de lactancias' })
   @ApiOkResponse({ type: CloseSessionResponseDto })
