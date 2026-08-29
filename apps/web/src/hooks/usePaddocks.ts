@@ -14,6 +14,14 @@ export interface Paddock {
   isActive: boolean;
   createdAt: string;
   occupations: PaddockOccupation[];
+  /** Cabezas CONTADAS: animales activos con este potrero asignado. */
+  headCount: number;
+  /**
+   * Cabezas que alguien declaró al abrir la ocupación. Se conserva porque para
+   * los potreros anteriores a los traslados por animal es el único dato que hay,
+   * pero no se usa para decidir nada.
+   */
+  headCountDeclarado: number | null;
 }
 
 export interface PaddockOccupation {
@@ -34,13 +42,29 @@ export interface PaddockSummary {
     occupied: number;
     resting: number;
     hectares: number;
+    /** Cabezas en potrero, sumadas de verdad. */
+    heads: number;
+    /** Carga animal: cabezas por hectárea. null si no hay hectáreas registradas. */
+    headsPerHectare: number | null;
   };
   overgrazed: Array<{
     paddockId: string;
     paddockName: string;
     daysOver: number;
     plannedDays: number;
+    headCount: number;
   }>;
+}
+
+export interface PaddockAnimal {
+  id: string;
+  officialTag: string | null;
+  privateTag: string | null;
+  name: string | null;
+  sex: 'MALE' | 'FEMALE';
+  breed: string | null;
+  birthDate: string | null;
+  currentWeightKg: number | string | null;
 }
 
 export interface CreatePaddockInput {

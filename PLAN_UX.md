@@ -82,16 +82,16 @@ Adición sobre la auditoría. Es la respuesta corta a "demasiados clics" de las 
 
 ⚠️ El repo tiene historial de drift de migraciones. **Usar `prisma migrate diff` + `psql`, nunca `migrate dev`.**
 
-- [ ] `schema.prisma` — `Animal.paddockId String? @db.Uuid` + relación + índice `[paddockId]`.
-- [ ] `schema.prisma` — nuevo modelo `AnimalMovement` (animal, potrero origen, potrero destino, fecha, motivo, usuario) para el historial de traslados.
-- [ ] `schema.prisma` — `Animal.exitReason` (`SALE | DEATH | THEFT | CULL`) + `exitDate` + `exitNotes`.
-- [ ] Migración con `migrate diff` → revisar SQL a mano → aplicar con `psql` → `prisma generate`.
-- [ ] `animals.service` — filtro `paddockId` en el listado; endpoint de traslado (individual y masivo).
-- [ ] `animals.controller` — `POST /farms/:farmId/animals/import` (CSV/XLSX): valida, reporta duplicados de chapeta, devuelve resumen antes de confirmar.
-- [ ] `animals.service` — `POST /animals/:id/exit` con motivo, reemplaza el borrado blando actual.
-- [ ] `paddocks.service` — conteo real de cabezas por potrero desde `Animal.paddockId`; dejar `headCount`/`batchLabel` como respaldo histórico.
-- [ ] `lib/offline-queue.ts` — habilitar `offlineCapablePost` para vacunación, tratamiento, ordeño, parto y traslado (hoy solo pesajes).
-- [ ] `milk.service` — `PATCH /milk/sessions/:id/records` para guardado incremental del ordeño.
+- [x] `schema.prisma` — `Animal.paddockId String? @db.Uuid` + relación + índice `[paddockId]`.
+- [x] `schema.prisma` — nuevo modelo `AnimalMovement` (animal, potrero origen, potrero destino, fecha, motivo, usuario) para el historial de traslados.
+- [x] `schema.prisma` — `Animal.exitReason` (`SALE | DEATH | THEFT | CULL`) + `exitDate` + `exitNotes`.
+- [x] Migración con `migrate diff` → revisar SQL a mano → aplicar con `psql` → `prisma generate`.
+- [x] `animals.service` — filtro `paddockId` en el listado; endpoint de traslado (individual y masivo).
+- [x] `animals.controller` — `POST /farms/:farmId/animals/import` (CSV/XLSX): valida, reporta duplicados de chapeta, devuelve resumen antes de confirmar.
+- [x] `animals.service` — `POST /animals/:id/exit` con motivo, reemplaza el borrado blando actual.
+- [x] `paddocks.service` — conteo real de cabezas por potrero desde `Animal.paddockId`; dejar `headCount`/`batchLabel` como respaldo histórico.
+- [x] `lib/offline-queue.ts` — habilitar `offlineCapablePost` para vacunación, tratamiento, ordeño, parto y traslado (hoy solo pesajes).
+- [x] `milk.service` — `PATCH /milk/sessions/:id/records` para guardado incremental del ordeño.
 
 **Verificación por curl:** importar 20 animales de un CSV; trasladar 5 de un potrero a otro; consultar el listado filtrado por potrero; cerrar una sesión de ordeño guardada por partes.
 

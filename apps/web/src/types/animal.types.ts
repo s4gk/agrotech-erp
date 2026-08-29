@@ -17,6 +17,12 @@ export interface Animal {
   createdAt: string;
   sire: { id: string; name: string | null; officialTag: string | null } | null;
   dam: { id: string; name: string | null; officialTag: string | null } | null;
+  /** Potrero donde está hoy. null = todavía sin asignar. */
+  paddock: { id: string; name: string } | null;
+  /** Solo viene relleno en animales dados de baja. */
+  exitReason: 'SALE' | 'DEATH' | 'THEFT' | 'CULL' | null;
+  exitDate: string | null;
+  exitNotes: string | null;
   _count: { events: number };
 }
 
@@ -34,6 +40,14 @@ export interface AnimalDetail extends Animal {
   dam: { id: string; name: string | null; officialTag: string | null; breed: string | null } | null;
   events: AnimalEvent[];
   photos: { id: string; url: string; createdAt: string }[];
+  movements: Array<{
+    id: string;
+    movedAt: string;
+    reason: string | null;
+    notes: string | null;
+    fromPaddock: { id: string; name: string } | null;
+    toPaddock: { id: string; name: string } | null;
+  }>;
 }
 
 export interface AnimalFormData {
@@ -106,4 +120,13 @@ export const EVENT_TYPE_LABELS: Record<string, string> = {
   SALE: 'Venta',
   DEATH: 'Muerte',
   NOTE: 'Nota',
+  ACQUISITION: 'Ingreso al hato',
+};
+
+/** Por qué salió del hato, en palabras de finca. */
+export const EXIT_REASON_LABELS: Record<string, string> = {
+  SALE: 'Vendido',
+  DEATH: 'Muerto',
+  THEFT: 'Robado',
+  CULL: 'Descartado',
 };

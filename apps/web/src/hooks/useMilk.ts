@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+import { offlineCapablePost, offlineCapablePatch } from '@/lib/offline-queue';
 
 export interface MilkingSession {
   id: string;
@@ -126,7 +127,42 @@ export function useAddRecords() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ sessionId, records }: { sessionId: string; records: { animalId: string; liters: number }[] }) =>
-      apiClient.post(`/milk/sessions/${sessionId}/records`, { records }).then((r) => r.data.data),
+      offlineCapablePost(`/milk/sessions/${sessionId}/records`, { records }, {
+        label: `Ordeño de ${records.length} ${records.length === 1 ? 'vaca' : 'vacas'}`,
+        invalidate: ['milk'],
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['milk'] }),
+  });
+}
+
+/**
+ * Guarda el renglón de UNA vaca sin cerrar nada: crea si no existía, corrige si
+ * ya estaba. Es lo que permite que el ordeño sobreviva a una recarga a la mitad.
+ *
+ * Sin señal se encola con `coalesceKey` por sesión+animal, así que corregir seis
+ * veces los litros de la misma vaca deja UNA entrada, no seis.
+ */
+export function usePatchRecord() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      sessionId,
+      animalId,
+      liters,
+    }: {
+      sessionId: string;
+      animalId: string;
+      liters: number;
+    }) =>
+      offlineCapablePatch(
+        `/milk/sessions/${sessionId}/records`,
+        { records: [{ animalId, liters }] },
+        {
+          label: `${liters} L de una vaca`,
+          invalidate: ['milk'],
+          coalesceKey: `milk:${sessionId}:${animalId}`,
+        },
+      ),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['milk'] }),
   });
 }
@@ -144,7 +180,10 @@ export function useOpenLactation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (dto: { animalId: string; calvingDate: string }) =>
-      apiClient.post('/milk/lactations', dto).then((r) => r.data.data),
+      offlineCapablePost('/milk/lactations', dto, {
+        label: 'Parto (apertura de lactancia)',
+        invalidate: ['milk', 'animals'],
+      }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['milk'] }),
   });
 }

@@ -10,6 +10,20 @@ export type ReproductiveEventType =
   | 'BIRTH'
   | 'DRYING';
 
+/**
+ * Cómo se nombra cada evento cuando hay que decírselo al ganadero (p.ej. al
+ * avisar de que un dato encolado sin señal no se pudo guardar). "Evento
+ * reproductivo" no le dice a nadie qué fue lo que se perdió.
+ */
+export const REPRO_EVENT_LABEL: Record<ReproductiveEventType, string> = {
+  HEAT: 'Celo',
+  INSEMINATION: 'Inseminación',
+  NATURAL_MATING: 'Monta natural',
+  PREGNANCY_DIAGNOSIS: 'Diagnóstico de preñez',
+  BIRTH: 'Parto',
+  DRYING: 'Secado',
+};
+
 export interface ReproductiveEventInput {
   animalId: string;
   eventType: ReproductiveEventType;
@@ -44,7 +58,7 @@ export function useRegisterReproductiveEvent() {
   return useMutation({
     mutationFn: (dto: ReproductiveEventInput) =>
       offlineCapablePost('/reproduction/events', dto, {
-        label: 'Evento reproductivo',
+        label: REPRO_EVENT_LABEL[dto.eventType] ?? 'Evento reproductivo',
         invalidate: ['repro-history', 'repro-kpis', 'animals', 'animal', 'notifications'],
       }),
     onSuccess: () => {

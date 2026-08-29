@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CloudOff, RefreshCw, Check, WifiOff } from 'lucide-react';
 import { flushQueue } from '@/lib/offline-queue';
+import { toast } from '@/components/ui/toast';
 import { usePendingSyncCount } from '@/hooks/useOfflineQueue';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 
@@ -22,6 +23,17 @@ export function SyncManager() {
         res.invalidate.forEach((key) => qc.invalidateQueries({ queryKey: [key] }));
         setJustSynced(res.synced);
         setTimeout(() => setJustSynced(0), 4000);
+      }
+      // Lo que el servidor rechaza se descarta, pero el ganadero tiene que
+      // enterarse: hasta ahora un dato apuntado en el corral podía desaparecer
+      // sin que nadie dijera nada, y se descubría al cuadrar el mes.
+      if (res.dropped > 0) {
+        const detalle = res.droppedLabels.slice(0, 3).join(', ');
+        const resto = res.dropped > 3 ? ` y ${res.dropped - 3} más` : '';
+        toast.error(
+          `No se pudo guardar: ${detalle}${resto}. Hay que apuntarlo de nuevo.`,
+          { duration: 12000 },
+        );
       }
     } finally {
       setSyncing(false);

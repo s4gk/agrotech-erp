@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+import { offlineCapablePost } from '@/lib/offline-queue';
 import type { Animal, AnimalDetail, AnimalFormData } from '@/types/animal.types';
 
 interface AnimalsResponse {
@@ -20,6 +21,46 @@ interface AnimalsFilters {
   search?: string;
   sex?: string;
   status?: string;
+  /** UUID del potrero, o 'SIN_POTRERO' para los que no están en ninguno. */
+  paddockId?: string;
+}
+
+/** Motivos por los que un animal sale del hato. Las etiquetas viven en animal.types. */
+export type ExitReason = NonNullable<Animal['exitReason']>;
+
+export interface TransferResult {
+  moved: number;
+  alreadyThere: number;
+  toPaddockId: string | null;
+}
+
+export interface AnimalMovement {
+  id: string;
+  movedAt: string;
+  reason: string | null;
+  notes: string | null;
+  fromPaddock: { id: string; name: string } | null;
+  toPaddock: { id: string; name: string } | null;
+}
+
+export interface ImportRowSummary {
+  linea: number;
+  estado: 'NUEVO' | 'DUPLICADO_EN_FINCA' | 'DUPLICADO_EN_ARCHIVO' | 'ERROR';
+  errores: string[];
+  avisos: string[];
+  animal: Partial<Animal> & { paddockName?: string };
+}
+
+export interface ImportSummary {
+  confirmado: boolean;
+  creados: number;
+  total: number;
+  nuevos: number;
+  duplicadosEnFinca: number;
+  duplicadosEnArchivo: number;
+  conErrores: number;
+  columnasIgnoradas: string[];
+  filas: ImportRowSummary[];
 }
 
 export function useAnimals(farmId: string, filters: AnimalsFilters = {}) {
@@ -97,6 +138,91 @@ export function useUpdateAnimal(farmId: string, animalId: string) {
   });
 }
 
+/**
+ * Traslada animales de potrero. Sirve para uno y para ochenta: la pantalla de
+ * animales manda la selección entera y el traslado es todo o nada.
+ *
+ * Va por la cola offline porque trasladar es lo que se hace EN el potrero, que
+ * es justo donde no hay señal.
+ */
+export function useTransferAnimals(farmId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: {
+      animalIds: string[];
+      toPaddockId: string | null;
+      reason?: string;
+      movedAt?: string;
+    }) =>
+      offlineCapablePost<{ data: TransferResult }>(`/farms/${farmId}/animals/transfer`, dto, {
+        label: `Traslado de ${dto.animalIds.length} ${dto.animalIds.length === 1 ? 'animal' : 'animales'}`,
+        invalidate: ['animals', 'paddocks'],
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['animals', farmId] });
+      qc.invalidateQueries({ queryKey: ['paddocks'] });
+    },
+  });
+}
+
+export function useAnimalMovements(farmId: string, animalId?: string) {
+  return useQuery({
+    queryKey: ['animal', farmId, animalId, 'movements'],
+    queryFn: () =>
+      apiClient
+        .get<{ data: AnimalMovement[] }>(`/farms/${farmId}/animals/${animalId}/movements`)
+        .then((r) => r.data.data),
+    enabled: !!farmId && !!animalId,
+  });
+}
+
+/** Da de baja al animal DEJANDO EL MOTIVO. Sustituye a useDeleteAnimal. */
+export function useExitAnimal(farmId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      animalId,
+      ...dto
+    }: {
+      animalId: string;
+      reason: ExitReason;
+      exitDate?: string;
+      notes?: string;
+    }) =>
+      apiClient
+        .post<{ data: Animal }>(`/farms/${farmId}/animals/${animalId}/exit`, dto)
+        .then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['animals', farmId] });
+      qc.invalidateQueries({ queryKey: ['paddocks'] });
+    },
+  });
+}
+
+/**
+ * Importa un archivo de hato. Con `confirm: false` (lo normal la primera vez)
+ * NO escribe nada: devuelve el resumen para que el ganadero vea qué va a entrar
+ * antes de decir que sí.
+ */
+export function useImportAnimals(farmId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: {
+      content: string;
+      filename?: string;
+      format?: 'CSV' | 'XLSX';
+      confirm?: boolean;
+    }) =>
+      apiClient
+        .post<{ data: ImportSummary }>(`/farms/${farmId}/animals/import`, dto)
+        .then((r) => r.data.data),
+    onSuccess: (res) => {
+      if (res.confirmado) qc.invalidateQueries({ queryKey: ['animals', farmId] });
+    },
+  });
+}
+
+/** @deprecated Usa `useExitAnimal`: da de baja sin dejar constancia del motivo. */
 export function useDeleteAnimal(farmId: string) {
   const qc = useQueryClient();
   return useMutation({
