@@ -274,7 +274,12 @@ function QueueRow({ icon: Icon, tone, title, subtitle, meta, metaTone, to }: Que
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-foreground">{title}</span>
-        <span className="block truncate text-sm text-muted-foreground">{subtitle}</span>
+        {/* En el celular el aviso es el mensaje: cortarlo a una línea dejaba
+            «Tag desconocido leí…» y había que abrirlo para saber de qué iba.
+            Se deja caer a dos líneas, como ya hace el triaje de arriba. */}
+        <span className="block line-clamp-2 text-sm text-muted-foreground md:truncate">
+          {subtitle}
+        </span>
       </span>
       <span className={cn('shrink-0 pt-0.5 text-sm font-bold', TEXT_TONES[metaTone])}>{meta}</span>
     </Link>
@@ -517,7 +522,9 @@ export function DashboardPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-xl font-bold tracking-tight text-foreground">Panel</h1>
-          <p className="mt-1 truncate text-sm text-muted-foreground">
+          {/* Cortar a una línea en el celular se comía la fecha entera:
+              «Hacienda La Esperanza — DEMO ·» y ahí terminaba. */}
+          <p className="mt-1 text-sm text-muted-foreground md:truncate">
             {activeOrg?.name ? `${activeOrg.name} · ` : ''}
             {today}
           </p>
@@ -1056,16 +1063,20 @@ export function DashboardPage() {
             </div>
 
             <div className="-mx-5 mt-3 overflow-x-auto px-5">
-              <table className="w-full min-w-[860px] border-collapse">
+              <table className="w-full border-collapse lg:min-w-[860px]">
                 <thead>
                   <tr className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
                     <th className="pb-2.5 text-left font-bold">Finca</th>
-                    <th className="pb-2.5 text-left font-bold">Tipo</th>
+                    <th className="hidden pb-2.5 text-left font-bold lg:table-cell">Tipo</th>
                     <th className="pb-2.5 pl-4 text-right font-bold">Cabezas</th>
-                    <th className="pb-2.5 pl-4 text-right font-bold">Preñez</th>
-                    <th className="pb-2.5 pl-4 text-right font-bold">GMD kg/d</th>
-                    <th className="pb-2.5 pl-4 text-right font-bold">Carga cab/ha</th>
-                    <th className="pb-2.5 pl-4 text-right font-bold">IEP días</th>
+                    <th className="hidden pb-2.5 pl-4 text-right font-bold lg:table-cell">Preñez</th>
+                    <th className="hidden pb-2.5 pl-4 text-right font-bold lg:table-cell">GMD kg/d</th>
+                    <th className="hidden pb-2.5 pl-4 text-right font-bold lg:table-cell">
+                      Carga cab/ha
+                    </th>
+                    <th className="hidden pb-2.5 pl-4 text-right font-bold lg:table-cell">
+                      IEP días
+                    </th>
                     <th className="pb-2.5 pl-4 text-right font-bold">Utilidad YTD</th>
                     <th className="w-7 pb-2.5" />
                   </tr>
@@ -1094,8 +1105,32 @@ export function DashboardPage() {
                             {place || 'Sin ubicación'}
                             {farm.hectares ? ` · ${formatNumber(farm.hectares, 1)} ha` : ''}
                           </p>
+                          {/* En pantalla angosta las columnas de detalle se
+                              esconden: en vez de perderlas, bajan aquí. */}
+                          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground lg:hidden">
+                            <Badge
+                              variant={FARM_TYPE_VARIANTS[farm.farmType] ?? 'neutral'}
+                              className="text-sm"
+                            >
+                              {FARM_TYPE_LABELS[farm.farmType] ?? farm.farmType}
+                            </Badge>
+                            {row && (
+                              <>
+                                <span>Preñez {formatNumber(row.pregnancyRate, 1)} %</span>
+                                {row.avgDailyGainKg ? (
+                                  <span>GMD {formatNumber(row.avgDailyGainKg, 3)} kg/d</span>
+                                ) : null}
+                                {row.stockingRate ? (
+                                  <span>Carga {formatNumber(row.stockingRate, 2)} cab/ha</span>
+                                ) : null}
+                                {row.avgCalvingInterval ? (
+                                  <span>IEP {formatNumber(row.avgCalvingInterval)} días</span>
+                                ) : null}
+                              </>
+                            )}
+                          </p>
                         </td>
-                        <td className="py-3">
+                        <td className="hidden py-3 lg:table-cell">
                           <Badge
                             variant={FARM_TYPE_VARIANTS[farm.farmType] ?? 'neutral'}
                             className="text-sm"
@@ -1103,22 +1138,22 @@ export function DashboardPage() {
                             {FARM_TYPE_LABELS[farm.farmType] ?? farm.farmType}
                           </Badge>
                         </td>
-                        <td className="py-3 pl-4 text-right text-sm font-bold tabular-nums text-foreground">
+                        <td className="whitespace-nowrap py-3 pl-4 text-right text-sm font-bold tabular-nums text-foreground">
                           {formatNumber(row?.totalAnimals ?? farm._count?.animals ?? 0)}
                         </td>
-                        <td className="py-3 pl-4 text-right text-sm tabular-nums text-foreground/80">
+                        <td className="hidden py-3 pl-4 text-right text-sm tabular-nums text-foreground/80 lg:table-cell">
                           {row ? `${formatNumber(row.pregnancyRate, 1)} %` : '—'}
                         </td>
-                        <td className="py-3 pl-4 text-right text-sm tabular-nums text-foreground/80">
+                        <td className="hidden py-3 pl-4 text-right text-sm tabular-nums text-foreground/80 lg:table-cell">
                           {row?.avgDailyGainKg ? formatNumber(row.avgDailyGainKg, 3) : '—'}
                         </td>
-                        <td className="py-3 pl-4 text-right text-sm tabular-nums text-foreground/80">
+                        <td className="hidden py-3 pl-4 text-right text-sm tabular-nums text-foreground/80 lg:table-cell">
                           {row?.stockingRate ? formatNumber(row.stockingRate, 2) : '—'}
                         </td>
-                        <td className="py-3 pl-4 text-right text-sm tabular-nums text-foreground/80">
+                        <td className="hidden py-3 pl-4 text-right text-sm tabular-nums text-foreground/80 lg:table-cell">
                           {row?.avgCalvingInterval ? formatNumber(row.avgCalvingInterval) : '—'}
                         </td>
-                        <td className="py-3 pl-4 text-right text-sm font-bold tabular-nums text-foreground">
+                        <td className="whitespace-nowrap py-3 pl-4 text-right text-sm font-bold tabular-nums text-foreground">
                           {row ? formatCompactCurrency(row.netYtd) : '—'}
                         </td>
                         <td className="py-3 pl-4 text-right">
