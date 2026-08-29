@@ -55,7 +55,12 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'agrotech-auth',
-      // Solo persistir datos no sensibles — el accessToken se refresca automáticamente
+      // Solo persistir datos no sensibles — el accessToken se refresca automáticamente.
+      //
+      // `currentFarmId` se persiste porque es la finca en la que se está
+      // trabajando: sin esto, cada vez que se abre la aplicación había que
+      // pasar por Fincas y "entrar" a una para que apareciera el menú del hato.
+      // Quien lo lee y lo mantiene al día es `useActiveFarm()`.
       partialize: (state) => ({
         user: state.user,
         currentOrganizationId: state.currentOrganizationId,

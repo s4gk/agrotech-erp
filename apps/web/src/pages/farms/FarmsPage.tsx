@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { MapPin, Beef, ArrowRight, Plus } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
+import { SECTION_LABELS, type FarmSection } from '@/lib/nav';
 import { apiClient } from '@/lib/api-client';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
@@ -37,6 +38,13 @@ const FARM_TYPE_VARIANTS: Record<
 
 export function FarmsPage() {
   const { currentOrganizationId } = useAuthStore();
+  const [params] = useSearchParams();
+
+  // Se llega aquí desde el menú cuando todavía no hay finca activa: el menú
+  // manda el destino al que se quería ir para poder llevar hasta allí en
+  // cuanto se elija una, en vez de soltar al ganadero en Animales sin más.
+  const elegir = params.get('elegir') as FarmSection | null;
+  const destino = elegir && elegir in SECTION_LABELS ? elegir : 'animals';
 
   const { data: farms = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['farms', currentOrganizationId],
@@ -69,6 +77,12 @@ export function FarmsPage() {
           </Button>
         }
       />
+
+      {elegir && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-base text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+          Elige una finca para entrar a <strong>{SECTION_LABELS[destino]}</strong>.
+        </div>
+      )}
 
       {isError && farms.length === 0 ? (
         <ErrorState onRetry={() => refetch()} />
@@ -141,8 +155,8 @@ export function FarmsPage() {
               </div>
 
               <Button asChild variant="outline" className="mt-auto w-full">
-                <Link to={`/farms/${farm.id}/animals`}>
-                  Gestionar finca
+                <Link to={`/farms/${farm.id}/${destino}`}>
+                  {elegir ? `Entrar a ${SECTION_LABELS[destino]}` : 'Gestionar finca'}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
