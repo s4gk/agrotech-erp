@@ -49,10 +49,20 @@ export function ageInDays(birthDate: string | null | undefined): number | null {
   return Math.max(0, Math.floor((Date.now() - d) / 86_400_000));
 }
 
-/** Meses cumplidos. Es la unidad en la que se habla del ganado joven. */
+/**
+ * Meses cumplidos de calendario. Es la unidad en la que se habla del ganado
+ * joven ("los terneros de menos de ocho meses"), y se cuentan en el calendario,
+ * no dividiendo días entre 30,44: un ternero nacido el 15 de enero cumple un
+ * mes el 15 de febrero, no el 16.
+ */
 export function ageInMonths(birthDate: string | null | undefined): number | null {
-  const days = ageInDays(birthDate);
-  return days == null ? null : Math.floor(days / 30.44);
+  if (!birthDate) return null;
+  const b = parseLocalDate(birthDate);
+  if (Number.isNaN(b.getTime())) return null;
+  const hoy = new Date();
+  let meses = (hoy.getFullYear() - b.getFullYear()) * 12 + (hoy.getMonth() - b.getMonth());
+  if (hoy.getDate() < b.getDate()) meses--;
+  return Math.max(0, meses);
 }
 
 /**
