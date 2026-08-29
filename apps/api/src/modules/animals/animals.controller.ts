@@ -1,7 +1,8 @@
 import {
   Controller, Get, Post, Patch, Delete,
-  Body, Param, Query, UseGuards, HttpCode, HttpStatus,
+  Body, Param, Query, Res, UseGuards, HttpCode, HttpStatus,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -17,7 +18,10 @@ import { QueryAnimalsDto } from './dto/query-animals.dto';
 import { TransferAnimalsDto, TransferOneAnimalDto } from './dto/transfer-animals.dto';
 import { ExitAnimalDto } from './dto/exit-animal.dto';
 import { ImportAnimalsDto } from './dto/import-animals.dto';
+import { AddAnimalPhotoDto } from './dto/add-animal-photo.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { FileAccessGuard } from '../../common/guards/file-access.guard';
+import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 
@@ -104,6 +108,59 @@ export class AnimalsController {
     @Body() dto: ExitAnimalDto,
   ) {
     return this.service.exit(id, user.organizationId, dto, user.sub);
+  }
+
+  @Post(':id/photos')
+  @ApiOperation({ summary: 'Subir la foto del animal (data URL de imagen)' })
+  @ApiCreatedResponse({ description: 'Foto guardada, con su URL ya servida por el endpoint autenticado' })
+  addPhoto(
+    @Param('farmId') farmId: string,
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: AddAnimalPhotoDto,
+  ) {
+    return this.service.addPhoto(farmId, user.organizationId, id, dto);
+  }
+
+  @Delete(':id/photos/:photoId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Quitar una foto del animal' })
+  @ApiOkResponse({ description: 'Id de la foto quitada' })
+  removePhoto(
+    @Param('farmId') farmId: string,
+    @Param('id') id: string,
+    @Param('photoId') photoId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.removePhoto(farmId, user.organizationId, id, photoId);
+  }
+
+  /**
+   * Sirve la foto con aislamiento por finca y organización. Autentica con la
+   * cookie `refresh_token` (FileAccessGuard) porque quien pide el archivo es una
+   * etiqueta <img> del navegador, que no puede mandar el header Authorization;
+   * @Public() salta el guard de clase, que sí exige Bearer.
+   */
+  @Public()
+  @UseGuards(FileAccessGuard)
+  @Get(':id/photos/:filename')
+  @ApiOperation({ summary: 'Descargar la foto de un animal (aislada por finca)' })
+  @ApiOkResponse({ description: 'Archivo binario de imagen' })
+  async photo(
+    @Param('farmId') farmId: string,
+    @Param('id') id: string,
+    @Param('filename') filename: string,
+    @CurrentUser() user: JwtPayload,
+    @Res() res: Response,
+  ) {
+    const filePath = await this.service.resolvePhotoFile(
+      farmId,
+      user.organizationId,
+      id,
+      filename,
+    );
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.sendFile(filePath);
   }
 
   @Get(':id/movements')

@@ -31,12 +31,14 @@ async function bootstrap() {
   app.useBodyParser('json', { limit: '12mb' });
   app.useBodyParser('urlencoded', { limit: '12mb', extended: true });
 
-  // Los archivos subidos (fotos/firmas de peritajes = PII) NO se sirven más como
-  // estáticos bajo /uploads. El antiguo gate sólo exigía un refresh_token válido
-  // (cualquier usuario autenticado podía leer archivos de OTRA organización
-  // conociendo el path). Ahora se sirven por el endpoint Nest autenticado y
-  // aislado por tenant: GET /api/v1/peritajes/:id/files/:kind/:filename
-  // (ver PeritajesController + FileAccessGuard). Aquí no se monta nada estático.
+  // Los archivos subidos (fotos/firmas de peritajes = PII, fotos del ganado) NO
+  // se sirven más como estáticos bajo /uploads. El antiguo gate sólo exigía un
+  // refresh_token válido (cualquier usuario autenticado podía leer archivos de
+  // OTRA organización conociendo el path). Ahora se sirven por endpoints Nest
+  // autenticados y aislados por tenant:
+  //   GET /api/v1/peritajes/:id/files/:kind/:filename
+  //   GET /api/v1/farms/:farmId/animals/:id/photos/:filename
+  // (ver FileAccessGuard). Aquí no se monta nada estático.
 
   // CORS — lista blanca explícita de orígenes permitidos.
   //

@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { REDIS_CLIENT } from '../../config/redis.module';
 import { EmailService } from '../email/email.service';
 import { AuditService } from '../../common/audit/audit.service';
+import { StorageService } from '../../common/storage/storage.service';
 import { WhatsappAgentModule } from './whatsapp-agent.module';
 import { ToolRegistry } from './agent/tool-registry.service';
 
@@ -25,8 +26,18 @@ import { ToolRegistry } from './agent/tool-registry.service';
     // AuditService viene de un módulo @Global de la app; aquí se simula igual
     // que Prisma/Redis, porque el test arranca el grafo sin AppModule.
     { provide: AuditService, useValue: { record: async () => undefined } },
+    // StorageService también es @Global en la app (fotos de animales y de
+    // peritajes); aquí se simula por el mismo motivo que AuditService.
+    { provide: StorageService, useValue: { publicPrefix: '/uploads' } },
   ],
-  exports: [PrismaService, REDIS_CLIENT, ConfigService, EmailService, AuditService],
+  exports: [
+    PrismaService,
+    REDIS_CLIENT,
+    ConfigService,
+    EmailService,
+    AuditService,
+    StorageService,
+  ],
 })
 class GlobalStubsModule {}
 

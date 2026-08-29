@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Beef,
@@ -13,7 +13,7 @@ import {
   Camera,
   AlertTriangle,
 } from 'lucide-react';
-import { useAnimal } from '@/hooks/useAnimals';
+import { useAddAnimalPhoto, useAnimal } from '@/hooks/useAnimals';
 import { usePedigree } from '@/hooks/useGenealogy';
 import { PedigreeTree } from '@/components/genealogy/PedigreeTree';
 import { QuickRecordSheet, type QuickActionId } from '@/components/quick/QuickRecordSheet';
@@ -37,6 +37,8 @@ import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { parseLocalDate } from '@/lib/dates';
+import { fotoADataUrl } from '@/lib/image';
+import { toast } from '@/components/ui/toast';
 
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -188,7 +190,7 @@ export function AnimalDetailPage() {
       {/* Lo que hay que saber sin bajar la pantalla */}
       <Card className="p-5">
         <div className="flex flex-col gap-4 sm:flex-row">
-          <Foto url={foto?.url} tag={tag} />
+          <Foto farmId={farmId!} animalId={animalId!} url={foto?.url} tag={tag} />
           <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             <HeadStat label="Edad" value={formatAge(animal.birthDate)} />
             <HeadStat
@@ -409,26 +411,83 @@ export function AnimalDetailPage() {
 }
 
 /**
- * Foto del animal. El modelo `AnimalPhoto` existe desde el principio y nadie la
- * mostraba: quien reconoce a la vaca por la cara tenía que abrir la galería del
- * celular. Todavía no hay por dónde subirla desde aquí (falta el endpoint), así
- * que se muestra la que haya y se dice claro cuando no hay ninguna.
+ * Foto del animal.
+ *
+ * El modelo `AnimalPhoto` existía desde el primer día y no la pintaba nadie:
+ * quien reconoce a la vaca por la cara tenía la foto en la galería del celular
+ * y ahí se quedaba. Se toma con la cámara trasera, se reduce en el navegador y
+ * el servidor la guarda en disco (no en la base) detrás de un endpoint que
+ * comprueba que el animal es de tu finca.
  */
-function Foto({ url, tag }: { url?: string; tag: string }) {
-  if (!url) {
-    return (
-      <div className="flex h-32 w-32 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-muted/30 text-muted-foreground">
-        <Camera className="h-7 w-7" />
-        <span className="text-xs">Sin foto</span>
-      </div>
-    );
+function Foto({
+  farmId,
+  animalId,
+  url,
+  tag,
+}: {
+  farmId: string;
+  animalId: string;
+  url?: string;
+  tag: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const subir = useAddAnimalPhoto(farmId, animalId);
+  const [rota, setRota] = useState(false);
+
+  async function elegida(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // permite volver a elegir la misma foto
+    if (!file) return;
+    try {
+      const dataUrl = await fotoADataUrl(file);
+      await subir.mutateAsync({ dataUrl });
+      setRota(false);
+      toast.ok(`Foto de ${tag} guardada.`);
+    } catch (err) {
+      const msg = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+      toast.error(typeof msg === 'string' ? msg : 'No se pudo guardar la foto.');
+    }
   }
+
+  const hayFoto = !!url && !rota;
+
   return (
-    <img
-      src={url}
-      alt={`Foto de ${tag}`}
-      loading="lazy"
-      className="h-32 w-32 shrink-0 rounded-xl border border-border object-cover"
-    />
+    <div className="shrink-0">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        onChange={elegida}
+      />
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        disabled={subir.isPending}
+        aria-label={hayFoto ? `Cambiar la foto de ${tag}` : `Tomar la foto de ${tag}`}
+        className="block h-32 w-32 overflow-hidden rounded-xl border border-border transition-colors hover:border-primary disabled:opacity-60"
+      >
+        {hayFoto ? (
+          <img
+            src={url}
+            alt={`Foto de ${tag}`}
+            loading="lazy"
+            onError={() => setRota(true)}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <span className="flex h-full w-full flex-col items-center justify-center gap-1 border-dashed bg-muted/30 text-muted-foreground">
+            <Camera className="h-7 w-7" />
+            <span className="text-xs">{subir.isPending ? 'Subiendo…' : 'Poner foto'}</span>
+          </span>
+        )}
+      </button>
+      {hayFoto && (
+        <p className="mt-1 text-center text-xs text-muted-foreground">
+          {subir.isPending ? 'Subiendo…' : 'Toca para cambiarla'}
+        </p>
+      )}
+    </div>
   );
 }

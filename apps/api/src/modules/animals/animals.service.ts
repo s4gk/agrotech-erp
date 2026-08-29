@@ -5,12 +5,15 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { Prisma, AnimalExitReason } from '@prisma/client';
+import * as path from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
+import { StorageService } from '../../common/storage/storage.service';
 import { CreateAnimalDto } from './dto/create-animal.dto';
 import { QueryAnimalsDto } from './dto/query-animals.dto';
 import { TransferAnimalsDto } from './dto/transfer-animals.dto';
 import { ExitAnimalDto } from './dto/exit-animal.dto';
 import { ImportAnimalsDto, ImportFormat } from './dto/import-animals.dto';
+import { AddAnimalPhotoDto } from './dto/add-animal-photo.dto';
 import { claveChapeta, parsearCsv, parsearMatriz } from './lib/animal-import';
 import { AnimalSex, AnimalEventType, FemaleAnimalStatus, MaleAnimalStatus } from '@agrotech/shared';
 
@@ -20,10 +23,15 @@ export type EstadoFilaImport = 'NUEVO' | 'DUPLICADO_EN_FINCA' | 'DUPLICADO_EN_AR
 const SIN_POTRERO = 'SIN_POTRERO';
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_FILAS_IMPORT = 5000;
+/** Subcarpeta de uploads donde viven las fotos del ganado. */
+const SUBDIR_FOTOS = 'animals/photos';
 
 @Injectable()
 export class AnimalsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
 
   async create(farmId: string, organizationId: string, dto: CreateAnimalDto) {
     await this.assertFarmAccess(farmId, organizationId);
@@ -126,7 +134,7 @@ export class AnimalsService {
     });
 
     if (!animal) throw new NotFoundException('Animal not found');
-    return animal;
+    return { ...animal, photos: animal.photos.map((f) => this.conUrlServida(animal.farmId, animal.id, f)) };
   }
 
   async update(id: string, organizationId: string, dto: Partial<CreateAnimalDto>) {
@@ -147,6 +155,101 @@ export class AnimalsService {
       where: { id },
       data: { isActive: false },
     });
+  }
+
+  // ─── Fotos del animal ──────────────────────────────────────────────────────
+
+  /**
+   * Guarda la foto del animal en disco y deja en la base solo la URL.
+   *
+   * El modelo `AnimalPhoto` existía desde el primer día y no lo escribía nadie:
+   * quien reconoce a la vaca por la cara tenía la foto en la galería del
+   * celular y ahí se quedaba. El camino es el mismo que ya usan los peritajes
+   * (`StorageService`), así que no aparece un segundo sitio donde se guarden
+   * imágenes.
+   *
+   * La última foto manda salvo que se diga lo contrario: en el corral se toma
+   * una foto nueva cuando la vieja ya no se parece al animal.
+   */
+  async addPhoto(
+    farmId: string,
+    organizationId: string,
+    animalId: string,
+    dto: AddAnimalPhotoDto,
+  ) {
+    await this.assertAnimalDeLaFinca(animalId, farmId, organizationId);
+
+    const url = await this.storage.saveDataUrl(dto.dataUrl, SUBDIR_FOTOS);
+    if (!url.startsWith(`${this.storage.publicPrefix}/${SUBDIR_FOTOS}/`)) {
+      // saveDataUrl es idempotente y devuelve tal cual lo que no sea data URL.
+      // Aquí eso significa que nos mandaron una URL, no una foto.
+      throw new BadRequestException('Manda la foto como data URL de imagen');
+    }
+
+    const principal = dto.isPrimary !== false;
+    const foto = await this.prisma.$transaction(async (tx) => {
+      if (principal) {
+        await tx.animalPhoto.updateMany({ where: { animalId }, data: { isPrimary: false } });
+      }
+      return tx.animalPhoto.create({ data: { animalId, url, isPrimary: principal } });
+    });
+
+    return this.conUrlServida(farmId, animalId, foto);
+  }
+
+  /** Quita una foto del animal. El archivo en disco se queda: borrarlo no
+   *  devuelve nada y sí puede dejar un enlace roto en una copia de seguridad. */
+  async removePhoto(farmId: string, organizationId: string, animalId: string, photoId: string) {
+    await this.assertAnimalDeLaFinca(animalId, farmId, organizationId);
+    const foto = await this.prisma.animalPhoto.findFirst({ where: { id: photoId, animalId } });
+    if (!foto) throw new NotFoundException('Foto no encontrada');
+    await this.prisma.animalPhoto.delete({ where: { id: photoId } });
+    return { id: photoId };
+  }
+
+  /**
+   * Ruta en disco de una foto, comprobando antes que:
+   *   1. el animal exista y sea de esta finca y organización (cierra el IDOR);
+   *   2. ese archivo esté REFERENCIADO por ese animal — ser dueño de un animal
+   *      no da derecho a pedir un archivo cualquiera de la carpeta;
+   *   3. la ruta quede dentro de uploads (anti traversal, en StorageService).
+   */
+  async resolvePhotoFile(
+    farmId: string,
+    organizationId: string,
+    animalId: string,
+    filename: string,
+  ): Promise<string> {
+    await this.assertAnimalDeLaFinca(animalId, farmId, organizationId);
+    const fotos = await this.prisma.animalPhoto.findMany({
+      where: { animalId },
+      select: { url: true },
+    });
+    if (!fotos.some((f) => path.basename(f.url) === filename)) {
+      throw new NotFoundException('Foto no encontrada');
+    }
+    return this.storage.resolveFilePath(SUBDIR_FOTOS, filename);
+  }
+
+  /**
+   * Cambia la URL guardada (`/uploads/animals/photos/<f>`) por la del endpoint
+   * autenticado y aislado por finca. En la base no se toca nada: la reescritura
+   * es solo de salida, así que no hace falta migrar las que ya existan.
+   */
+  private conUrlServida<T extends { url: string }>(farmId: string, animalId: string, foto: T): T {
+    const prefijo = `${this.storage.publicPrefix}/${SUBDIR_FOTOS}/`;
+    if (!foto.url.startsWith(prefijo)) return foto;
+    const archivo = foto.url.slice(prefijo.length);
+    return { ...foto, url: `/api/v1/farms/${farmId}/animals/${animalId}/photos/${archivo}` };
+  }
+
+  private async assertAnimalDeLaFinca(animalId: string, farmId: string, organizationId: string) {
+    const animal = await this.prisma.animal.findFirst({
+      where: { id: animalId, farmId, organizationId },
+      select: { id: true },
+    });
+    if (!animal) throw new NotFoundException('Animal not found');
+    return animal;
   }
 
   // ─── Traslados entre potreros ──────────────────────────────────────────────

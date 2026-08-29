@@ -222,6 +222,34 @@ export function useImportAnimals(farmId: string) {
   });
 }
 
+export interface AnimalPhoto {
+  id: string;
+  url: string;
+  isPrimary: boolean;
+  createdAt: string;
+}
+
+/**
+ * Sube la foto del animal. La imagen ya viene reducida del navegador
+ * (`lib/image.ts`); aquí solo viaja como data URL, igual que las de peritajes.
+ *
+ * NO va por la cola sin señal a propósito: una foto de 300 KB por entrada
+ * llenaría IndexedDB en una tarde de trabajo sin cobertura, y perder la foto
+ * duele mucho menos que perder un pesaje.
+ */
+export function useAddAnimalPhoto(farmId: string, animalId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: { dataUrl: string; isPrimary?: boolean }) =>
+      apiClient
+        .post<{ data: AnimalPhoto }>(`/farms/${farmId}/animals/${animalId}/photos`, dto)
+        .then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['animal', farmId, animalId] });
+    },
+  });
+}
+
 /** @deprecated Usa `useExitAnimal`: da de baja sin dejar constancia del motivo. */
 export function useDeleteAnimal(farmId: string) {
   const qc = useQueryClient();

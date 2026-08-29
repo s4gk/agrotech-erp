@@ -2,10 +2,11 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
-import { JwtPayload } from '../../auth/interfaces/jwt-payload.interface';
+import { JwtPayload } from '../../modules/auth/interfaces/jwt-payload.interface';
 
 /**
- * Autentica el acceso a archivos (fotos/firmas de peritajes = PII) usando la
+ * Autentica el acceso a archivos (fotos de animales, fotos y firmas de
+ * peritajes: todo eso es PII o material sensible del cliente) usando la
  * cookie httpOnly `refresh_token`. Se usa la cookie —y NO el header Bearer—
  * porque los archivos se cargan desde etiquetas <img> del frontend, que no
  * pueden enviar `Authorization`. El payload del refresh token incluye

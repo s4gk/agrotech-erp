@@ -27,7 +27,7 @@ import {
   UpdatePeritajeDto,
 } from './dto/peritaje.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { FileAccessGuard } from './guards/file-access.guard';
+import { FileAccessGuard } from '../../common/guards/file-access.guard';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
