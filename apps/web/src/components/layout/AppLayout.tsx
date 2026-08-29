@@ -43,6 +43,7 @@ import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { TopBar } from '@/components/layout/TopBar';
 import { FarmSwitcher, farmHref, useActiveFarm } from '@/components/layout/FarmSwitcher';
+import { QuickRecordSheet } from '@/components/quick/QuickRecordSheet';
 
 interface NavItem {
   label: string;
@@ -377,9 +378,7 @@ function MobileTabBar({ farmId, onMore }: { farmId: string | null; onMore: () =>
 
   return (
     <>
-      {quickOpen && (
-        <QuickLinksSheet farmId={farmId} onClose={() => setQuickOpen(false)} />
-      )}
+      <QuickRecordSheet open={quickOpen} onOpenChange={setQuickOpen} />
       <nav
         className="fixed bottom-0 left-0 right-0 z-30 flex h-16 items-stretch border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Navegación principal"
@@ -415,58 +414,6 @@ function MobileTabBar({ farmId, onMore }: { farmId: string | null; onMore: () =>
         </button>
       </nav>
     </>
-  );
-}
-
-/**
- * Atajos del botón +. De momento son enlaces a la pantalla que corresponde;
- * en F3 este mismo botón abre la hoja de registro rápido que graba sin salir
- * de donde estás.
- */
-function QuickLinksSheet({ farmId, onClose }: { farmId: string | null; onClose: () => void }) {
-  const links: { label: string; icon: React.ComponentType<{ className?: string }>; to: string }[] = [
-    { label: 'Pesaje', icon: Scale, to: farmHref(farmId, 'weights') },
-    { label: 'Ordeño', icon: Milk, to: farmHref(farmId, 'milk') },
-    { label: 'Salud', icon: Syringe, to: farmHref(farmId, 'health') },
-    { label: 'Reproducción', icon: Heart, to: farmHref(farmId, 'reproduction') },
-    { label: 'Tarea', icon: ListTodo, to: farmHref(farmId, 'tasks') },
-    {
-      label: 'Nuevo animal',
-      icon: Beef,
-      to: farmId ? `/farms/${farmId}/animals/new` : '/farms?elegir=animals',
-    },
-  ];
-
-  return (
-    <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-label="Registrar algo">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="absolute bottom-16 left-0 right-0 rounded-t-2xl border-t border-border bg-card p-4 pb-6 shadow-2xl">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-base font-semibold text-foreground">Registrar</p>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          {links.map((l) => (
-            <Link
-              key={l.label}
-              to={l.to}
-              onClick={onClose}
-              className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-background p-3 text-sm font-medium text-foreground"
-            >
-              <l.icon className="h-6 w-6 text-primary" />
-              <span className="text-center leading-tight">{l.label}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
-    </div>
   );
 }
 

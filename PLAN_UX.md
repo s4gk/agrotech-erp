@@ -69,10 +69,10 @@ Cuatro archivos. Sin cambios de ruta, sin cambios de datos, sin cambios de API.
 
 Adición sobre la auditoría. Es la respuesta corta a "demasiados clics" de las paradas 03, 05 y 07.
 
-- [ ] Nuevo `components/quick/QuickRecordSheet.tsx` — hoja modal con: Pesaje, Vacuna, Tratamiento, Ordeño, Celo/servicio, Parto, Venta, Nuevo animal.
-- [ ] Buscador de animal arriba de la hoja: chapeta, nombre o lectura RFID.
-- [ ] Botón **+** en la barra inferior (móvil) y en la barra superior (escritorio).
-- [ ] Cada acción escribe por la cola offline (ver F4) y confirma con toast.
+- [x] Nuevo `components/quick/QuickRecordSheet.tsx` — hoja modal con: Pesaje, Vacuna, Tratamiento, Ordeño, Celo/servicio, Parto, Venta, Nuevo animal.
+- [x] Buscador de animal arriba de la hoja: chapeta, nombre o lectura RFID.
+- [x] Botón **+** en la barra inferior (móvil) y en la barra superior (escritorio).
+- [x] Cada acción escribe por la cola offline (ver F4) y confirma con toast.
 
 **Verificación:** registrar un pesaje desde el Panel sin navegar a Pesos.
 

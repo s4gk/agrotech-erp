@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { iconActionClass } from '@/components/ui/button';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Search, Bell, ChevronRight, LogOut, User, X, Sun, Moon } from 'lucide-react';
+import { Search, Bell, ChevronRight, LogOut, Plus, User, X, Sun, Moon } from 'lucide-react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { del } from 'idb-keyval';
 import { useAuthStore } from '@/store/auth.store';
@@ -12,6 +12,7 @@ import { apiClient } from '@/lib/api-client';
 import { crumbsFor } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { FarmSwitcher, useActiveFarm } from '@/components/layout/FarmSwitcher';
+import { QuickRecordSheet } from '@/components/quick/QuickRecordSheet';
 import type { Farm } from '@/hooks/useFarms';
 import {
   DropdownMenu,
@@ -321,6 +322,31 @@ interface NotificationSummary {
   severity: 'INFO' | 'WARNING' | 'CRITICAL';
 }
 
+/**
+ * El mismo botón + de la barra inferior del celular, aquí arriba.
+ *
+ * En escritorio no hay barra inferior, y sin este botón el registro rápido solo
+ * existiría en el teléfono. La hoja es la misma: cambia dónde se toca.
+ */
+function QuickRecordButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Registrar algo"
+        title="Registrar pesaje, vacuna, ordeño…"
+        className="flex h-11 items-center gap-2 rounded-xl bg-primary px-3 text-base font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+      >
+        <Plus className="h-5 w-5" />
+        <span className="hidden lg:inline">Registrar</span>
+      </button>
+      <QuickRecordSheet open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
 export function TopBar() {
   const { user, clearAuth } = useAuthStore();
   const navigate = useNavigate();
@@ -360,6 +386,7 @@ export function TopBar() {
       <GlobalSearch />
 
       <div className="flex items-center gap-1">
+        <QuickRecordButton />
         <button
           onClick={toggleTheme}
           className="p-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors"
