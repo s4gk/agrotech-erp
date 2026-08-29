@@ -25,6 +25,7 @@ import { useNotifications, useRecomputeAlerts } from '@/hooks/useNotifications';
 import { cn } from '@/lib/utils';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
+import { HelpTip } from '@/components/ui/help-tip';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
@@ -448,8 +449,8 @@ function VaccinationForm({ farmId }: { farmId: string }) {
               </option>
             ))}
           </Select>
-          <Select value={batchId} onChange={(e) => setBatchId(e.target.value)} aria-label="Lote">
-            <option value="">Todos los lotes</option>
+          <Select value={batchId} onChange={(e) => setBatchId(e.target.value)} aria-label="Lote de animales">
+            <option value="">Todos los lotes de animales</option>
             {batches.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name ?? b.code}
@@ -540,7 +541,7 @@ function VaccinationForm({ farmId }: { farmId: string }) {
           <Field label="Vacuna *" error={errors.vaccine?.message}>
             <Input {...register('vaccine')} placeholder="Ej: Fiebre Aftosa" />
           </Field>
-          <Field label="Lote">
+          <Field label={<span className="inline-flex items-center gap-0.5">Lote del frasco<HelpTip term="loteMedicamento" /></span>}>
             <Input {...register('lotNumber')} placeholder="LOTE-2026-001" />
           </Field>
         </div>

@@ -187,8 +187,8 @@ export function AnimalsPage() {
             </option>
           ))}
         </Select>
-        <Select value={batchId} onChange={(e) => setBatchId(e.target.value)} aria-label="Lote">
-          <option value="">Todos los lotes</option>
+        <Select value={batchId} onChange={(e) => setBatchId(e.target.value)} aria-label="Lote de animales">
+          <option value="">Todos los lotes de animales</option>
           {batches.map((b) => (
             <option key={b.id} value={b.id}>
               {b.name ?? b.code}

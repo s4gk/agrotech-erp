@@ -239,7 +239,7 @@ export function SuppliesPage() {
               <Field label="Vence">
                 <Input type="date" {...createForm.register('expiresAt')} />
               </Field>
-              <Field label="Lote proveedor">
+              <Field label="Lote del empaque">
                 <Input {...createForm.register('supplierLot')} />
               </Field>
             </div>
@@ -282,7 +282,7 @@ export function SuppliesPage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium text-foreground">{s.name}</p>
                   {s.supplierLot && (
-                    <p className="truncate text-sm text-muted-foreground">Lote {s.supplierLot}</p>
+                    <p className="truncate text-sm text-muted-foreground">Lote del empaque {s.supplierLot}</p>
                   )}
                 </div>
                 <span data-col="Categoría">

@@ -94,9 +94,14 @@ export function PaddocksPage() {
   }
 
   /**
-   * Sacar el lote cierra la ocupación y, si el ganadero quiere, deja el potrero
+   * Sacar el grupo cierra la ocupación y, si el ganadero quiere, deja el potrero
    * de verdad vacío. Antes solo cerraba la ficha: el potrero figuraba libre con
    * treinta novillos comiéndose el pasto.
+   *
+   * Ojo con la palabra: lo que ocupa un potrero es un GRUPO, no un "lote". En
+   * la aplicación "lote" ya significa otras dos cosas (el lote de animales de
+   * la pantalla Lotes y el lote del frasco de un medicamento), y aquí decir
+   * "sacar lote" hacía pensar en la primera.
    */
   async function sacarLote(p: Paddock, occupationId: string) {
     await endMutation.mutateAsync({ occupationId });
@@ -133,7 +138,7 @@ export function PaddocksPage() {
       <PageHeader
         icon={Trees}
         title="Potreros"
-        description="Gestión del recurso forrajero y rotación de lotes."
+        description="El pasto y quién se lo está comiendo: ocupación, descanso y rotación de los grupos."
         actions={
           <Button onClick={() => setShowForm((v) => !v)}>
             <Plus className="h-4 w-4" />
@@ -284,7 +289,7 @@ export function PaddocksPage() {
                       onClick={() => void sacarLote(p, current.id)}
                       disabled={endMutation.isPending}
                     >
-                      Sacar lote
+                      Sacar el grupo
                     </Button>
                   )}
                   {p.status === 'RESTING' && (

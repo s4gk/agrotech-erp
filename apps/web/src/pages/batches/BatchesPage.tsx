@@ -15,6 +15,7 @@ import {
 } from '@/hooks/useBatches';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
+import { HelpTip } from '@/components/ui/help-tip';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
@@ -57,11 +58,11 @@ export function BatchesPage() {
     <PageContainer>
       <PageHeader
         icon={Layers}
-        title="Lotes ganaderos"
-        description="Manejo por grupos: engorde, reproductivo, ordeño, sanitario y cuarentena"
+        title={<span className="inline-flex items-center gap-1">Lotes de animales<HelpTip term="loteAnimales" /></span>}
+        description="Grupos de animales que se manejan juntos: engorde, reproductivo, ordeño, sanitario y cuarentena. No es el lote del frasco de un medicamento."
         actions={
           <Button onClick={() => setCreating((v) => !v)}>
-            <Plus className="mr-1 h-4 w-4" /> Nuevo lote
+            <Plus className="mr-1 h-4 w-4" /> Nuevo lote de animales
           </Button>
         }
       />
@@ -88,7 +89,7 @@ export function BatchesPage() {
           ))}
         </div>
       ) : (
-        <EmptyState icon={Layers} title="Sin lotes" description="Crea un lote para gestionar animales en grupo." />
+        <EmptyState icon={Layers} title="Sin lotes de animales" description="Crea un lote para manejar un grupo de animales junto: vacunarlos, pesarlos o venderlos de una vez." />
       )}
     </PageContainer>
   );
@@ -344,7 +345,7 @@ function TransferPanel({
 
   return (
     <Card className="p-5 space-y-3">
-      <h3 className="text-sm font-semibold">Transferir animales a otro lote</h3>
+      <h3 className="text-sm font-semibold">Pasar animales a otro lote</h3>
       <Field label="Lote destino">
         <select className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base" value={toBatchId} onChange={(e) => setTo(e.target.value)}>
           <option value="">Seleccionar…</option>
