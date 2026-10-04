@@ -1,7 +1,7 @@
 import { useRef, useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Beef, MapPin, Plus, Search } from 'lucide-react';
+import { Beef, Plus } from 'lucide-react';
 import { useHerd } from '@/hooks/useAnimals';
 import { usePaddocks } from '@/hooks/usePaddocks';
 import { useBatches, useBatch } from '@/hooks/useBatches';
@@ -17,8 +17,6 @@ import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { LoadingScreen } from '@/components/ui/loading';
-import { ChapetaTag } from '@/components/animals/ChapetaTag';
-import { cn } from '@/lib/utils';
 
 const ALL_STATUS_OPTIONS = [
   ...Object.entries(FEMALE_STATUS_LABELS).map(([v, l]) => ({ value: v, label: l })),
@@ -44,21 +42,7 @@ function getStatusColor(animal: Animal): string {
   return key ? (STATUS_COLORS[key] ?? 'bg-muted text-muted-foreground') : 'bg-muted text-muted-foreground';
 }
 
-const COLS = 'grid-cols-[1.1fr_1.8fr_0.8fr_0.8fr_1.4fr_1.3fr]';
-
-/**
- * Atajos de arriba de la lista: los cortes que más se piden, a un toque, con
- * su cuenta al lado. Ponen los mismos filtros que los desplegables de abajo,
- * así que nunca se contradicen con ellos.
- */
-const ATAJOS: { id: string; label: string; sex: string; status: string }[] = [
-  { id: 'todos', label: 'Todos', sex: '', status: '' },
-  { id: 'hembras', label: 'Hembras', sex: 'FEMALE', status: '' },
-  { id: 'machos', label: 'Machos', sex: 'MALE', status: '' },
-  { id: 'lactantes', label: 'En ordeño', sex: '', status: 'LACTANTE' },
-  { id: 'prenadas', label: 'Preñadas', sex: '', status: 'PRENADA_CONFIRMADA' },
-  { id: 'vacias', label: 'Vacías', sex: '', status: 'VACIA' },
-];
+const COLS = 'grid-cols-[1.3fr_1.7fr_0.8fr_0.8fr_1.4fr_1.3fr]';
 
 /**
  * Dónde empieza la lista dentro del contenedor que de verdad hace scroll.
@@ -156,18 +140,6 @@ export function AnimalsPage() {
   });
 
   const virtualItems = virtualizer.getVirtualItems();
-
-  // Cuenta de cada atajo sobre el hato completo (no sobre lo ya filtrado): es
-  // lo que hay en la finca, no lo que se está viendo.
-  const cuentas = useMemo(() => {
-    const list = herd ?? [];
-    return Object.fromEntries(
-      ATAJOS.map((a) => [
-        a.id,
-        list.filter((x) => (!a.sex || x.sex === a.sex) && (!a.status || getStatusKey(x) === a.status)).length,
-      ]),
-    ) as Record<string, number>;
-  }, [herd]);
   const hasFilters = !!(debouncedSearch || sex || status || paddockId || batchId);
 
   return (
@@ -197,54 +169,15 @@ export function AnimalsPage() {
         }
       />
 
-      {/* Atajos */}
-      {herd && herd.length > 0 && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none md:mx-0 md:flex-wrap md:px-0">
-          {ATAJOS.filter((a) => a.id === 'todos' || cuentas[a.id]! > 0).map((a) => {
-            const activo = sex === a.sex && status === a.status;
-            return (
-              <button
-                key={a.id}
-                type="button"
-                aria-pressed={activo}
-                onClick={() => {
-                  setSex(a.sex);
-                  setStatus(a.status);
-                }}
-                className={cn(
-                  'flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors',
-                  activo
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-card text-foreground hover:bg-accent',
-                )}
-              >
-                {a.label}
-                <span
-                  className={cn(
-                    'rounded-full px-1.5 text-xs tabular-nums',
-                    activo ? 'bg-primary-foreground/20' : 'bg-muted text-muted-foreground',
-                  )}
-                >
-                  {cuentas[a.id]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {/* Filtros */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="Chapeta o nombre"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-11"
-          />
-        </div>
+        <Input
+          type="text"
+          placeholder="Buscar por chapeta o nombre..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="lg:col-span-1"
+        />
         <Select value={paddockId} onChange={(e) => setPaddockId(e.target.value)} aria-label="Potrero">
           <option value="">Todos los potreros</option>
           <option value={SIN_POTRERO}>Sin potrero asignado</option>
@@ -276,9 +209,9 @@ export function AnimalsPage() {
       </div>
 
       {/* Encabezado de la tabla: solo en pantalla ancha; en el celular son tarjetas */}
-      <div className="overflow-hidden rounded-2xl border border-border/80 bg-card">
+      <div className="rounded-xl border border-border bg-card">
         <div
-          className={`hidden ${COLS} gap-3 border-b border-border bg-muted/50 px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground md:grid`}
+          className={`hidden ${COLS} rounded-t-xl border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:grid`}
         >
           <span>Chapeta</span>
           <span>Nombre / Raza</span>
@@ -319,7 +252,7 @@ export function AnimalsPage() {
                   data-index={virtualRow.index}
                   ref={virtualizer.measureElement}
                   onClick={() => navigate(`/farms/${farmId}/animals/${animal.id}`)}
-                  className="absolute inset-x-0 top-0 cursor-pointer border-b border-border/60 transition-colors last:border-0 hover:bg-accent/50"
+                  className="absolute inset-x-0 top-0 cursor-pointer border-b border-border/60 transition-colors last:border-0 hover:bg-muted/50"
                   style={{ transform: `translateY(${virtualRow.start - margin}px)` }}
                 >
                   <AnimalRow animal={animal} />
@@ -344,63 +277,45 @@ function AnimalRow({ animal }: { animal: Animal }) {
   const edad = formatAge(animal.birthDate);
   const potrero = animal.paddock?.name ?? 'Sin potrero';
 
-  const estado = (
-    <span
-      className={cn(
-        'inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-0.5 text-sm font-medium',
-        getStatusColor(animal),
-      )}
-    >
-      {getStatusLabel(animal)}
-    </span>
-  );
-
   return (
     <>
       {/* Móvil */}
-      <div className="flex items-start gap-3 px-4 py-3.5 md:hidden">
-        <ChapetaTag animal={animal} className="mt-0.5 max-w-[45%]" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <p className="truncate text-base font-semibold text-foreground">
-              {animal.name ?? animal.breed ?? 'Sin nombre'}
-            </p>
-            {estado}
-          </div>
-          <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
-            {animal.name && animal.breed && <span>{animal.breed}</span>}
-            <span>{edad}</span>
-            <span className="font-semibold tabular-nums text-foreground">{pesoTxt}</span>
-            <span className="truncate">{potrero}</span>
+      <div className="flex flex-col gap-1.5 px-4 py-3 md:hidden">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="truncate text-base font-semibold text-foreground">{animalTag(animal)}</span>
+          <span
+            className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${getStatusColor(animal)}`}
+          >
+            {getStatusLabel(animal)}
+          </span>
+        </div>
+        {(animal.name || animal.breed) && (
+          <p className="truncate text-sm text-muted-foreground">
+            {[animal.name, animal.breed].filter(Boolean).join(' · ')}
           </p>
+        )}
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <span>{edad}</span>
+          <span>{pesoTxt}</span>
+          <span className="truncate">{potrero}</span>
         </div>
       </div>
 
       {/* Tablet y escritorio */}
-      <div className={`hidden ${COLS} items-center gap-3 px-5 py-3 md:grid`}>
-        <ChapetaTag animal={animal} />
-        <div className="flex min-w-0 items-center gap-3">
-          <span
-            aria-label={animal.sex === 'FEMALE' ? 'Hembra' : 'Macho'}
-            className={cn(
-              'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-bold',
-              animal.sex === 'FEMALE' ? 'bg-chart-1/12 text-chart-1' : 'bg-chart-2/15 text-warning-foreground',
-            )}
-          >
-            {animal.sex === 'FEMALE' ? '♀' : '♂'}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-foreground">{animal.name ?? '—'}</p>
-            {animal.breed && <p className="truncate text-sm text-muted-foreground">{animal.breed}</p>}
-          </div>
+      <div className={`hidden ${COLS} items-center px-4 py-3 md:grid`}>
+        <span className="truncate text-sm font-medium text-foreground">{animalTag(animal)}</span>
+        <div className="min-w-0">
+          <p className="truncate text-sm text-foreground">{animal.name ?? '—'}</p>
+          {animal.breed && <p className="truncate text-sm text-muted-foreground">{animal.breed}</p>}
         </div>
         <span className="text-sm text-muted-foreground">{edad}</span>
-        <span className="text-base font-semibold tabular-nums text-foreground">{pesoTxt}</span>
-        {estado}
-        <span className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-          <MapPin className="h-4 w-4 shrink-0 opacity-60" />
-          <span className="truncate">{potrero}</span>
+        <span className="text-sm text-muted-foreground">{pesoTxt}</span>
+        <span
+          className={`inline-flex w-fit items-center rounded-full px-2 py-0.5 text-sm font-medium ${getStatusColor(animal)}`}
+        >
+          {getStatusLabel(animal)}
         </span>
+        <span className="truncate text-sm text-muted-foreground">{potrero}</span>
       </div>
     </>
   );

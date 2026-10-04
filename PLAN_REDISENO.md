@@ -28,7 +28,7 @@ plan; todo pasa por tokens, para que el modo oscuro salga gratis.
 - [x] **R1 · Primitivas** — Card, Button, Badge, StatCard, PageHeader, Input, EmptyState, Tabs con la nueva piel.
 - [x] **R2 · Armazón** — menú lateral bosque, barra superior, barra inferior del celular, login.
 - [x] **R3 · Panel** — saludo + «qué requiere decisión hoy» como franja protagonista, KPIs con serif, gráficos con paleta nueva.
-- [x] **R4 · Animales + ficha** — lista con chapeta destacada y estado por color; ficha con cabecera tipo «tarjeta de identidad» y acciones rápidas.
+- [ ] **R4 · Animales + ficha** — lista con chapeta destacada y estado por color; ficha con cabecera tipo «tarjeta de identidad» y acciones rápidas.
 - [ ] **R5 · Ordeño** — litros de hoy como protagonista, gráfico de producción con paleta, pestañas nuevas.
 - [ ] **R6 · Finanzas** — resultado neto protagonista, flujo de caja ingreso/egreso con pasto/arcilla.
 - [ ] **R7 · Barrido** — colores sueltos en el resto de páginas → tokens; gráficos recharts → paleta.
