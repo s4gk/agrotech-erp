@@ -57,13 +57,13 @@ function Breadcrumb() {
     <nav className="flex items-center gap-1 text-sm">
       {segments.map((seg, i) => (
         <span key={i} className="flex items-center gap-1">
-          {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
+          {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-gray-300" />}
           {seg.to ? (
-            <Link to={seg.to} className="text-muted-foreground hover:text-foreground transition-colors font-medium">
+            <Link to={seg.to} className="text-gray-500 dark:text-muted-foreground hover:text-gray-800 dark:hover:text-foreground transition-colors font-medium">
               {seg.label}
             </Link>
           ) : (
-            <span className={cn('font-semibold', i === segments.length - 1 ? 'text-foreground' : 'text-muted-foreground')}>
+            <span className={cn('font-semibold', i === segments.length - 1 ? 'text-gray-900 dark:text-foreground' : 'text-gray-500 dark:text-muted-foreground')}>
               {seg.label}
             </span>
           )}
@@ -146,10 +146,10 @@ function GlobalSearch() {
   return (
     <div className="relative w-full max-w-sm">
       <div className={cn(
-        'flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-2 transition-all',
-        open && 'bg-card border-ring ring-2 ring-ring/20',
+        'flex items-center gap-2 bg-gray-100 dark:bg-secondary rounded-xl px-3 py-2 transition-all',
+        open && 'bg-white dark:bg-card ring-2 ring-primary-500 shadow-sm',
       )}>
-        <Search className="w-4 h-4 text-muted-foreground shrink-0" />
+        <Search className="w-4 h-4 text-gray-400 shrink-0" />
         <input
           ref={inputRef}
           type="text"
@@ -158,62 +158,62 @@ function GlobalSearch() {
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
-          className="flex-1 bg-transparent text-base md:text-sm text-foreground placeholder:text-muted-foreground outline-none min-w-0"
+          className="flex-1 bg-transparent text-base md:text-sm text-gray-700 dark:text-foreground placeholder:text-gray-400 outline-none min-w-0"
         />
         {query && (
           <button
             onClick={() => { setQuery(''); setOpen(false); }}
             aria-label="Limpiar búsqueda"
-            className={cn(iconActionClass, '-my-1.5 -mr-1.5 text-muted-foreground hover:text-muted-foreground')}
+            className={cn(iconActionClass, '-my-1.5 -mr-1.5 text-gray-400 hover:text-gray-600')}
           >
             <X className="w-5 h-5" />
           </button>
         )}
         {!query && (
-          <kbd className="hidden lg:inline-flex text-xs text-muted-foreground border border-border rounded px-1.5 py-0.5 font-mono">
+          <kbd className="hidden lg:inline-flex text-xs text-gray-400 border border-gray-300 rounded px-1.5 py-0.5 font-mono">
             ⌘K
           </kbd>
         )}
       </div>
 
       {showDropdown && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-card rounded-xl border border-border shadow-lg z-50 overflow-hidden">
+        <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-card rounded-xl border border-gray-200 dark:border-border shadow-lg z-50 overflow-hidden">
           {farms.length > 1 && (
-            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
-              <span className="truncate text-sm text-muted-foreground">
+            <div className="flex items-center justify-between gap-2 border-b border-gray-100 dark:border-border px-4 py-2">
+              <span className="truncate text-sm text-gray-500 dark:text-muted-foreground">
                 {allFarms ? 'Buscando en todas las fincas' : `Buscando en ${farm?.name ?? 'la finca activa'}`}
               </span>
               <button
                 type="button"
                 onMouseDown={(e) => { e.preventDefault(); setAllFarms((v) => !v); }}
-                className="shrink-0 text-sm font-semibold text-primary hover:underline"
+                className="shrink-0 text-sm font-semibold text-primary-600 dark:text-primary hover:underline"
               >
                 {allFarms ? 'Solo esta finca' : 'En todas'}
               </button>
             </div>
           )}
           {isFetching && results.length === 0 ? (
-            <div className="px-4 py-3 text-sm text-muted-foreground">Buscando...</div>
+            <div className="px-4 py-3 text-sm text-gray-400 dark:text-muted-foreground">Buscando...</div>
           ) : results.length === 0 ? (
-            <div className="px-4 py-3 text-sm text-muted-foreground">Sin resultados para "{query}"</div>
+            <div className="px-4 py-3 text-sm text-gray-400 dark:text-muted-foreground">Sin resultados para "{query}"</div>
           ) : (
             <ul>
               {results.map((hit) => (
                 <li key={`${hit.farmId}:${hit.id}`}>
                   <button
                     onMouseDown={() => selectAnimal(hit)}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-secondary text-left transition-colors"
+                    className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-secondary text-left transition-colors"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                      <span className="text-sm font-bold text-primary">
+                    <div className="w-7 h-7 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
+                      <span className="text-sm font-bold text-primary-700">
                         {hit.sex === 'FEMALE' ? '♀' : '♂'}
                       </span>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-foreground truncate">
+                      <p className="text-sm font-semibold text-gray-900 dark:text-foreground truncate">
                         {hit.officialTag ?? hit.privateTag ?? 'Sin chapeta'}
                       </p>
-                      <p className="text-sm text-muted-foreground truncate">
+                      <p className="text-sm text-gray-500 dark:text-muted-foreground truncate">
                         {[hit.name, hit.breed].filter(Boolean).join(' · ') || 'Sin nombre'}
                         {allFarms && ` · ${hit.farmName}`}
                       </p>
@@ -251,29 +251,29 @@ function AlertsBell() {
       <button
         onClick={() => setOpen((o) => !o)}
         onBlur={() => setTimeout(() => setOpen(false), 200)}
-        className="relative p-2 rounded-xl hover:bg-secondary transition-colors"
+        className="relative p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors"
       >
-        <Bell className="w-5 h-5 text-muted-foreground" />
+        <Bell className="w-5 h-5 text-gray-500 dark:text-muted-foreground" />
         {unread > 0 && (
-          <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-danger rounded-full text-xs text-destructive-foreground font-bold flex items-center justify-center ring-2 ring-background">
+          <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-red-500 rounded-full text-xs text-white font-bold flex items-center justify-center">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] bg-card border border-border rounded-xl shadow-lg z-50 overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-border flex items-center justify-between">
-            <span className="text-sm font-semibold text-foreground">Notificaciones</span>
+        <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] bg-white dark:bg-card border border-gray-200 dark:border-border rounded-xl shadow-lg z-50 overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-gray-100 dark:border-border flex items-center justify-between">
+            <span className="text-sm font-semibold text-gray-900 dark:text-foreground">Notificaciones</span>
             {unread > 0 && (
-              <span className="text-sm text-primary font-medium">
+              <span className="text-sm text-primary-600 dark:text-primary font-medium">
                 {unread} sin leer
               </span>
             )}
           </div>
           <div className="max-h-80 overflow-auto">
             {items.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-6 px-4">
+              <p className="text-sm text-gray-400 dark:text-muted-foreground text-center py-6 px-4">
                 No tienes notificaciones todavía.
               </p>
             ) : (
@@ -283,24 +283,24 @@ function AlertsBell() {
                   to={n.link ?? '#'}
                   onMouseDown={() => setOpen(false)}
                   className={cn(
-                    'block px-4 py-2.5 text-sm border-b border-border last:border-0 hover:bg-secondary',
-                    !n.isRead && 'bg-primary/5',
+                    'block px-4 py-2.5 text-sm border-b border-gray-50 dark:border-border last:border-0 hover:bg-gray-50 dark:hover:bg-secondary',
+                    !n.isRead && 'bg-primary-50/40',
                   )}
                 >
                   <div className="flex items-start gap-2">
-                    {!n.isRead && <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary shrink-0" />}
+                    {!n.isRead && <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary-500 shrink-0" />}
                     <div className="min-w-0 flex-1">
                       <p
                         className={cn(
                           'font-medium truncate',
                           n.severity === 'WARNING' || n.severity === 'CRITICAL'
-                            ? 'text-warning-foreground'
-                            : 'text-foreground',
+                            ? 'text-amber-700'
+                            : 'text-gray-900 dark:text-foreground',
                         )}
                       >
                         {n.title}
                       </p>
-                      <p className="text-sm md:text-xs text-muted-foreground truncate">{n.message}</p>
+                      <p className="text-sm md:text-xs text-gray-500 dark:text-muted-foreground truncate">{n.message}</p>
                     </div>
                   </div>
                 </Link>
@@ -376,7 +376,7 @@ export function TopBar() {
   }
 
   return (
-    <header className="h-16 bg-background/85 backdrop-blur border-b border-border/70 flex items-center gap-3 px-6 shrink-0">
+    <header className="h-14 bg-white dark:bg-card border-b border-gray-200 dark:border-border flex items-center gap-3 px-6 shrink-0">
       <FarmSwitcher />
 
       <div className="flex-1 min-w-0">
@@ -389,23 +389,23 @@ export function TopBar() {
         <QuickRecordButton />
         <button
           onClick={toggleTheme}
-          className="p-2.5 rounded-xl hover:bg-secondary transition-colors"
+          className="p-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors"
           title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
         >
           {theme === 'dark'
-            ? <Sun className="w-5 h-5 text-warning" />
-            : <Moon className="w-5 h-5 text-muted-foreground" />
+            ? <Sun className="w-5 h-5 text-yellow-400" />
+            : <Moon className="w-5 h-5 text-gray-500" />
           }
         </button>
         <AlertsBell />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-2 ml-1 p-1 rounded-xl hover:bg-secondary transition-colors">
-              <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center">
-                <span className="text-sm md:text-xs font-bold text-primary-foreground">{initials}</span>
+            <button className="flex items-center gap-2 ml-1 p-1 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
+                <span className="text-sm md:text-xs font-bold text-white">{initials}</span>
               </div>
-              <span className="hidden sm:block text-sm font-semibold text-foreground">
+              <span className="hidden sm:block text-sm font-semibold text-gray-700 dark:text-foreground">
                 {user?.firstName}
               </span>
             </button>
@@ -413,16 +413,16 @@ export function TopBar() {
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuLabel>Mi cuenta</DropdownMenuLabel>
             <div className="px-3 py-1.5 mb-1">
-              <p className="text-sm font-semibold text-foreground">{user?.firstName} {user?.lastName}</p>
-              <p className="text-sm md:text-xs text-muted-foreground truncate">{user?.email}</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-foreground">{user?.firstName} {user?.lastName}</p>
+              <p className="text-sm md:text-xs text-gray-500 dark:text-muted-foreground truncate">{user?.email}</p>
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => navigate('/perfil')}>
-              <User className="w-4 h-4 text-muted-foreground" />
+              <User className="w-4 h-4 text-gray-400" />
               Perfil
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="text-danger-foreground hover:!bg-danger/12">
+            <DropdownMenuItem onClick={handleLogout} className="text-red-600 hover:!bg-red-50 dark:hover:!bg-red-950/20 dark:hover:!text-red-400">
               <LogOut className="w-4 h-4" />
               Cerrar sesión
             </DropdownMenuItem>

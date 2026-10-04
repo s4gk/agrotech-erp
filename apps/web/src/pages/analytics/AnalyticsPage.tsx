@@ -194,7 +194,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
           className={cn(
             "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
             activeTab === 'exec'
-              ? "border-primary text-primary dark:text-primary"
+              ? "border-primary-500 text-primary-600 dark:text-primary-400"
               : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
           )}
         >
@@ -206,7 +206,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
           className={cn(
             "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
             activeTab === 'repro'
-              ? "border-primary text-primary dark:text-primary"
+              ? "border-primary-500 text-primary-600 dark:text-primary-400"
               : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
           )}
         >
@@ -218,7 +218,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
           className={cn(
             "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
             activeTab === 'prod'
-              ? "border-primary text-primary dark:text-primary"
+              ? "border-primary-500 text-primary-600 dark:text-primary-400"
               : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
           )}
         >
@@ -230,7 +230,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
           className={cn(
             "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
             activeTab === 'comp'
-              ? "border-primary text-primary dark:text-primary"
+              ? "border-primary-500 text-primary-600 dark:text-primary-400"
               : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
           )}
         >

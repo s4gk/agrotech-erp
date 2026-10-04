@@ -199,18 +199,18 @@ export function AppLayout() {
     <div className="flex flex-col h-full select-none">
       {/* Logo */}
       <div className={cn(
-        'flex items-center gap-3 px-4 h-16 border-b border-sidebar-border shrink-0 relative',
+        'flex items-center gap-3 px-4 h-14 border-b border-sidebar-border shrink-0 relative',
         collapsed && 'justify-center px-0',
       )}>
-        <div className="w-9 h-9 bg-sidebar-primary rounded-xl flex items-center justify-center shrink-0 shadow-sm">
-          <Beef className="w-5 h-5 text-sidebar-primary-foreground" />
+        <div className="w-8 h-8 bg-sidebar-primary rounded-lg flex items-center justify-center shrink-0 shadow-sm transition-all duration-300 hover:scale-105">
+          <Beef className="w-4 h-4 text-sidebar-primary-foreground" />
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="font-display text-lg font-semibold leading-none text-sidebar-accent-foreground">
-              AgriTech
+            <p className="text-sm md:text-[13px] font-extrabold text-zinc-900 dark:text-zinc-50 leading-none tracking-wider uppercase">
+              AgriTech ERP
             </p>
-            <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-sidebar-foreground/60">
+            <p className="text-xs md:text-[9px] text-zinc-400 dark:text-sidebar-foreground/60 mt-1.5 font-bold tracking-widest uppercase">
               Gestión ganadera
             </p>
           </div>
@@ -259,22 +259,23 @@ export function AppLayout() {
         <Link
           to="/perfil"
           className={cn(
-            'flex items-center gap-2.5 p-2 rounded-xl transition-colors hover:bg-sidebar-accent relative group',
+            'flex items-center gap-2.5 p-2 rounded-xl bg-sidebar-accent/20 border border-sidebar-border/40 shadow-sm transition-all duration-300 hover:bg-sidebar-accent/60 hover:border-sidebar-border relative group',
             collapsed && 'justify-center p-1 bg-transparent border-transparent shadow-none',
           )}
         >
           <div className="relative shrink-0">
-            <div className="w-9 h-9 rounded-full bg-sidebar-primary flex items-center justify-center">
-              <span className="text-xs font-bold text-sidebar-primary-foreground">{initials}</span>
+            <div className="w-8 h-8 rounded-full bg-sidebar-accent border border-sidebar-border/50 flex items-center justify-center shadow-inner">
+              <span className="text-sm md:text-[11px] font-extrabold text-sidebar-foreground">{initials}</span>
             </div>
-            <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-success rounded-full border-2 border-sidebar" />
+            {/* Elegant online status indicator */}
+            <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white dark:border-[#0d1527] shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
           </div>
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-sidebar-accent-foreground truncate leading-none">
+              <p className="text-sm md:text-[12px] font-semibold text-zinc-900 dark:text-zinc-50 truncate leading-none group-hover:text-zinc-950 dark:group-hover:text-zinc-100 transition-colors">
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className="text-xs text-sidebar-foreground/60 truncate mt-1.5">{user?.email}</p>
+              <p className="text-sm md:text-[10px] text-zinc-400 dark:text-sidebar-foreground/60 truncate mt-1.5">{user?.email}</p>
             </div>
           )}
         </Link>
@@ -301,7 +302,7 @@ export function AppLayout() {
         {/* Desktop Sidebar */}
         <aside
           className={cn(
-            'hidden md:flex flex-col shrink-0 transition-[width] duration-300 ease-in-out relative bg-sidebar z-20',
+            'hidden md:flex flex-col shrink-0 transition-[width] duration-300 ease-in-out relative border-r border-sidebar-border bg-sidebar shadow-[4px_0_24px_-4px_rgba(0,0,0,0.04)] dark:shadow-[4px_0_24px_-4px_rgba(0,0,0,0.4)] z-20',
             collapsed ? 'w-[64px]' : 'w-[240px]',
           )}
         >
@@ -330,7 +331,7 @@ export function AppLayout() {
         {/* Main column */}
         <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
           {/* Mobile header */}
-          <div className="md:hidden flex items-center gap-2 px-3 h-14 border-b border-border/70 bg-background/90 backdrop-blur shrink-0">
+          <div className="md:hidden flex items-center gap-2 px-3 h-14 border-b border-border bg-card shrink-0">
             <button
               onClick={() => setMobileOpen(true)}
               aria-label="Abrir menú"
@@ -379,7 +380,7 @@ function MobileTabBar({ farmId, onMore }: { farmId: string | null; onMore: () =>
     <>
       <QuickRecordSheet open={quickOpen} onOpenChange={setQuickOpen} />
       <nav
-        className="fixed bottom-0 left-0 right-0 z-30 flex h-16 items-stretch border-t border-border/70 bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 flex h-16 items-stretch border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Navegación principal"
       >
         <NavLink to="/dashboard" className={tabClass}>
@@ -399,7 +400,7 @@ function MobileTabBar({ farmId, onMore }: { farmId: string | null; onMore: () =>
           aria-label="Registrar algo"
           className="flex w-16 shrink-0 items-center justify-center"
         >
-          <span className="flex h-14 w-14 -translate-y-3 items-center justify-center rounded-2xl bg-brand-accent text-brand-accent-foreground shadow-lg ring-4 ring-background">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
             <Plus className="h-6 w-6" />
           </span>
         </button>
@@ -434,12 +435,12 @@ function NavSection({ label, collapsed, isOpen, onToggle, className }: NavSectio
       onClick={onToggle}
       aria-expanded={isOpen}
       className={cn(
-        'w-full flex items-center gap-2 px-3 pb-1.5 pt-5 text-xs font-bold uppercase tracking-[0.16em] text-sidebar-primary/80 hover:text-sidebar-primary transition-colors group text-left outline-none focus:outline-none select-none',
+        'w-full flex items-center gap-2 px-3 pb-1.5 pt-4 text-xs md:text-[10px] font-extrabold uppercase tracking-[0.15em] text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors group text-left outline-none focus:outline-none select-none',
         className
       )}
     >
       <span>{label}</span>
-      <div className="h-px flex-1 bg-sidebar-border" />
+      <div className="h-[1px] flex-1 bg-sidebar-border group-hover:bg-sidebar-border transition-colors" />
       {onToggle && (
         <ChevronDown 
           className={cn(
@@ -467,23 +468,26 @@ function SideNavItem({
 
   const content = (active: boolean) => (
     <div className={cn(
-      'group flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors duration-150 relative',
+      'group flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm md:text-[13px] font-medium transition-all duration-200 relative',
       active
-        ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
-        : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
-      collapsed && 'justify-center px-0 py-2.5',
+        ? 'bg-sidebar-accent text-sidebar-accent-foreground border border-sidebar-border shadow-sm'
+        : 'text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground hover:translate-x-0.5',
+      collapsed && 'justify-center px-0 py-2.5 hover:translate-x-0',
     )}>
       {/* Left indicator bar for active items */}
       {active && !collapsed && (
-        <div className="absolute -left-3 top-2 bottom-2 w-1 rounded-r-full bg-sidebar-primary" />
+        <div className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r bg-sidebar-primary" />
       )}
       
       <Icon className={cn(
         'shrink-0 transition-transform duration-200 group-hover:scale-105',
-        collapsed ? 'w-5 h-5' : 'w-[18px] h-[18px]',
-        active ? 'text-sidebar-primary' : 'text-sidebar-foreground/55 group-hover:text-sidebar-foreground'
+        collapsed ? 'w-[18px] h-[18px]' : 'w-4 h-4',
+        active ? 'text-sidebar-accent-foreground' : 'text-sidebar-foreground/60 group-hover:text-sidebar-foreground'
       )} />
       {!collapsed && <span className="min-w-0 truncate transition-colors duration-200">{item.label}</span>}
+      {!collapsed && active && (
+        <div className="ml-auto w-1.5 h-1.5 rounded-full bg-sidebar-primary shrink-0" />
+      )}
     </div>
   );
 

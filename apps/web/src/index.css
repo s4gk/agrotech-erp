@@ -27,113 +27,69 @@
    ────────────────────────────────────────────────────────────────────────── */
 
 @layer base {
-  /* ── Identidad «Campo moderno» (PLAN_REDISENO.md) ─────────────────────────
-     Fondo hueso en vez de blanco puro: a pleno sol el blanco encandila y el
-     hueso no. Verde bosque como primario, trigo como acento, y los estados con
-     colores de la misma tierra (pasto, trigo, arcilla, cielo) en lugar de los
-     emerald/amber/rose de Tailwind. Las páginas usan SOLO estos tokens: así el
-     modo oscuro sale de aquí y no de un `dark:` en cada archivo. */
   :root {
-    --background: 42 38% 95%;          /* hueso #F7F3EA */
-    --foreground: 155 30% 10%;         /* tinta verde casi negra */
-    --card: 40 50% 99%;
-    --card-foreground: 155 30% 10%;
-    --border: 38 24% 84%;
-    --input: 38 20% 78%;
-    --ring: 155 43% 28%;
-    --primary: 155 43% 21%;            /* bosque #1F4D3A */
-    --primary-foreground: 42 50% 97%;
-    --secondary: 40 30% 90%;
-    --secondary-foreground: 155 30% 14%;
-    --muted: 40 28% 91%;
-    /* ~8:1 sobre el hueso: el texto secundario tiene que leerse al sol. */
-    --muted-foreground: 150 10% 30%;
-    --accent: 40 32% 89%;
-    --accent-foreground: 155 30% 14%;
-    --destructive: 8 62% 44%;          /* arcilla */
-    --destructive-foreground: 42 50% 97%;
-    --popover: 40 50% 99%;
-    --popover-foreground: 155 30% 10%;
-    --radius: 0.75rem;
-
-    /* Estados. `-foreground` es el texto sobre fondo claro del mismo tono
-       (pastillas, avisos); el color base sirve para puntos, barras e íconos. */
-    --success: 145 45% 34%;            /* pasto */
-    --success-foreground: 145 55% 22%;
-    --warning: 36 75% 44%;             /* trigo maduro */
-    --warning-foreground: 32 80% 28%;
-    --danger: 8 62% 46%;               /* arcilla */
-    --danger-foreground: 8 65% 34%;
-    --info: 205 45% 40%;               /* cielo de tarde */
-    --info-foreground: 205 55% 28%;
-    --brand-accent: 38 56% 51%;        /* trigo #C8963E */
-    --brand-accent-foreground: 30 60% 14%;
-
-    /* Paleta de gráficos, en orden de uso. */
-    --chart-1: 155 43% 28%;            /* bosque */
-    --chart-2: 38 56% 51%;             /* trigo */
-    --chart-3: 205 40% 45%;            /* cielo */
-    --chart-4: 8 50% 52%;              /* arcilla */
-    --chart-5: 95 25% 48%;             /* salvia */
-
-    /* Menú lateral: bosque oscuro con texto crema en los dos modos. Es la
-       firma visual de la marca. */
-    --sidebar-background: 155 42% 15%;
-    --sidebar-foreground: 42 30% 84%;
-    --sidebar-primary: 38 60% 58%;
-    --sidebar-primary-foreground: 155 42% 12%;
-    --sidebar-accent: 155 35% 21%;
-    --sidebar-accent-foreground: 42 50% 97%;
-    --sidebar-border: 155 30% 22%;
-    --sidebar-ring: 38 60% 58%;
+    --background: 0 0% 100%;
+    --foreground: 240 10% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 240 5.9% 10%;
+    --primary: 240 5.9% 10%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    /* Subido de 46.1% a 34%: el gris anterior daba 4.6:1 sobre blanco, justo en
+       el límite de AA, y a plena luz del día desaparecía. Ahora ~8:1. */
+    --muted-foreground: 240 5% 34%;
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    --radius: 0.5rem;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 240 6% 22%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 240 5.9% 90%;
+    --sidebar-ring: 240 5.9% 10%;
   }
 
   .dark {
-    --background: 155 22% 7%;
-    --foreground: 42 30% 92%;
-    --card: 155 18% 10%;
-    --card-foreground: 42 30% 92%;
-    --border: 155 14% 18%;
-    --input: 155 14% 24%;
-    --ring: 140 35% 55%;
-    --primary: 140 35% 58%;            /* pasto claro: el bosque no se ve en oscuro */
-    --primary-foreground: 155 40% 8%;
-    --secondary: 155 14% 15%;
-    --secondary-foreground: 42 30% 92%;
-    --muted: 155 14% 14%;
-    --muted-foreground: 42 12% 72%;
-    --accent: 155 14% 16%;
-    --accent-foreground: 42 30% 92%;
-    --destructive: 8 55% 48%;
-    --destructive-foreground: 42 50% 97%;
-    --popover: 155 18% 11%;
-    --popover-foreground: 42 30% 92%;
-
-    --success: 140 40% 52%;
-    --success-foreground: 140 45% 70%;
-    --warning: 38 70% 55%;
-    --warning-foreground: 38 75% 70%;
-    --danger: 8 60% 58%;
-    --danger-foreground: 8 70% 74%;
-    --info: 205 50% 58%;
-    --info-foreground: 205 60% 75%;
-    --brand-accent: 38 60% 58%;
-    --brand-accent-foreground: 30 60% 10%;
-
-    --chart-1: 140 35% 55%;
-    --chart-2: 38 60% 58%;
-    --chart-3: 205 50% 60%;
-    --chart-4: 8 55% 60%;
-    --chart-5: 95 25% 58%;
-
-    --sidebar-background: 155 25% 5%;
-    --sidebar-foreground: 42 20% 78%;
-    --sidebar-primary: 38 60% 58%;
-    --sidebar-primary-foreground: 155 42% 8%;
-    --sidebar-accent: 155 18% 12%;
-    --sidebar-accent-foreground: 42 50% 97%;
-    --sidebar-border: 155 14% 13%;
-    --sidebar-ring: 38 60% 58%;
+    --background: 222 47% 10%;
+    --foreground: 210 40% 98%;
+    --card: 222 47% 14%;
+    --card-foreground: 210 40% 98%;
+    --border: 222 30% 20%;
+    --input: 222 30% 20%;
+    --ring: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222 47% 10%;
+    --secondary: 222 30% 18%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 222 30% 18%;
+    /* Subido de 65.1% a 76%: en oscuro el texto secundario se perdía contra las
+       tarjetas (--card 222 47% 14%), no solo contra el fondo. */
+    --muted-foreground: 215 25% 76%;
+    --accent: 222 30% 18%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --popover: 222 47% 14%;
+    --popover-foreground: 210 40% 98%;
+    --sidebar-background: 222 47% 10%;
+    --sidebar-foreground: 215 25% 76%;
+    --sidebar-primary: 210 40% 98%;
+    --sidebar-primary-foreground: 222 47% 10%;
+    --sidebar-accent: 222 30% 18%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 222 30% 20%;
+    --sidebar-ring: 210 40% 98%;
   }
 
   /* Base explícita de 16 px: las utilidades rem de Tailwind (text-sm = 0.875rem)
@@ -157,15 +113,6 @@
 
   #root {
     min-height: 100vh;
-  }
-
-  /* Titulares en Fraunces: la serif es lo que separa la marca de un panel
-     genérico. Solo h1/h2; los h3 de tarjeta siguen en sans para no recargar. */
-  h1,
-  h2 {
-    font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
-    font-optical-sizing: auto;
-    letter-spacing: -0.01em;
   }
 
   * {

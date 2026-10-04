@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         <div role="status" aria-live="polite" aria-busy="true" className="flex flex-col items-center gap-3">
           <span
             aria-hidden="true"
-            className="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin"
+            className="w-10 h-10 rounded-full border-2 border-primary-600 border-t-transparent animate-spin"
           />
           <p className="text-sm text-gray-400 font-medium">Cargando…</p>
         </div>

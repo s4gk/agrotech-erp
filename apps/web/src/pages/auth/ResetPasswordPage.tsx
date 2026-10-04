@@ -62,7 +62,7 @@ export function ResetPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-6 py-12">
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20 dark:text-primary">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500/10 text-primary-600 ring-1 ring-primary-500/20 dark:text-primary-400">
             <Beef className="h-5 w-5" />
           </span>
           <div>
@@ -75,7 +75,7 @@ export function ResetPasswordPage() {
 
         {mutation.isSuccess ? (
           <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
-            <div className="flex items-center gap-2.5 text-primary dark:text-primary">
+            <div className="flex items-center gap-2.5 text-primary-600 dark:text-primary-400">
               <CheckCircle2 className="h-5 w-5" />
               <h2 className="text-lg font-bold tracking-tight">Contraseña actualizada</h2>
             </div>
@@ -95,7 +95,7 @@ export function ResetPasswordPage() {
             </p>
             <Link
               to="/forgot-password"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline dark:text-primary"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-primary-600 hover:underline dark:text-primary-400"
             >
               Solicitar nuevo enlace
             </Link>
@@ -122,7 +122,7 @@ export function ResetPasswordPage() {
                     type={show ? 'text' : 'password'}
                     placeholder="••••••••"
                     autoFocus
-                    className="h-11 rounded-xl border-border pl-4 pr-11 focus-visible:ring-primary"
+                    className="h-11 rounded-xl border-border pl-4 pr-11 focus-visible:ring-primary-500"
                   />
                   <button
                     type="button"
@@ -140,7 +140,7 @@ export function ResetPasswordPage() {
                   {...register('confirm')}
                   type={show ? 'text' : 'password'}
                   placeholder="••••••••"
-                  className="h-11 rounded-xl border-border px-4 focus-visible:ring-primary"
+                  className="h-11 rounded-xl border-border px-4 focus-visible:ring-primary-500"
                 />
               </Field>
 
@@ -154,7 +154,7 @@ export function ResetPasswordPage() {
               <Button
                 type="submit"
                 disabled={mutation.isPending}
-                className="mt-2 h-11 w-full rounded-xl bg-primary text-sm font-bold tracking-wide text-white shadow-md transition-all hover:bg-primary hover:shadow-lg"
+                className="mt-2 h-11 w-full rounded-xl bg-primary-600 text-sm font-bold tracking-wide text-white shadow-md transition-all hover:bg-primary-700 hover:shadow-lg"
               >
                 {mutation.isPending ? (
                   <span className="flex items-center justify-center gap-1.5">
@@ -170,7 +170,7 @@ export function ResetPasswordPage() {
             <p className="mt-8 text-center text-sm font-semibold text-muted-foreground">
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline dark:text-primary"
+                className="inline-flex items-center gap-1.5 font-bold text-primary-600 hover:underline dark:text-primary-400"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Volver a iniciar sesión
               </Link>

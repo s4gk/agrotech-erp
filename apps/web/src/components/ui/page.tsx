@@ -36,14 +36,14 @@ interface PageHeaderProps {
 export function PageHeader({ icon: Icon, title, description, actions, className }: PageHeaderProps) {
   return (
     <div className={cn('flex flex-wrap items-start justify-between gap-4', className)}>
-      <div className="flex items-center gap-3.5 min-w-0">
+      <div className="flex items-start gap-3 min-w-0">
         {Icon && (
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
             <Icon className="h-6 w-6" />
           </span>
         )}
         <div className="min-w-0">
-          <h1 className="truncate text-[1.75rem] font-semibold leading-tight text-foreground sm:text-3xl">{title}</h1>
+          <h1 className="truncate text-2xl font-bold tracking-tight text-foreground">{title}</h1>
           {description && (
             <p className="mt-0.5 text-base text-muted-foreground">{description}</p>
           )}
