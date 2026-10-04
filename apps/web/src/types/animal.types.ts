@@ -95,23 +95,39 @@ export const MALE_STATUS_LABELS: Record<string, string> = {
   DESCARTE: 'Descarte',
 };
 
+/**
+ * Color del estado productivo. Agrupado por lo que significa para el ganadero,
+ * no uno distinto por estado: doce colores no se aprenden, cinco sí.
+ *   gris    — crías
+ *   cielo   — levante y ceba (creciendo)
+ *   pasto   — preñadas, paridas y en ordeño (produciendo)
+ *   bosque  — reproductor
+ *   trigo   — vacías y servidas (pendiente de confirmar)
+ *   arcilla — repetidoras y descarte (decisión)
+ */
+const CRIA = 'bg-muted text-muted-foreground ring-1 ring-inset ring-border';
+const CRECE = 'bg-info/12 text-info-foreground ring-1 ring-inset ring-info/25';
+const PRODUCE = 'bg-success/12 text-success-foreground ring-1 ring-inset ring-success/25';
+const PENDIENTE = 'bg-warning/15 text-warning-foreground ring-1 ring-inset ring-warning/30';
+const DECISION = 'bg-danger/12 text-danger-foreground ring-1 ring-inset ring-danger/25';
+
 export const STATUS_COLORS: Record<string, string> = {
-  TERNERA: 'bg-gray-100 text-gray-700',
-  TERNERO: 'bg-gray-100 text-gray-700',
-  NOVILLA_LEVANTE: 'bg-blue-100 text-blue-700',
-  NOVILLA_VIENTRE: 'bg-indigo-100 text-indigo-700',
-  MAUTE: 'bg-blue-100 text-blue-700',
-  NOVILLO_CEBA: 'bg-sky-100 text-sky-700',
-  TORO_REPRODUCTOR: 'bg-purple-100 text-purple-700',
-  VACIA: 'bg-yellow-100 text-yellow-700',
-  SERVIDA: 'bg-orange-100 text-orange-700',
-  PRENADA_CONFIRMADA: 'bg-green-100 text-green-700',
-  GESTANTE_AVANZADA: 'bg-emerald-100 text-emerald-700',
-  RECIEN_PARIDA: 'bg-teal-100 text-teal-700',
-  LACTANTE: 'bg-cyan-100 text-cyan-700',
-  HORRA_SECA: 'bg-slate-100 text-slate-700',
-  REPETIDORA: 'bg-red-100 text-red-700',
-  DESCARTE: 'bg-red-100 text-red-700',
+  TERNERA: CRIA,
+  TERNERO: CRIA,
+  NOVILLA_LEVANTE: CRECE,
+  NOVILLA_VIENTRE: CRECE,
+  MAUTE: CRECE,
+  NOVILLO_CEBA: CRECE,
+  TORO_REPRODUCTOR: 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/20',
+  VACIA: PENDIENTE,
+  SERVIDA: PENDIENTE,
+  PRENADA_CONFIRMADA: PRODUCE,
+  GESTANTE_AVANZADA: PRODUCE,
+  RECIEN_PARIDA: PRODUCE,
+  LACTANTE: PRODUCE,
+  HORRA_SECA: CRIA,
+  REPETIDORA: DECISION,
+  DESCARTE: DECISION,
 };
 
 export const EVENT_TYPE_LABELS: Record<string, string> = {

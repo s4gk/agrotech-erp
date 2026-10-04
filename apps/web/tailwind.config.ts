@@ -78,6 +78,12 @@ export default {
         sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         display: ['Fraunces', 'Georgia', 'serif'],
       },
+      // /8 y /12 para los fondos suaves de estado: /5 no se ve al sol y /10–/15
+      // se quedan cortos o se pasan según el tono.
+      opacity: {
+        8: '0.08',
+        12: '0.12',
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',

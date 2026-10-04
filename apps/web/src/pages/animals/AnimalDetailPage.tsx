@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
-  Beef,
+  ChevronLeft,
   Pencil,
   Trash2,
   History,
@@ -33,7 +33,9 @@ import {
   meatWithhold,
   milkWithhold,
 } from '@/lib/animals';
-import { PageContainer, PageHeader } from '@/components/ui/page';
+import { PageContainer } from '@/components/ui/page';
+import { ChapetaTag } from '@/components/animals/ChapetaTag';
+import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { parseLocalDate } from '@/lib/dates';
@@ -43,44 +45,39 @@ import { Loading, LoadingScreen } from '@/components/ui/loading';
 
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-sm text-foreground">{value ?? '—'}</dd>
+    <div className="flex items-baseline justify-between gap-4 border-b border-border/60 py-2.5 last:border-0 sm:block sm:border-0 sm:py-0">
+      <dt className="text-sm text-muted-foreground sm:text-xs sm:font-bold sm:uppercase sm:tracking-[0.12em]">{label}</dt>
+      <dd className="text-right text-base font-medium text-foreground sm:mt-1 sm:text-left">{value ?? '—'}</dd>
     </div>
   );
 }
 
-/** Un dato del encabezado: rótulo pequeño arriba, número grande abajo. */
+/** Un dato de la tarjeta de identidad: rótulo pequeño arriba, cifra grande abajo. */
 function HeadStat({
   label,
   value,
   hint,
   tone = 'normal',
+  className,
 }: {
   label: string;
   value: React.ReactNode;
   hint?: React.ReactNode;
   tone?: 'normal' | 'alert';
+  className?: string;
 }) {
   return (
-    <div
-      className={
-        tone === 'alert'
-          ? 'rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2'
-          : 'rounded-lg border border-border bg-muted/40 px-3 py-2'
-      }
-    >
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+    <div className={cn('bg-card px-5 py-4', tone === 'alert' && 'bg-danger/8', className)}>
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
       <p
-        className={
-          tone === 'alert'
-            ? 'mt-0.5 text-base font-semibold text-rose-700 dark:text-rose-400'
-            : 'mt-0.5 text-base font-semibold text-foreground'
-        }
+        className={cn(
+          'mt-1.5 font-display text-2xl font-semibold leading-tight',
+          tone === 'alert' ? 'text-danger-foreground' : 'text-foreground',
+        )}
       >
         {value}
       </p>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -125,7 +122,6 @@ export function AnimalDetailPage() {
     : null;
   const statusColor = statusKey ? (STATUS_COLORS[statusKey] ?? 'bg-muted text-muted-foreground') : '';
   const tag = animalTag(animal);
-  const displayName = animal.name ? `${animal.name} — ${tag}` : tag;
 
   const peso = animalWeightKg(animal);
   const gmd = animalGmd(animal);
@@ -135,114 +131,155 @@ export function AnimalDetailPage() {
 
   return (
     <PageContainer>
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Link to={`/farms/${farmId}/animals`} className="hover:text-primary">
-          Animales
-        </Link>
-        <span>/</span>
-        <span className="text-foreground">{tag}</span>
-      </div>
+      <Link
+        to={`/farms/${farmId}/animals`}
+        className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-primary"
+      >
+        <ChevronLeft className="h-4 w-4" />
+        Animales
+      </Link>
 
-      {/* Header */}
-      <PageHeader
-        icon={Beef}
-        title={displayName}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            <span>{animal.sex === 'FEMALE' ? 'Hembra' : 'Macho'}</span>
-            {animal.breed && (
-              <>
-                <span className="text-muted-foreground/50">·</span>
-                <span>{animal.breed}</span>
-              </>
-            )}
-            {statusLabel && (
-              <span className={`rounded-full px-2 py-0.5 text-sm font-medium ${statusColor}`}>
-                {statusLabel}
-              </span>
-            )}
-          </span>
-        }
-        actions={
-          <>
-            <Button asChild variant="outline">
-              <Link to={`/farms/${farmId}/animals/${animalId}/timeline`}>
-                <History className="h-4 w-4" />
-                Historia clínica
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to={`/farms/${farmId}/animals/${animalId}/edit`}>
-                <Pencil className="h-4 w-4" />
-                Editar
-              </Link>
-            </Button>
-            <Button variant="destructive" onClick={() => setShowExit(true)}>
-              <Trash2 className="h-4 w-4" />
-              Dar de baja
-            </Button>
-          </>
-        }
-      />
-
-      {/* Lo que hay que saber sin bajar la pantalla */}
-      <Card className="p-5">
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <Foto farmId={farmId!} animalId={animalId!} url={foto?.url} tag={tag} />
-          <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            <HeadStat label="Edad" value={formatAge(animal.birthDate)} />
-            <HeadStat
-              label="Peso"
-              value={peso == null ? '—' : `${Math.round(peso)} kg`}
-              hint={gmd == null ? undefined : `GMD ${gmd.toFixed(3)} kg/día`}
-            />
-            <HeadStat label="Estado" value={statusLabel ?? '—'} />
-            <HeadStat label="Potrero" value={animal.paddock?.name ?? 'Sin potrero'} />
-            {retiroLeche || retiroCarne ? (
-              <HeadStat
-                label="Retiro activo"
-                tone="alert"
-                value={
-                  <span className="flex items-center gap-1">
-                    <AlertTriangle className="h-4 w-4 shrink-0" />
-                    {retiroLeche ? 'Leche' : ''}
-                    {retiroLeche && retiroCarne ? ' y ' : ''}
-                    {retiroCarne ? 'Carne' : ''}
-                  </span>
-                }
-                hint={
+      {/* Tarjeta de identidad: quién es, cómo está y qué se le puede apuntar. */}
+      <Card className="overflow-hidden">
+        <div className="p-5 sm:p-6">
+          <div className="flex items-start gap-4 sm:gap-5">
+            <Foto farmId={farmId!} animalId={animalId!} url={foto?.url} tag={tag} />
+            <div className="min-w-0 flex-1">
+              <ChapetaTag animal={animal} size="lg" />
+              <h1 className="mt-2.5 text-3xl font-semibold leading-tight text-foreground sm:mt-3 sm:text-4xl">
+                {animal.name ?? tag}
+              </h1>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-muted-foreground">
+                <span>{animal.sex === 'FEMALE' ? '♀ Hembra' : '♂ Macho'}</span>
+                {animal.breed && (
                   <>
-                    {retiroLeche && `Leche hasta ${retiroLeche.until.toLocaleDateString('es-CO')}. `}
-                    {retiroCarne && `Carne hasta ${retiroCarne.until.toLocaleDateString('es-CO')}.`}
+                    <span className="text-muted-foreground/50">·</span>
+                    <span>{animal.breed}</span>
                   </>
-                }
-              />
-            ) : (
-              <HeadStat label="Retiro activo" value="Ninguno" />
-            )}
+                )}
+                {statusLabel && (
+                  <span className={cn('rounded-full px-2.5 py-0.5 text-sm font-medium', statusColor)}>
+                    {statusLabel}
+                  </span>
+                )}
+              </p>
+            </div>
+            <div className="hidden shrink-0 lg:block">
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`/farms/${farmId}/animals/${animalId}/timeline`}>
+                    <History className="h-4 w-4" />
+                    Historia clínica
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`/farms/${farmId}/animals/${animalId}/edit`}>
+                    <Pencil className="h-4 w-4" />
+                    Editar
+                  </Link>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-danger-foreground hover:bg-danger/10 hover:text-danger-foreground"
+                  onClick={() => setShowExit(true)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Dar de baja
+                </Button>
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 lg:hidden">
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/farms/${farmId}/animals/${animalId}/timeline`}>
+                  <History className="h-4 w-4" />
+                  Historia clínica
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/farms/${farmId}/animals/${animalId}/edit`}>
+                  <Pencil className="h-4 w-4" />
+                  Editar
+                </Link>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-danger-foreground hover:bg-danger/10 hover:text-danger-foreground"
+                onClick={() => setShowExit(true)}
+              >
+                <Trash2 className="h-4 w-4" />
+                Dar de baja
+              </Button>
+            </div>
+          </div>
+          <div>
+            {/* Acciones rápidas: lo que se apunta parado al lado del animal */}
+            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {ACCIONES.filter((a) => !a.femaleOnly || animal.sex === 'FEMALE').map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => setQuickAction(a.id)}
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary/8 text-base font-semibold text-primary ring-1 ring-inset ring-primary/15 transition-colors hover:bg-primary/15"
+                >
+                  <a.icon className="h-5 w-5" />
+                  {a.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setShowTransfer(true)}
+                className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary/8 text-base font-semibold text-primary ring-1 ring-inset ring-primary/15 transition-colors hover:bg-primary/15"
+              >
+                <MapPin className="h-5 w-5" />
+                Trasladar
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Acciones rápidas: lo que se apunta parado al lado del animal */}
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
-          {ACCIONES.filter((a) => !a.femaleOnly || animal.sex === 'FEMALE').map((a) => (
-            <Button key={a.id} variant="outline" onClick={() => setQuickAction(a.id)}>
-              <a.icon className="h-5 w-5" />
-              {a.label}
-            </Button>
-          ))}
-          <Button variant="outline" onClick={() => setShowTransfer(true)}>
-            <MapPin className="h-5 w-5" />
-            Trasladar
-          </Button>
+        <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
+          <HeadStat label="Edad" value={formatAge(animal.birthDate)} />
+          <HeadStat
+            label="Peso"
+            value={peso == null ? '—' : `${Math.round(peso)} kg`}
+            hint={gmd == null ? undefined : `GMD ${gmd.toFixed(3)} kg/día`}
+          />
+          <HeadStat label="Estado" value={statusLabel ?? '—'} />
+          <HeadStat label="Potrero" value={animal.paddock?.name ?? 'Sin potrero'} />
+          {retiroLeche || retiroCarne ? (
+            <HeadStat
+              label="Retiro activo"
+              className="col-span-2 sm:col-span-1"
+              tone="alert"
+              value={
+                <span className="flex items-center gap-1.5">
+                  <AlertTriangle className="h-5 w-5 shrink-0" />
+                  {retiroLeche ? 'Leche' : ''}
+                  {retiroLeche && retiroCarne ? ' y ' : ''}
+                  {retiroCarne ? 'Carne' : ''}
+                </span>
+              }
+              hint={
+                <>
+                  {retiroLeche && `Leche hasta ${retiroLeche.until.toLocaleDateString('es-CO')}. `}
+                  {retiroCarne && `Carne hasta ${retiroCarne.until.toLocaleDateString('es-CO')}.`}
+                </>
+              }
+            />
+          ) : (
+            <HeadStat label="Retiro activo" value="Ninguno" className="col-span-2 sm:col-span-1" />
+          )}
         </div>
       </Card>
 
       {/* Info grid */}
       <Card className="p-5">
-        <h2 className="mb-4 font-semibold text-foreground">Datos del animal</h2>
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <h2 className="mb-4 text-xl font-semibold text-foreground">Datos del animal</h2>
+        <dl className="grid grid-cols-1 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-5">
           <InfoRow label="Chapeta oficial" value={animal.officialTag} />
           <InfoRow label="Chapeta particular" value={animal.privateTag} />
           <InfoRow label="Nombre" value={animal.name} />
@@ -290,7 +327,7 @@ export function AnimalDetailPage() {
       {/* Events timeline */}
       <Card className="p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold text-foreground">
+          <h2 className="text-xl font-semibold text-foreground">
             Historial de eventos
             <span className="ml-2 text-sm font-normal text-muted-foreground">
               ({animal.events?.length ?? 0} registros)
@@ -335,7 +372,7 @@ export function AnimalDetailPage() {
       {animal.movements?.length ? (
         <Card className="p-5">
           <details>
-            <summary className="cursor-pointer select-none font-semibold text-foreground">
+            <summary className="cursor-pointer select-none font-display text-xl font-semibold text-foreground">
               Traslados de potrero
               <span className="ml-2 text-sm font-normal text-muted-foreground">
                 ({animal.movements.length})
@@ -361,7 +398,7 @@ export function AnimalDetailPage() {
       {/* Genealogía: plegada y al final. Se consulta una vez al año, no a diario. */}
       <Card className="p-5">
         <details>
-          <summary className="cursor-pointer select-none font-semibold text-foreground">
+          <summary className="cursor-pointer select-none font-display text-xl font-semibold text-foreground">
             Árbol genealógico (4 generaciones)
           </summary>
           <div className="mt-4">
@@ -465,7 +502,7 @@ function Foto({
         onClick={() => inputRef.current?.click()}
         disabled={subir.isPending}
         aria-label={hayFoto ? `Cambiar la foto de ${tag}` : `Tomar la foto de ${tag}`}
-        className="block h-32 w-32 overflow-hidden rounded-xl border border-border transition-colors hover:border-primary disabled:opacity-60"
+        className="block h-24 w-24 overflow-hidden rounded-2xl sm:h-36 sm:w-36 border border-border transition-colors hover:border-primary disabled:opacity-60"
       >
         {hayFoto ? (
           <img
