@@ -10,12 +10,12 @@ import {
   YAxis,
   Tooltip,
   CartesianGrid,
+  Legend,
 } from 'recharts';
-import { axisProps, gridProps, tooltipProps, CHART_COLORS } from '@/lib/chart';
 import {
   Plus,
-  ArrowDownRight,
-  ArrowUpRight,
+  TrendingUp,
+  TrendingDown,
   Wallet,
   Trash2,
   Receipt,
@@ -31,6 +31,7 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { useCountry } from '@/hooks/useCountry';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
+import { StatCard } from '@/components/ui/stat-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
@@ -139,10 +140,6 @@ export function FinancePage() {
     toast.ok('Movimiento registrado.');
   }
 
-  const income = cashflow?.ytdIncome ?? 0;
-  const expense = cashflow?.ytdExpense ?? 0;
-  const net = cashflow?.ytdNet ?? 0;
-
   const chartData = (cashflow?.months ?? []).map((m) => ({
     month: MONTHS[m.month - 1],
     Ingresos: m.income,
@@ -164,10 +161,70 @@ export function FinancePage() {
         }
       />
 
+      {/* KPIs */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <StatCard
+          label="Ingresos del año"
+          value={formatCurrency(cashflow?.ytdIncome ?? 0)}
+          icon={TrendingUp}
+          tone="primary"
+        />
+        <StatCard
+          label="Egresos del año"
+          value={formatCurrency(cashflow?.ytdExpense ?? 0)}
+          icon={TrendingDown}
+          tone="rose"
+        />
+        <StatCard
+          label="Resultado neto"
+          value={formatCurrency(cashflow?.ytdNet ?? 0)}
+          icon={Wallet}
+          tone={(cashflow?.ytdNet ?? 0) >= 0 ? 'primary' : 'amber'}
+        />
+      </div>
+
+      {/* Gráfica */}
+      <Card className="p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-semibold text-foreground">Flujo de caja {year}</h2>
+          <Select
+            value={year}
+            onChange={(e) => setYear(+e.target.value)}
+            className="w-auto"
+          >
+            {[year - 1, year, year + 1].map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </Select>
+        </div>
+        <div className="h-72">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData} margin={{ left: 8, right: 8, top: 5, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+              <XAxis dataKey="month" stroke="#94a3b8" fontSize={12} />
+              <YAxis
+                stroke="#94a3b8"
+                fontSize={12}
+                tickFormatter={(v) =>
+                  v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : v >= 1_000 ? `${v / 1_000}k` : v
+                }
+              />
+              <Tooltip
+                contentStyle={{ fontSize: 12, borderRadius: 8 }}
+                formatter={(v: number) => formatCurrency(v)}
+              />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Bar dataKey="Ingresos" fill="#16a34a" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Egresos" fill="#dc2626" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </Card>
+
       {showForm && (
-        <Card className="ring-2 ring-primary/20">
+        <Card>
           <form onSubmit={handleSubmit(handleCreate)} className="space-y-3 p-5">
-            <h2 className="text-xl font-semibold text-foreground">Nuevo movimiento</h2>
+            <h2 className="font-semibold text-foreground">Nuevo movimiento</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Tipo *">
                 <Select {...register('type')}>
@@ -221,76 +278,6 @@ export function FinancePage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {/* Resultado del año: la pregunta de fondo de esta pantalla. */}
-        <Card className="flex flex-col border-0 bg-primary p-6 text-primary-foreground">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary-foreground/70">
-            Resultado neto {year}
-          </p>
-          <p
-            className={cn(
-              'mt-4 font-display text-4xl font-semibold leading-none [overflow-wrap:anywhere] sm:text-5xl',
-              net < 0 && 'text-brand-accent',
-            )}
-          >
-            {formatCurrency(net)}
-          </p>
-          {income > 0 && (
-            <p className="mt-2 text-base text-primary-foreground/80">
-              Margen de {((net / income) * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} % sobre lo vendido
-            </p>
-          )}
-
-          <div className="mt-6 space-y-4 border-t border-primary-foreground/15 pt-5 lg:mt-auto">
-            <MoneyBar label="Ingresos" value={income} share={1} tone="ingreso" />
-            <MoneyBar label="Egresos" value={expense} share={income > 0 ? expense / income : expense > 0 ? 1 : 0} tone="egreso" />
-          </div>
-        </Card>
-
-        <Card className="p-5 lg:col-span-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-semibold text-foreground">Flujo de caja</h2>
-              <div className="mt-1 flex gap-4 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-success" /> Ingresos
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-danger" /> Egresos
-                </span>
-              </div>
-            </div>
-            <Select
-              value={year}
-              onChange={(e) => setYear(+e.target.value)}
-              className="w-auto"
-              aria-label="Año"
-            >
-              {[year - 1, year, year + 1].map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </Select>
-          </div>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ left: -8, right: 4, top: 5, bottom: 0 }} barGap={2}>
-                <CartesianGrid {...gridProps} />
-                <XAxis dataKey="month" {...axisProps} />
-                <YAxis
-                  {...axisProps}
-                  tickFormatter={(v: number) =>
-                    v >= 1_000_000 ? `${(v / 1_000_000).toFixed(0)} M` : v >= 1_000 ? `${v / 1_000} k` : String(v)
-                  }
-                />
-                <Tooltip {...tooltipProps} formatter={(v: number) => formatCurrency(v)} />
-                <Bar dataKey="Ingresos" fill={CHART_COLORS.ingreso} radius={[5, 5, 0, 0]} maxBarSize={22} />
-                <Bar dataKey="Egresos" fill={CHART_COLORS.egreso} radius={[5, 5, 0, 0]} maxBarSize={22} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-      </div>
-
       {/* Tabla movimientos */}
       {isLoading ? (
         <LoadingCard label="Cargando los movimientos…" />
@@ -301,11 +288,7 @@ export function FinancePage() {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="flex items-baseline justify-between px-5 pb-3 pt-5">
-            <h2 className="text-xl font-semibold text-foreground">Últimos movimientos</h2>
-            <span className="text-sm text-muted-foreground">{movements.length}</span>
-          </div>
-          <div className="hidden gap-3 border-y border-border bg-muted/50 px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground md:grid md:grid-cols-[1fr_2fr_2fr_1fr_1.2fr_auto]">
+          <div className="hidden gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid md:grid-cols-[1fr_2fr_2fr_1fr_1fr_auto]">
             <span>Fecha</span>
             <span>Categoría</span>
             <span>Descripción</span>
@@ -316,21 +299,13 @@ export function FinancePage() {
           {movements.map((m) => (
             <div
               key={m.id}
-              className="fila-tabla gap-3 border-b border-border/60 px-5 py-3 text-sm last:border-0 hover:bg-accent/40 md:grid md:grid-cols-[1fr_2fr_2fr_1fr_1.2fr_auto] md:items-center"
+              className="fila-tabla gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-0 hover:bg-muted/50 md:grid md:grid-cols-[1fr_2fr_2fr_1fr_1fr_auto] md:items-center"
             >
               <span data-col="Fecha" className="text-sm text-muted-foreground">
                 {new Date(m.txDate).toLocaleDateString('es-CO')}
               </span>
-              <span data-col="Categoría" className="flex min-w-0 items-center gap-2.5 font-semibold text-foreground">
-                <span
-                  className={cn(
-                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                    m.type === 'INCOME' ? 'bg-success/12 text-success' : 'bg-danger/12 text-danger',
-                  )}
-                >
-                  {m.type === 'INCOME' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
-                </span>
-                <span className="truncate">{m.category}</span>
+              <span data-col="Categoría" className="truncate font-medium text-foreground">
+                {m.category}
               </span>
               <span data-col="Descripción" className="truncate text-sm text-muted-foreground">
                 {m.description ?? '—'}
@@ -340,12 +315,11 @@ export function FinancePage() {
               </span>
               <span
                 data-col="Monto"
-                className={cn(
-                  'text-base font-bold tabular-nums md:text-right',
-                  m.type === 'INCOME' ? 'text-success-foreground' : 'text-danger-foreground',
-                )}
+                className={`font-bold md:text-right ${
+                  m.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'
+                }`}
               >
-                {m.type === 'INCOME' ? '+' : '−'}
+                {m.type === 'INCOME' ? '+' : '-'}
                 {formatCurrency(Number(m.amount))}
               </span>
               <button
@@ -364,33 +338,5 @@ export function FinancePage() {
         </Card>
       )}
     </PageContainer>
-  );
-}
-
-/** Una barra de la tarjeta de resultado, sobre fondo bosque. */
-function MoneyBar({
-  label,
-  value,
-  share,
-  tone,
-}: {
-  label: string;
-  value: number;
-  share: number;
-  tone: 'ingreso' | 'egreso';
-}) {
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="text-primary-foreground/75">{label}</span>
-        <span className="font-bold tabular-nums">{formatCurrency(value)}</span>
-      </div>
-      <span className="mt-1.5 block h-2 rounded-full bg-primary-foreground/15">
-        <span
-          className={cn('block h-full rounded-full', tone === 'ingreso' ? 'bg-primary-foreground' : 'bg-brand-accent')}
-          style={{ width: `${Math.min(100, share * 100).toFixed(1)}%` }}
-        />
-      </span>
-    </div>
   );
 }
