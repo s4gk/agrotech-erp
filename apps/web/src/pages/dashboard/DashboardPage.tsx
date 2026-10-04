@@ -42,6 +42,7 @@ import { useReceivablesSummary } from '@/hooks/useReceivables';
 import { Glosario, HelpTip } from '@/components/ui/help-tip';
 import type { ClaveGlosario } from '@/lib/glosario';
 import { cn, formatCompactCurrency, formatCurrency, formatNumber } from '@/lib/utils';
+import { saludo } from '@/lib/saludo';
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Panel
@@ -75,23 +76,23 @@ const FINANCE_ROLES: UserRole[] = [UserRole.OWNER, UserRole.ACCOUNTANT];
 type Tone = 'critical' | 'warning' | 'info' | 'muted';
 
 const DOT_TONES: Record<Tone, string> = {
-  critical: 'bg-rose-500',
-  warning: 'bg-amber-500',
-  info: 'bg-blue-500',
+  critical: 'bg-danger',
+  warning: 'bg-warning',
+  info: 'bg-info',
   muted: 'bg-muted-foreground/40',
 };
 
 const CHIP_TONES: Record<Tone, string> = {
-  critical: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-  warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  info: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+  critical: 'bg-danger/10 text-danger-foreground',
+  warning: 'bg-warning/10 text-warning-foreground',
+  info: 'bg-info/10 text-info-foreground',
   muted: 'bg-muted text-muted-foreground',
 };
 
 const TEXT_TONES: Record<Tone, string> = {
-  critical: 'text-rose-600 dark:text-rose-400',
-  warning: 'text-amber-600 dark:text-amber-400',
-  info: 'text-blue-600 dark:text-blue-400',
+  critical: 'text-danger-foreground',
+  warning: 'text-warning-foreground',
+  info: 'text-info-foreground',
   muted: 'text-muted-foreground',
 };
 
@@ -150,9 +151,9 @@ function Sparkline({ values }: { values: number[] }) {
         strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="text-muted-foreground/60"
+        className="text-primary/45"
       />
-      <circle cx={last.x} cy={last.y} r="2" fill="currentColor" className="text-foreground" />
+      <circle cx={last.x} cy={last.y} r="2.5" fill="currentColor" className="text-primary" />
     </svg>
   );
 }
@@ -173,15 +174,15 @@ interface KpiCellProps {
 /** Una celda de la franja de indicadores. Sin caja ni ícono de color: el peso lo lleva la cifra. */
 function KpiCell({ label, help, value, unit, delta, hint, series, className }: KpiCellProps) {
   return (
-    <div className={cn('bg-card p-4 sm:p-5', className)}>
-      <p className="flex items-center gap-0.5 text-xs font-bold uppercase tracking-[0.09em] text-muted-foreground">
+    <div className={cn('bg-card p-5 sm:p-6', className)}>
+      <p className="flex items-center gap-0.5 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
         {label}
         {help && <HelpTip term={help} />}
       </p>
-      <div className="mt-2 flex items-end justify-between gap-2">
-        <p className="text-2xl font-bold leading-none tracking-tight text-foreground">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-2 gap-y-2">
+        <p className="whitespace-nowrap font-display text-3xl font-semibold leading-none tracking-tight text-foreground">
           {value}
-          {unit && <span className="ml-1 text-sm font-semibold text-muted-foreground">{unit}</span>}
+          {unit && <span className="ml-1 font-sans text-sm font-semibold text-muted-foreground">{unit}</span>}
         </p>
         {series && <Sparkline values={series} />}
       </div>
@@ -191,8 +192,8 @@ function KpiCell({ label, help, value, unit, delta, hint, series, className }: K
             className={cn(
               'flex items-center gap-1 text-sm font-bold',
               delta.direction === 'up'
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-rose-600 dark:text-rose-400',
+                ? 'text-success-foreground'
+                : 'text-danger-foreground',
             )}
           >
             {delta.direction === 'up' ? (
@@ -227,9 +228,9 @@ interface TriageItemProps {
 function TriageItem({ count, title, subtitle, tone, to, onClick, activo, className: extra }: TriageItemProps) {
   const actualTone: Tone = count === 0 ? 'muted' : tone;
   const className = cn(
-    'flex w-full items-center gap-3 bg-card p-4 text-left sm:p-5',
-    (to || onClick) && 'transition-colors hover:bg-muted/40',
-    activo && 'bg-muted/60',
+    'group relative flex w-full items-center gap-4 bg-card p-5 text-left',
+    (to || onClick) && 'transition-colors hover:bg-accent/60',
+    activo && 'bg-accent',
     extra,
   );
   // El contenido va aparte y la envoltura se elige abajo. Definir aquí un
@@ -238,11 +239,13 @@ function TriageItem({ count, title, subtitle, tone, to, onClick, activo, classNa
   // justo cuando el lector de pantalla iba a leer el cambio.
   const contenido = (
     <>
-      <span className={cn('h-2 w-2 shrink-0 rounded-full', DOT_TONES[actualTone])} />
+      {/* Filo de color a la izquierda: el tono se lee de reojo sin depender
+          solo del número, y en cero desaparece en vez de gritar. */}
+      <span className={cn('absolute inset-y-6 left-0 w-1 rounded-r-full', DOT_TONES[actualTone], count === 0 && 'opacity-0')} />
       <span
         className={cn(
-          'text-2xl font-bold leading-none tracking-tight tabular-nums',
-          count === 0 ? 'text-muted-foreground' : 'text-foreground',
+          'min-w-[2ch] font-display text-4xl font-semibold leading-none tabular-nums',
+          count === 0 ? 'text-muted-foreground/60' : TEXT_TONES[actualTone],
         )}
       >
         {count}
@@ -344,7 +347,7 @@ function MoneyRow({ label, value, accent }: { label: React.ReactNode; value: str
 /* ── Página ──────────────────────────────────────────────────────────────── */
 
 export function DashboardPage() {
-  const { currentOrganizationId, role } = useAuthStore();
+  const { currentOrganizationId, role, user } = useAuthStore();
   const [selectedFarmId, setSelectedFarmId] = useState<string>('');
   const [trendDays, setTrendDays] = useState<number>(30);
 
@@ -564,13 +567,16 @@ export function DashboardPage() {
       {/* 1 · Cabecera y filtros. Una sola fila arriba, y alcanza a todo lo de abajo. */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-foreground">Panel</h1>
           {/* Cortar a una línea en el celular se comía la fecha entera:
               «Hacienda La Esperanza — DEMO ·» y ahí terminaba. */}
-          <p className="mt-1 text-sm text-muted-foreground md:truncate">
-            {activeOrg?.name ? `${activeOrg.name} · ` : ''}
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-accent md:truncate">
             {today}
           </p>
+          <h1 className="mt-1.5 text-3xl font-semibold leading-tight text-foreground sm:text-4xl">
+            {saludo()}
+            {user?.firstName ? `, ${user.firstName}` : ''}
+          </h1>
+          {activeOrg?.name && <p className="mt-1 text-base text-muted-foreground">{activeOrg.name}</p>}
         </div>
 
         {showContent && (
@@ -584,7 +590,7 @@ export function DashboardPage() {
                 id="farm-selector"
                 value={selectedFarmId}
                 onChange={(e) => setSelectedFarmId(e.target.value)}
-                className="h-9 cursor-pointer rounded-md border border-input bg-background pl-9 pr-3 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
+                className="h-11 cursor-pointer rounded-xl border border-input bg-card pl-9 pr-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring/25"
               >
                 <option value="">Todas las fincas</option>
                 {farms.map((f) => (
@@ -602,7 +608,7 @@ export function DashboardPage() {
               id="range-selector"
               value={trendDays}
               onChange={(e) => setTrendDays(Number(e.target.value))}
-              className="h-9 cursor-pointer rounded-md border border-input bg-background px-3 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-11 cursor-pointer rounded-xl border border-input bg-card px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring/25"
             >
               {TREND_RANGES.map((r) => (
                 <option key={r.days} value={r.days}>
@@ -638,11 +644,11 @@ export function DashboardPage() {
         <div className="space-y-5">
           {/* 2 · Triaje: lo que exige una decisión, antes que cualquier indicador. */}
           <Card className="overflow-hidden">
-            <div className="flex items-center gap-2.5 px-5 py-3.5">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
-              <span className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
-                Requiere decisión
+            <div className="flex items-center gap-3 px-5 py-4">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-danger/12">
+                <AlertTriangle className="h-4 w-4 text-danger" />
               </span>
+              <h2 className="text-xl font-semibold text-foreground">Requiere decisión</h2>
               <span className="ml-auto text-sm tabular-nums text-muted-foreground">
                 {formatNumber(alerts.length)} alertas · {formatNumber(openTasks.length)} tareas
               </span>
@@ -776,7 +782,7 @@ export function DashboardPage() {
             {/* Dos gráficas apiladas con una escala cada una: nunca dos ejes Y en un mismo plot. */}
             <Card className="flex flex-col p-5 lg:col-span-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-sm font-bold tracking-tight text-foreground">Evolución</h2>
+                <h2 className="text-xl font-semibold text-foreground">Evolución</h2>
                 <span className="text-sm text-muted-foreground">
                   {rangeLabel} · una escala por gráfica
                 </span>
@@ -801,8 +807,8 @@ export function DashboardPage() {
                         <AreaChart data={trend} margin={{ top: 4, right: 6, bottom: 0, left: 0 }}>
                           <defs>
                             <linearGradient id="dashAnimals" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.18} />
-                              <stop offset="100%" stopColor="#3b82f6" stopOpacity={0} />
+                              <stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.25} />
+                              <stop offset="100%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
                             </linearGradient>
                           </defs>
                           <CartesianGrid vertical={false} className="stroke-border/60" />
@@ -815,8 +821,8 @@ export function DashboardPage() {
                           <Area
                             type="monotone"
                             dataKey="totalAnimals"
-                            stroke="#3b82f6"
-                            strokeWidth={2}
+                            stroke="hsl(var(--chart-1))"
+                            strokeWidth={2.5}
                             fill="url(#dashAnimals)"
                           />
                         </AreaChart>
@@ -839,8 +845,8 @@ export function DashboardPage() {
                         <AreaChart data={trend} margin={{ top: 4, right: 6, bottom: 0, left: 0 }}>
                           <defs>
                             <linearGradient id="dashNet" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.18} />
-                              <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0} />
+                              <stop offset="0%" stopColor="hsl(var(--chart-2))" stopOpacity={0.25} />
+                              <stop offset="100%" stopColor="hsl(var(--chart-2))" stopOpacity={0} />
                             </linearGradient>
                           </defs>
                           <CartesianGrid vertical={false} className="stroke-border/60" />
@@ -864,8 +870,8 @@ export function DashboardPage() {
                           <Area
                             type="monotone"
                             dataKey="netYtd"
-                            stroke="#8b5cf6"
-                            strokeWidth={2}
+                            stroke="hsl(var(--chart-2))"
+                            strokeWidth={2.5}
                             fill="url(#dashNet)"
                           />
                         </AreaChart>
@@ -887,7 +893,7 @@ export function DashboardPage() {
             {/* Alertas y tareas en una sola cola, ordenada por urgencia. */}
             <Card ref={colaRef} className="flex flex-col p-5">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-sm font-bold tracking-tight text-foreground">
+                <h2 className="text-xl font-semibold text-foreground">
                   {soloOtras ? 'Otras alertas' : 'Cola de pendientes'}
                 </h2>
                 {soloOtras ? (
@@ -914,7 +920,7 @@ export function DashboardPage() {
                   </div>
                 ) : queueTop.length === 0 ? (
                   <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-lg border border-dashed border-border p-6 text-center">
-                    <CheckCircle2 className="mb-2 h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="mb-2 h-7 w-7 text-success-foreground" />
                     <p className="text-sm font-bold text-foreground">
                       {soloOtras ? 'Ninguna otra alerta' : 'Sin pendientes'}
                     </p>
@@ -946,7 +952,7 @@ export function DashboardPage() {
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <Card className="p-5">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-sm font-bold tracking-tight text-foreground">Composición del hato</h2>
+                <h2 className="text-xl font-semibold text-foreground">Composición del hato</h2>
                 <span className="text-sm tabular-nums text-muted-foreground">
                   {formatNumber(kpis?.totalAnimals ?? 0)} cabezas
                 </span>
@@ -956,22 +962,22 @@ export function DashboardPage() {
                 <>
                   <div className="mt-4 flex h-9 gap-0.5">
                     <div
-                      className="rounded-l-md rounded-r-sm bg-violet-600 dark:bg-violet-500"
+                      className="rounded-l-md rounded-r-sm bg-chart-1"
                       style={{ width: `calc(${(femaleShare * 100).toFixed(1)}% - 1px)` }}
                     />
                     <div
-                      className="rounded-l-sm rounded-r-md bg-amber-500 dark:bg-amber-600"
+                      className="rounded-l-sm rounded-r-md bg-chart-2"
                       style={{ width: `calc(${((1 - femaleShare) * 100).toFixed(1)}% - 1px)` }}
                     />
                   </div>
                   <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1">
                     <span className="flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
-                      <span className="h-2.5 w-2.5 rounded-sm bg-violet-600 dark:bg-violet-500" />
+                      <span className="h-2.5 w-2.5 rounded-sm bg-chart-1" />
                       Hembras · <strong className="font-bold text-foreground">{formatNumber(females)}</strong> ·{' '}
                       {formatNumber(femaleShare * 100, 1)} %
                     </span>
                     <span className="flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
-                      <span className="h-2.5 w-2.5 rounded-sm bg-amber-500 dark:bg-amber-600" />
+                      <span className="h-2.5 w-2.5 rounded-sm bg-chart-2" />
                       Machos · <strong className="font-bold text-foreground">{formatNumber(males)}</strong> ·{' '}
                       {formatNumber((1 - femaleShare) * 100, 1)} %
                     </span>
@@ -1037,7 +1043,7 @@ export function DashboardPage() {
             {/* El color no distingue categorías aquí: solo destaca la utilidad. */}
             <Card className="p-5">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-sm font-bold tracking-tight text-foreground">
+                <h2 className="text-xl font-semibold text-foreground">
                   Finanzas del año en curso
                 </h2>
                 <span className="text-sm text-muted-foreground">del 1 de enero a hoy</span>
@@ -1070,13 +1076,13 @@ export function DashboardPage() {
                 <div>
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-sm font-semibold text-foreground">Utilidad neta</span>
-                    <span className="text-sm font-bold tabular-nums text-violet-700 dark:text-violet-400">
+                    <span className="text-sm font-bold tabular-nums text-primary">
                       {isGlobalLoading ? '—' : formatCurrency(netYtd)}
                     </span>
                   </div>
                   <span className="relative mt-1.5 block h-2 rounded-full bg-muted">
                     <span
-                      className="absolute inset-y-0 left-0 rounded-full bg-violet-600 dark:bg-violet-500"
+                      className="absolute inset-y-0 left-0 rounded-full bg-primary"
                       style={{ width: `${(netShare * 100).toFixed(1)}%` }}
                     />
                   </span>
@@ -1117,7 +1123,7 @@ export function DashboardPage() {
                   <MoneyRow
                     label="Cartera vencida"
                     value={formatCurrency(receivables.receivable.overdue)}
-                    accent="text-rose-600 dark:text-rose-400"
+                    accent="text-danger-foreground"
                   />
                 )}
               </div>
@@ -1127,7 +1133,7 @@ export function DashboardPage() {
           {/* 6 · Fincas en tabla: con más de dos predios, las tarjetas no dejan comparar. */}
           <Card className="p-5">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-bold tracking-tight text-foreground">Fincas</h2>
+              <h2 className="text-xl font-semibold text-foreground">Fincas</h2>
               <span className="text-sm tabular-nums text-muted-foreground">
                 {formatNumber(farms?.length ?? 0)} {farms?.length === 1 ? 'predio' : 'predios'}
                 {hectares && hectares > 0 ? ` · ${formatNumber(hectares, 1)} ha` : ''}

@@ -19,6 +19,7 @@ import { API_BASE, apiClient, fijarServidor, servidorPersonalizado } from '@/lib
 import { useAuthStore } from '@/store/auth.store';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
+import { saludo } from '@/lib/saludo';
 
 const schema = z.object({
   email: z.string().email('Email inválido'),
@@ -187,14 +188,6 @@ function useToquesEnElLogo(): { desbloqueado: boolean; tocar: () => void; faltan
     // cualquiera que toque el logo dos veces sin querer.
     faltan: toques >= 3 && toques < TOQUES_NECESARIOS ? TOQUES_NECESARIOS - toques : 0,
   };
-}
-
-/** El saludo de la hora: el ordeño de las 4 a. m. no es «buenas tardes». */
-function saludo(): string {
-  const h = new Date().getHours();
-  if (h < 12) return 'Buenos días';
-  if (h < 19) return 'Buenas tardes';
-  return 'Buenas noches';
 }
 
 export function LoginPage() {
