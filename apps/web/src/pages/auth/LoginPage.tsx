@@ -189,6 +189,14 @@ function useToquesEnElLogo(): { desbloqueado: boolean; tocar: () => void; faltan
   };
 }
 
+/** El saludo de la hora: el ordeño de las 4 a. m. no es «buenas tardes». */
+function saludo(): string {
+  const h = new Date().getHours();
+  if (h < 12) return 'Buenos días';
+  if (h < 19) return 'Buenas tardes';
+  return 'Buenas noches';
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const { setAccessToken, setUser, setOrganization, setCountry, setRole } = useAuthStore();
@@ -236,13 +244,13 @@ export function LoginPage() {
                 type="button"
                 onClick={logo.tocar}
                 tabIndex={-1}
-                className="flex h-10 w-10 shrink-0 cursor-default items-center justify-center rounded-xl bg-primary-500/10 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400 ring-1 ring-primary-500/20 shadow-sm shadow-primary-500/5"
+                className="flex h-11 w-11 shrink-0 cursor-default items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm"
               >
-                <Beef className="h-5 w-5" />
+                <Beef className="h-6 w-6" />
               </button>
               <div>
-                <h1 className="text-xl font-bold tracking-tight text-foreground">AgriTech ERP</h1>
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest leading-none">Gestión ganadera inteligente</p>
+                <h1 className="text-2xl font-semibold leading-none text-foreground">AgriTech</h1>
+                <p className="mt-1 text-xs font-semibold text-muted-foreground uppercase tracking-[0.14em] leading-none">Gestión ganadera</p>
               </div>
             </div>
             
@@ -257,7 +265,7 @@ export function LoginPage() {
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
-                  <h2 className="text-xl font-bold tracking-tight">Verificación de Identidad</h2>
+                  <h2 className="text-2xl font-semibold">Verificación de identidad</h2>
                 </div>
                 <p className="text-sm text-muted-foreground pl-7">
                   Se requiere un código de verificación para cuentas con protección activa.
@@ -265,8 +273,8 @@ export function LoginPage() {
               </div>
             ) : (
               <div className="space-y-1">
-                <h2 className="text-2xl font-bold tracking-tight text-foreground">¡Bienvenido de nuevo!</h2>
-                <p className="text-sm text-muted-foreground">
+                <h2 className="text-4xl font-semibold leading-tight text-foreground">{saludo()}<span className="text-brand-accent">.</span></h2>
+                <p className="text-base text-muted-foreground">
                   Ingresa tus credenciales para acceder a la gestión de tu hato.
                 </p>
               </div>
@@ -282,7 +290,7 @@ export function LoginPage() {
                     {...register('email')}
                     type="email"
                     placeholder="juan@finca.co"
-                    className="h-11 px-4 border-border rounded-xl focus-visible:ring-primary-500"
+                   
                   />
                 </Field>
 
@@ -292,7 +300,7 @@ export function LoginPage() {
                       {...register('password')}
                       type={showPassword ? 'text' : 'password'}
                       placeholder="••••••••"
-                      className="h-11 pl-4 pr-11 border-border rounded-xl focus-visible:ring-primary-500"
+                      className="pr-11"
                     />
                     <button
                       type="button"
@@ -308,7 +316,7 @@ export function LoginPage() {
                 <div className="flex items-center justify-end">
                   <Link
                     to="/forgot-password"
-                    className="text-sm font-bold text-primary-600 dark:text-primary-400 hover:underline"
+                    className="text-sm font-bold text-primary hover:underline"
                   >
                     ¿Olvidaste tu contraseña?
                   </Link>
@@ -323,9 +331,9 @@ export function LoginPage() {
                     autoComplete="one-time-code"
                     placeholder="123456"
                     autoFocus
-                    className="h-12 text-center tracking-[0.35em] text-lg font-bold border-border rounded-xl focus-visible:ring-primary-500 pl-4 pr-4"
+                    className="h-12 text-center tracking-[0.35em] text-lg font-bold pl-4 pr-4"
                   />
-                  <div className="absolute top-1/2 right-3.5 -translate-y-1/2 text-primary-600 dark:text-primary-400">
+                  <div className="absolute top-1/2 right-3.5 -translate-y-1/2 text-primary">
                     <ShieldCheck className="h-5 w-5 animate-pulse" />
                   </div>
                 </div>
@@ -347,11 +355,12 @@ export function LoginPage() {
             <Button
               type="submit"
               disabled={mutation.isPending}
-              className="w-full h-11 rounded-xl bg-primary-600 hover:bg-primary-700 font-bold tracking-wide shadow-md hover:shadow-lg hover:shadow-primary-950/10 transition-all text-sm mt-2 text-white"
+              size="lg"
+              className="w-full mt-2"
             >
               {mutation.isPending ? (
                 <span className="flex items-center justify-center gap-1.5">
-                  <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span className="h-4 w-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
                   Verificando...
                 </span>
               ) : mfaStep ? (
@@ -375,7 +384,7 @@ export function LoginPage() {
             ¿Aún no tienes cuenta corporativa?{' '}
             <Link
               to="/register"
-              className="font-bold text-primary-600 dark:text-primary-400 hover:underline"
+              className="font-bold text-primary hover:underline"
             >
               Regístrate aquí
             </Link>
@@ -383,60 +392,40 @@ export function LoginPage() {
         </div>
       </div>
 
-      {/* Columna Derecha: Hero agro visual premium */}
-      <div className="hidden lg:col-span-6 lg:flex flex-col justify-between p-12 bg-[#0d1527] relative overflow-hidden">
-        {/* Imagen de fondo premium de alta calidad (colombiana) */}
+      {/* Columna derecha: foto de campo bajo una capa de bosque */}
+      <div className="hidden lg:col-span-6 lg:flex flex-col justify-between p-12 bg-sidebar relative overflow-hidden">
         <div
-          className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-10000 hover:scale-105"
+          className="absolute inset-0 z-0 bg-cover bg-center"
           style={{ backgroundImage: "url('/agro_hero_bg.png')" }}
         />
-        
-        {/* Degradado superpuesto premium */}
-        <div className="absolute inset-0 z-10 bg-gradient-to-br from-[#0d1527]/95 via-[#121f3d]/85 to-primary-600/40" />
+        <div className="absolute inset-0 z-10 bg-gradient-to-t from-[hsl(155_42%_10%)] via-[hsl(155_42%_12%/0.75)] to-[hsl(155_42%_15%/0.35)]" />
 
-        {/* Contenido flotante superior */}
-        <div className="relative z-20 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-white">
-            <Beef className="h-5 w-5 text-primary-400" />
-            <span className="text-xs font-bold uppercase tracking-wider">AgriTech ERP Cloud</span>
-          </div>
-          <span className="text-xs font-bold bg-white/10 text-primary-200 uppercase px-2.5 py-1 rounded-full border border-white/10 backdrop-blur-md">
-            Offline-First Activo
+        <div className="relative z-20 flex items-center gap-2.5 text-sidebar-accent-foreground">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary">
+            <Beef className="h-4 w-4 text-sidebar-primary-foreground" />
           </span>
+          <span className="font-display text-lg font-semibold">AgriTech</span>
         </div>
 
-        {/* Cita/Frase Ganadera en el medio/inferior */}
-        <div className="relative z-20 space-y-4 max-w-lg mb-6">
-          <div className="h-1 w-12 bg-primary-400 rounded-full" />
-          <h3 className="text-2xl font-bold tracking-tight text-white leading-snug">
-            La ganadería inteligente comienza en el campo
-          </h3>
-          <p className="text-sm leading-relaxed text-slate-100/90">
-            Gestiona el inventario de tu hato de forma virtualizada, controla periodos de retiro sanitario exigidos por el ICA, optimiza la rotación de tus potreros y mantén las finanzas al día. Todo disponible incluso sin conexión a internet.
+        <div className="relative z-20 max-w-lg space-y-6">
+          <p className="font-display text-5xl font-medium leading-[1.05] text-sidebar-accent-foreground">
+            El hato, la leche y la plata, <em className="text-sidebar-primary">en un solo lugar.</em>
           </p>
-
-          <div className="pt-4 flex items-center gap-4">
-            <div className="flex -space-x-2">
-              {['JU', 'MA', 'CA', 'VE'].map((init, i) => (
-                <div
-                  key={i}
-                  className="w-7 h-7 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-xs font-bold text-white shadow-md backdrop-blur-md"
-                >
-                  {init}
-                </div>
-              ))}
-            </div>
-            <p className="text-sm font-bold text-primary-300">
-              Más de 1,200 ganaderos en Colombia optimizan su predio con AgriTech ERP.
-            </p>
-          </div>
+          <ul className="space-y-2.5 text-base text-sidebar-foreground">
+            {[
+              'Funciona en el corral, aunque no haya señal.',
+              'Retiros ICA y vacunas avisados a tiempo.',
+              'Registra pesajes y ordeños desde WhatsApp.',
+            ].map((t) => (
+              <li key={t} className="flex items-start gap-3">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sidebar-primary" />
+                {t}
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* Footer flotante */}
-        <div className="relative z-20 text-sm font-medium text-slate-400/50 flex justify-between">
-          <span>© 2026 AgriTech ERP SAS. Todos los derechos reservados.</span>
-          <span>Desarrollado para es-CO</span>
-        </div>
+        <p className="relative z-20 text-sm text-sidebar-foreground/60">© 2026 AgriTech ERP</p>
       </div>
     </div>
   );

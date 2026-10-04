@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 // 44 px de alto y 16 px de texto: menos de 16 px hace que iOS acerque la
 // pantalla al enfocar el campo y el formulario se descoloque.
 const fieldClass =
-  'flex h-11 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
+  'flex h-11 w-full rounded-xl border border-input bg-card px-3.5 py-1 text-base transition-colors placeholder:text-muted-foreground/80 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50';
 
 // Un campo numérico abre el teclado del celular en letras si no se le dice
 // otra cosa: en el corral eso obliga a cambiar de teclado en cada peso, cada

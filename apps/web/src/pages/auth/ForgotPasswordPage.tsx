@@ -31,7 +31,7 @@ export function ForgotPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-6 py-12">
       <div className="w-full max-w-md">
         <div className="mb-8 flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500/10 text-primary-600 ring-1 ring-primary-500/20 dark:text-primary-400">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20 dark:text-primary">
             <Beef className="h-5 w-5" />
           </span>
           <div>
@@ -44,7 +44,7 @@ export function ForgotPasswordPage() {
 
         {mutation.isSuccess ? (
           <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
-            <div className="flex items-center gap-2.5 text-primary-600 dark:text-primary-400">
+            <div className="flex items-center gap-2.5 text-primary dark:text-primary">
               <MailCheck className="h-5 w-5" />
               <h2 className="text-lg font-bold tracking-tight">Revisa tu correo</h2>
             </div>
@@ -54,7 +54,7 @@ export function ForgotPasswordPage() {
             </p>
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-primary-600 hover:underline dark:text-primary-400"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline dark:text-primary"
             >
               <ArrowLeft className="h-4 w-4" /> Volver a iniciar sesión
             </Link>
@@ -80,7 +80,7 @@ export function ForgotPasswordPage() {
                   type="email"
                   placeholder="juan@finca.co"
                   autoFocus
-                  className="h-11 rounded-xl border-border px-4 focus-visible:ring-primary-500"
+                  className="h-11 rounded-xl border-border px-4 focus-visible:ring-primary"
                 />
               </Field>
 
@@ -96,7 +96,7 @@ export function ForgotPasswordPage() {
               <Button
                 type="submit"
                 disabled={mutation.isPending}
-                className="mt-2 h-11 w-full rounded-xl bg-primary-600 text-sm font-bold tracking-wide text-white shadow-md transition-all hover:bg-primary-700 hover:shadow-lg"
+                className="mt-2 h-11 w-full rounded-xl bg-primary text-sm font-bold tracking-wide text-white shadow-md transition-all hover:bg-primary hover:shadow-lg"
               >
                 {mutation.isPending ? (
                   <span className="flex items-center justify-center gap-1.5">
@@ -112,7 +112,7 @@ export function ForgotPasswordPage() {
             <p className="mt-8 text-center text-sm font-semibold text-muted-foreground">
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1.5 font-bold text-primary-600 hover:underline dark:text-primary-400"
+                className="inline-flex items-center gap-1.5 font-bold text-primary hover:underline dark:text-primary"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Volver a iniciar sesión
               </Link>
