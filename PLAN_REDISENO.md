@@ -31,5 +31,5 @@ plan; todo pasa por tokens, para que el modo oscuro salga gratis.
 - [x] **R4 · Animales + ficha** — lista con chapeta destacada y estado por color; ficha con cabecera tipo «tarjeta de identidad» y acciones rápidas.
 - [x] **R5 · Ordeño** — litros de hoy como protagonista, gráfico de producción con paleta, pestañas nuevas.
 - [x] **R6 · Finanzas** — resultado neto protagonista, flujo de caja ingreso/egreso con pasto/arcilla.
-- [x] **R7 · Barrido** — colores sueltos en el resto de páginas → tokens; gráficos recharts → paleta.
-- [x] **R8 · Verificación** — build, tests, `pnpm audit:mobile`, capturas claro/oscuro 1440/390, despliegue del web.
+- [ ] **R7 · Barrido** — colores sueltos en el resto de páginas → tokens; gráficos recharts → paleta.
+- [ ] **R8 · Verificación** — build, tests, `pnpm audit:mobile`, capturas claro/oscuro 1440/390, despliegue del web.

@@ -79,7 +79,7 @@ export function FarmsPage() {
       />
 
       {elegir && (
-        <div className="rounded-xl border border-warning/45 bg-warning/15 px-4 py-3 text-base text-warning-foreground">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-base text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
           Elige una finca para entrar a <strong>{SECTION_LABELS[destino]}</strong>.
         </div>
       )}

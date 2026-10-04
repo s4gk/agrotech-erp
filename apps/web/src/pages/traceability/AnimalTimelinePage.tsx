@@ -46,11 +46,11 @@ const CAT_LABEL: Record<EventCategory, string> = {
   MANEJO: 'Manejo',
 };
 const CAT_COLOR: Record<EventCategory, string> = {
-  CICLO_VIDA: 'bg-muted-foreground',
-  SANITARIO: 'bg-danger',
-  REPRODUCTIVO: 'bg-chart-5',
-  PRODUCTIVO: 'bg-info',
-  MANEJO: 'bg-warning',
+  CICLO_VIDA: 'bg-slate-500',
+  SANITARIO: 'bg-rose-500',
+  REPRODUCTIVO: 'bg-violet-500',
+  PRODUCTIVO: 'bg-blue-500',
+  MANEJO: 'bg-amber-500',
 };
 
 const fmtDate = (s: string) =>
@@ -115,8 +115,8 @@ export function AnimalTimelinePage() {
           </div>
 
           {chain && !chain.intact && (
-            <Card className="border-danger/40 bg-danger/5 p-4">
-              <p className="flex items-center gap-2 text-sm font-semibold text-danger-foreground">
+            <Card className="border-rose-500/40 bg-rose-500/5 p-4">
+              <p className="flex items-center gap-2 text-sm font-semibold text-rose-600">
                 <ShieldAlert className="h-4 w-4" /> Cadena de integridad comprometida
               </p>
               <ul className="mt-2 text-sm text-muted-foreground">

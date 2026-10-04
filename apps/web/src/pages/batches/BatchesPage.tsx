@@ -275,7 +275,7 @@ function WeighPanel({ batchId, onDone }: { batchId: string; onDone: () => void }
         <Button variant="ghost" onClick={onDone}>Cerrar</Button>
       </div>
       {result && (
-        <p className="text-sm text-success-foreground">
+        <p className="text-sm text-emerald-600">
           {result.weighed} pesados · prom. {fmt(result.avgWeightKg, 1)} kg · uniformidad {fmt(result.uniformityCv, 1)}%
         </p>
       )}
@@ -313,7 +313,7 @@ function VaccinatePanel({ batchId, onDone }: { batchId: string; onDone: () => vo
         <Button onClick={submit} disabled={vacc.isPending || !form.vaccine}>Aplicar</Button>
         <Button variant="ghost" onClick={onDone}>Cerrar</Button>
       </div>
-      {msg && <p className="text-sm text-success-foreground">{msg}</p>}
+      {msg && <p className="text-sm text-emerald-600">{msg}</p>}
     </Card>
   );
 }
@@ -366,7 +366,7 @@ function TransferPanel({
         <Button onClick={submit} disabled={transfer.isPending || !toBatchId || !picked.length}>Transferir {picked.length || ''}</Button>
         <Button variant="ghost" onClick={onDone}>Cerrar</Button>
       </div>
-      {msg && <p className="text-sm text-success-foreground">{msg}</p>}
+      {msg && <p className="text-sm text-emerald-600">{msg}</p>}
     </Card>
   );
 }

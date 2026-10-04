@@ -44,9 +44,9 @@ export function SecurityPage() {
       <Card className="p-5">
         <div className="mb-4 flex items-center gap-3">
           {enabled ? (
-            <ShieldCheck className="h-6 w-6 text-success-foreground" />
+            <ShieldCheck className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
           ) : (
-            <ShieldAlert className="h-6 w-6 text-warning" />
+            <ShieldAlert className="h-6 w-6 text-amber-500 dark:text-amber-400" />
           )}
           <div>
             <h2 className="font-semibold text-foreground">Autenticación en dos pasos (TOTP)</h2>
@@ -176,9 +176,9 @@ export function SecurityPage() {
           </div>
         </dl>
 
-        <div className="mt-4 rounded-lg border border-warning/45 bg-warning/15 px-3 py-2 text-sm">
-          <span className="font-medium text-warning-foreground">{profile.eInvoiceName}</span>
-          <span className="text-warning-foreground">
+        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm dark:border-amber-900/50 dark:bg-amber-950/30">
+          <span className="font-medium text-amber-800 dark:text-amber-300">{profile.eInvoiceName}</span>
+          <span className="text-amber-700 dark:text-amber-400">
             {' '}
             — pendiente de activación (requiere credenciales fiscales del país).
           </span>

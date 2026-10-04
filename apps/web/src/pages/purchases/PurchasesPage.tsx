@@ -221,7 +221,7 @@ export function PurchasesPage() {
       </div>
 
       {actionError && (
-        <div className="flex items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger-foreground">
+        <div className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-400">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {actionError}
         </div>
@@ -455,7 +455,7 @@ export function PurchasesPage() {
                         <span
                           className={cn(
                             'text-sm',
-                            overdue ? 'text-danger-foreground' : 'text-muted-foreground',
+                            overdue ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground',
                           )}
                         >
                           {p.dueDate ? String(p.dueDate).slice(0, 10) : 'contado'}

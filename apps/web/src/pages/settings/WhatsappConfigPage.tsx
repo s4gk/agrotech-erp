@@ -45,8 +45,8 @@ export function WhatsappConfigPage() {
           className={
             'flex items-center gap-4 px-5 py-4 ' +
             (ready
-              ? 'bg-success/10 text-success-foreground'
-              : 'bg-warning/10 text-warning-foreground')
+              ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+              : 'bg-amber-500/10 text-amber-800 dark:text-amber-300')
           }
         >
           {ready ? (
@@ -90,7 +90,7 @@ export function WhatsappConfigPage() {
             </dl>
 
             {!ready && (
-              <p className="rounded-lg border border-info/40 bg-info/12 px-3 py-2 text-sm text-info-foreground">
+              <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300">
                 Las credenciales (Twilio y OpenAI) se configuran en el{' '}
                 <code className="font-mono">.env</code> del servidor — no se editan desde aquí por
                 seguridad. Tras cambiarlas, reinicia la API.
@@ -115,7 +115,7 @@ export function WhatsappConfigPage() {
           {s.webhookUrl ? (
             <WebhookUrl url={s.webhookUrl} />
           ) : (
-            <p className="rounded-lg border border-warning/45 bg-warning/15 px-3 py-2 text-sm text-warning-foreground">
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
               Define <code className="font-mono">WHATSAPP_WEBHOOK_BASE_URL</code> en el{' '}
               <code className="font-mono">.env</code> para ver la URL completa.
             </p>
@@ -155,13 +155,13 @@ function Checklist({ ok, label, missing }: { ok: boolean; label: string; missing
   return (
     <div className="flex items-center gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
       {ok ? (
-        <CheckCircle2 className="h-5 w-5 shrink-0 text-success-foreground" />
+        <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
       ) : (
-        <AlertTriangle className="h-5 w-5 shrink-0 text-warning" />
+        <AlertTriangle className="h-5 w-5 shrink-0 text-amber-500 dark:text-amber-400" />
       )}
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-foreground">{label}</p>
-        {!ok && <p className="truncate text-sm text-warning-foreground">{missing}</p>}
+        {!ok && <p className="truncate text-sm text-amber-600 dark:text-amber-400">{missing}</p>}
       </div>
     </div>
   );

@@ -34,7 +34,6 @@ import { toast } from '@/components/ui/toast';
 import { Loading } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
 import type { Animal } from '@/types/animal.types';
-import { axisProps, gridProps, tooltipProps, CHART_COLORS } from '@/lib/chart';
 
 const schema = z.object({
   weightKg: z
@@ -332,7 +331,7 @@ function CapturaEnFila({ farmId }: { farmId: string }) {
         )}
         {aviso && <p className="text-sm text-destructive">{aviso}</p>}
         {!online && (
-          <p className="flex items-center gap-2 text-sm text-warning-foreground">
+          <p className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
             <CloudOff className="h-4 w-4" />
             Sin señal: los pesos quedan guardados en el teléfono y salen solos al reconectar.
           </p>
@@ -375,9 +374,9 @@ function CapturaEnFila({ farmId }: { farmId: string }) {
             {apuntes.map((a, i) => (
               <li key={`${a.animalId}-${i}`} className="flex items-center gap-3 py-2 text-sm">
                 {a.encolado ? (
-                  <CloudOff className="h-5 w-5 shrink-0 text-warning-foreground" aria-label="En cola" />
+                  <CloudOff className="h-5 w-5 shrink-0 text-amber-600" aria-label="En cola" />
                 ) : (
-                  <Check className="h-5 w-5 shrink-0 text-success-foreground" aria-label="Guardado" />
+                  <Check className="h-5 w-5 shrink-0 text-emerald-600" aria-label="Guardado" />
                 )}
                 <span className="font-medium text-foreground">{a.tag}</span>
                 {a.nombre && <span className="truncate text-muted-foreground">{a.nombre}</span>}
@@ -585,25 +584,29 @@ function HistorialPorAnimal({ farmId }: { farmId: string }) {
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={chartData} margin={{ left: -10, right: 10, top: 5, bottom: 5 }}>
-                        <CartesianGrid {...gridProps} />
-                        <XAxis dataKey="date" {...axisProps} />
-                        <YAxis {...axisProps} unit=" kg" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                        <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} />
+                        <YAxis stroke="#94a3b8" fontSize={12} unit=" kg" />
                         <Tooltip
-                          {...tooltipProps}
+                          contentStyle={{
+                            fontSize: 12,
+                            borderRadius: 8,
+                            border: '1px solid #e5e7eb',
+                          }}
                           formatter={(value: number) => [`${value} kg`, 'Peso']}
                         />
                         <Line
                           type="monotone"
                           dataKey="weight"
-                          stroke={CHART_COLORS[1]}
-                          strokeWidth={2.5}
-                          dot={{ fill: CHART_COLORS[1], r: 3 }}
+                          stroke="#16a34a"
+                          strokeWidth={2}
+                          dot={{ fill: '#16a34a', r: 3 }}
                           activeDot={{ r: 5 }}
                         />
                         {chartData.length > 0 && (
                           <ReferenceLine
                             y={chartData[chartData.length - 1]!.weight}
-                            stroke={CHART_COLORS[2]}
+                            stroke="#86efac"
                             strokeDasharray="4 4"
                           />
                         )}
@@ -616,9 +619,9 @@ function HistorialPorAnimal({ farmId }: { farmId: string }) {
                       {projection.map((p) => (
                         <div
                           key={p.days}
-                          className="rounded-lg bg-warning/10 p-2 text-center"
+                          className="rounded-lg bg-amber-500/10 p-2 text-center"
                         >
-                          <p className="text-sm font-semibold text-warning-foreground">+{p.days} días</p>
+                          <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">+{p.days} días</p>
                           <p className="mt-1 text-sm font-bold text-foreground">
                             {Math.round(p.weight)} kg
                           </p>

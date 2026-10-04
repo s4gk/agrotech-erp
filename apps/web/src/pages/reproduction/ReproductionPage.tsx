@@ -293,7 +293,7 @@ function CalendarPanel({ farmId }: { farmId: string }) {
                   isToday
                     ? 'border-primary/40 bg-primary/10'
                     : evts.length > 0
-                    ? 'border-warning/30 bg-warning/10'
+                    ? 'border-amber-500/30 bg-amber-500/10'
                     : 'border-border bg-card',
                 )}
               >
@@ -306,8 +306,8 @@ function CalendarPanel({ farmId }: { farmId: string }) {
                       className={cn(
                         'block truncate rounded px-1 py-0.5 text-sm',
                         e.kind === 'birth'
-                          ? 'bg-chart-1/12 text-primary'
-                          : 'bg-chart-2/15 text-warning-foreground',
+                          ? 'bg-pink-500/15 text-pink-700 dark:text-pink-400'
+                          : 'bg-violet-500/15 text-violet-700 dark:text-violet-400',
                       )}
                       title={e.title}
                     >
@@ -328,10 +328,10 @@ function CalendarPanel({ farmId }: { farmId: string }) {
 
       <div className="flex gap-3 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <span className="h-3 w-3 rounded bg-chart-1/40" /> Parto esperado
+          <span className="h-3 w-3 rounded bg-pink-500/40" /> Parto esperado
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="h-3 w-3 rounded bg-chart-2/40" /> Celo esperado
+          <span className="h-3 w-3 rounded bg-violet-500/40" /> Celo esperado
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="h-3 w-3 rounded bg-primary/40" /> Hoy

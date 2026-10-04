@@ -244,7 +244,7 @@ export function WorkersPage() {
                     {w.phone ? (
                       <span className="truncate text-muted-foreground">{w.phone}</span>
                     ) : (
-                      <span className="text-warning-foreground">Sin WhatsApp</span>
+                      <span className="text-amber-600 dark:text-amber-400">Sin WhatsApp</span>
                     )}
                     <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
                   </button>
@@ -466,7 +466,7 @@ function SystemUsersSection() {
                 {u.phone ? (
                   <span className="text-muted-foreground">{u.phone}</span>
                 ) : (
-                  <span className="text-warning-foreground">Sin WhatsApp</span>
+                  <span className="text-amber-600 dark:text-amber-400">Sin WhatsApp</span>
                 )}
                 <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
               </button>

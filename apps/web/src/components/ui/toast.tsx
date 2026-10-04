@@ -114,8 +114,8 @@ export function useToast() {
 const KIND_STYLE: Record<ToastKind, { icon: React.ComponentType<{ className?: string }>; ring: string; tint: string }> = {
   ok: {
     icon: CheckCircle2,
-    ring: 'border-success/40',
-    tint: 'text-success-foreground',
+    ring: 'border-emerald-500/40',
+    tint: 'text-emerald-600 dark:text-emerald-400',
   },
   error: {
     icon: AlertTriangle,

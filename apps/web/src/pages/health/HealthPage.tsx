@@ -191,7 +191,7 @@ function AlertsPanel({ farmId }: { farmId: string }) {
       {/* Carencias activas */}
       <Card className="p-5">
         <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
-          <Droplet className="h-4 w-4 text-warning" />
+          <Droplet className="h-4 w-4 text-amber-500" />
           Períodos de retiro activos
           {withhold.data && (
             <span className="text-sm font-normal text-muted-foreground">
@@ -243,7 +243,7 @@ function AlertsPanel({ farmId }: { farmId: string }) {
       {/* Alertas del sistema (sanitarias) */}
       <Card className="p-5">
         <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
-          <AlertTriangle className="h-4 w-4 text-warning" />
+          <AlertTriangle className="h-4 w-4 text-amber-500" />
           Alertas sanitarias del sistema
           <span className="text-sm font-normal text-muted-foreground">({sanitaryAlerts.length})</span>
         </h2>
@@ -263,7 +263,7 @@ function AlertsPanel({ farmId }: { farmId: string }) {
                       className={cn(
                         'text-sm font-medium',
                         n.severity === 'WARNING' || n.severity === 'CRITICAL'
-                          ? 'text-warning-foreground'
+                          ? 'text-amber-700 dark:text-amber-400'
                           : 'text-foreground',
                       )}
                     >
