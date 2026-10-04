@@ -11,14 +11,15 @@ import {
   Tooltip,
   ResponsiveContainer,
   ReferenceDot,
+  Cell,
 } from 'recharts';
+import { Segmented } from '@/components/ui/segmented';
+import { axisProps, gridProps, tooltipProps, CHART_COLORS, monthLabel } from '@/lib/chart';
 import {
   Milk,
   Droplets,
-  TrendingUp,
   Users,
   FlaskConical,
-  Award,
   Search,
   AlertTriangle,
   Baby,
@@ -69,6 +70,14 @@ import { todayLocalISO } from '@/lib/dates';
 
 type Tab = 'dashboard' | 'capture' | 'curve' | 'quality';
 
+/** «2026-10-03» → «sáb 3 oct». */
+function lastDayLabel(period: string): string {
+  const d = new Date(`${period.slice(0, 10)}T12:00:00`);
+  return Number.isNaN(d.getTime())
+    ? period
+    : d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 const fmt = (n: number | null | undefined, d = 0) =>
   n == null ? '—' : n.toLocaleString('es-CO', { maximumFractionDigits: d });
 
@@ -92,53 +101,90 @@ export function MilkProductionPage() {
         description="Ordeño, lactancias, curva de Wood y calidad de leche"
       />
 
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ['dashboard', 'Tablero'],
-            ['capture', 'Captura de ordeño'],
-            ['curve', 'Curva de lactancia'],
-            ['quality', 'Calidad'],
-          ] as [Tab, string][]
-        ).map(([key, label]) => (
-          <Button
-            key={key}
-            variant={tab === key ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setTab(key)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      <Segmented
+        label="Secciones de ordeño"
+        value={tab}
+        onChange={setTab}
+        options={[
+          ['dashboard', 'Tablero'],
+          ['capture', 'Captura de ordeño'],
+          ['curve', 'Curva de lactancia'],
+          ['quality', 'Calidad'],
+        ]}
+      />
 
       {tab === 'dashboard' && statusError && !status ? (
         <ErrorState onRetry={() => refetchStatus()} />
       ) : tab === 'dashboard' && (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <StatCard label="Litros (último día)" value={fmt(todayLiters)} icon={Droplets} tone="blue" />
-            <StatCard label="Promedio / vaca" value={`${fmt(todayAvg, 1)} L`} icon={TrendingUp} tone="primary" />
-            <StatCard label="En lactancia" value={fmt(status?.lactating)} icon={Milk} tone="violet" />
-            <StatCard label="Secas" value={fmt(status?.dry)} icon={Award} tone="amber" hint={`DIM prom. ${fmt(status?.avgDim)}`} />
-          </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            {/* Los litros del día: la cifra por la que se abre esta pantalla. */}
+            <Card className="relative flex flex-col overflow-hidden border-0 bg-primary p-6 text-primary-foreground lg:row-span-2">
+              <Droplets aria-hidden className="absolute -right-6 -top-6 h-40 w-40 text-primary-foreground/[0.07]" />
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary-foreground/70">
+                Último día de ordeño{lastDay ? ` · ${lastDayLabel(lastDay.period)}` : ''}
+              </p>
+              <p className="mt-4 font-display text-6xl font-semibold leading-none sm:text-7xl">
+                {fmt(todayLiters)}
+                <span className="ml-2 font-sans text-2xl font-semibold text-primary-foreground/70">L</span>
+              </p>
+              <div className="mt-6 grid grid-cols-2 gap-4 border-t border-primary-foreground/15 pt-4 lg:mb-6">
+                <div>
+                  <p className="text-sm text-primary-foreground/70">Promedio por vaca</p>
+                  <p className="mt-0.5 font-display text-2xl font-semibold">{fmt(todayAvg, 1)} L</p>
+                </div>
+                {lastDay?.cowsMilked != null && (
+                  <div>
+                    <p className="text-sm text-primary-foreground/70">Vacas ordeñadas</p>
+                    <p className="mt-0.5 font-display text-2xl font-semibold">{fmt(lastDay.cowsMilked)}</p>
+                  </div>
+                )}
+              </div>
+              <Button
+                variant="accent"
+                className="mt-6 w-full lg:mt-auto"
+                onClick={() => setTab('capture')}
+              >
+                <Milk className="h-5 w-5" />
+                Abrir turno de ordeño
+              </Button>
+            </Card>
 
-          <Card className="p-5">
-            <h3 className="mb-4 text-sm font-semibold">Producción mensual (litros)</h3>
-            {monthly?.length ? (
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={monthly}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                  <XAxis dataKey="period" fontSize={12} />
-                  <YAxis fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="totalLiters" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Litros" />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptyState title="Sin producción registrada" description="Captura sesiones de ordeño para ver la tendencia." />
-            )}
-          </Card>
+            <div className="grid grid-cols-3 gap-3 lg:col-span-2">
+              <StatCard label="En lactancia" value={fmt(status?.lactating)} />
+              <StatCard label="Secas" value={fmt(status?.dry)} />
+              <StatCard label="DIM prom." value={fmt(status?.avgDim)} hint="días en leche" />
+            </div>
+
+            <Card className="p-5 lg:col-span-2">
+              <div className="mb-4 flex items-baseline justify-between gap-2">
+                <h2 className="text-xl font-semibold text-foreground">Producción por mes</h2>
+                <span className="text-sm text-muted-foreground">litros</span>
+              </div>
+              {monthly?.length ? (
+                <ResponsiveContainer width="100%" height={240}>
+                  <BarChart data={monthly} margin={{ top: 4, right: 4, bottom: 0, left: -12 }}>
+                    <CartesianGrid {...gridProps} />
+                    <XAxis dataKey="period" {...axisProps} tickFormatter={monthLabel} />
+                    <YAxis {...axisProps} tickFormatter={(v: number) => fmt(v)} />
+                    <Tooltip
+                      {...tooltipProps}
+                      labelFormatter={(p: string) => monthLabel(p)}
+                      formatter={(v: number) => [`${fmt(v)} L`, 'Litros']}
+                    />
+                    <Bar dataKey="totalLiters" radius={[6, 6, 0, 0]} name="Litros" maxBarSize={56}>
+                      {/* El mes en curso, en trigo: va a medias y no se compara igual. */}
+                      {monthly.map((m, i) => (
+                        <Cell key={m.period} fill={i === monthly.length - 1 ? CHART_COLORS[2] : CHART_COLORS[1]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <EmptyState title="Sin producción registrada" description="Captura sesiones de ordeño para ver la tendencia." />
+              )}
+            </Card>
+          </div>
 
           <MilkerRanking farmId={farmId} />
         </>
@@ -154,18 +200,26 @@ export function MilkProductionPage() {
 function MilkerRanking({ farmId }: { farmId?: string }) {
   const { data } = useByMilker(farmId);
   if (!data?.length) return null;
+  const max = Math.max(...data.map((m) => m.totalLiters ?? 0), 1);
   return (
     <Card className="p-5">
-      <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold">
-        <Users className="h-4 w-4" /> Ranking por ordeñador
-      </h3>
-      <div className="space-y-2">
+      <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold text-foreground">
+        <Users className="h-5 w-5 text-primary" /> Por ordeñador
+      </h2>
+      <div className="space-y-3">
         {data.map((m) => (
-          <div key={m.milkerId ?? 'none'} className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm">
-            <span className="font-medium">{m.milkerName}</span>
-            <span className="flex gap-4 text-muted-foreground">
-              <span>{fmt(m.totalLiters, 1)} L</span>
-              <span>{m.records} registros</span>
+          <div key={m.milkerId ?? 'none'}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="font-semibold text-foreground">{m.milkerName}</span>
+              <span className="tabular-nums text-muted-foreground">
+                <strong className="font-bold text-foreground">{fmt(m.totalLiters, 1)} L</strong> · {m.records} registros
+              </span>
+            </div>
+            <span className="mt-1.5 block h-2 rounded-full bg-muted">
+              <span
+                className="block h-full rounded-full bg-chart-1"
+                style={{ width: `${(((m.totalLiters ?? 0) / max) * 100).toFixed(1)}%` }}
+              />
             </span>
           </div>
         ))}
@@ -481,7 +535,7 @@ function CapturePanel({ farmId }: { farmId: string }) {
           </Button>
         </div>
         {!online && (
-          <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">
+          <p className="mt-3 text-sm text-warning-foreground">
             Sin señal no se puede abrir un turno nuevo. Si ya tenías uno abierto, se retoma solo al
             volver a entrar.
           </p>
@@ -531,7 +585,7 @@ function CapturePanel({ farmId }: { farmId: string }) {
           </div>
 
           {sinEstados && (
-            <p className="text-sm text-amber-700 dark:text-amber-400">
+            <p className="text-sm text-warning-foreground">
               Ninguna hembra figura como lactante o recién parida, así que se muestran todas. Apunta
               el parto con el botón de cada vaca para que la lista se afine sola.
             </p>
@@ -602,7 +656,7 @@ function FilaVaca({
       className={cn(
         'flex items-center gap-3 rounded-lg border px-3 py-2',
         retiro
-          ? 'border-l-4 border-rose-500 bg-rose-500/5 dark:bg-rose-500/10'
+          ? 'border-l-4 border-danger/40 bg-danger/5'
           : 'border-border',
       )}
     >
@@ -612,7 +666,7 @@ function FilaVaca({
           {animal.name && <span className="ml-2 font-normal text-muted-foreground">{animal.name}</span>}
         </p>
         {retiro ? (
-          <p className="flex items-center gap-1 text-sm font-medium text-rose-700 dark:text-rose-400">
+          <p className="flex items-center gap-1 text-sm font-medium text-danger-foreground">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             Retiro de leche hasta el {retiro.until.toLocaleDateString('es-CO')}
             {retiro.daysLeft === 0 ? ' (hoy)' : ` (${retiro.daysLeft} d)`}
@@ -664,9 +718,9 @@ function EstadoRenglon({ estado }: { estado?: RowState }) {
   if (estado === 'saving')
     return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Guardando" />;
   if (estado === 'saved')
-    return <Check className="h-5 w-5 text-emerald-600" aria-label="Guardado" />;
+    return <Check className="h-5 w-5 text-success-foreground" aria-label="Guardado" />;
   if (estado === 'queued')
-    return <CloudOff className="h-5 w-5 text-amber-600" aria-label="En cola, sin señal" />;
+    return <CloudOff className="h-5 w-5 text-warning-foreground" aria-label="En cola, sin señal" />;
   return <AlertTriangle className="h-5 w-5 text-destructive" aria-label="No se pudo guardar" />;
 }
 
@@ -792,10 +846,10 @@ function CurvePanel({ farmId }: { farmId: string }) {
               <XAxis dataKey="dim" fontSize={12} label={{ value: 'DIM', position: 'insideBottom', offset: -2 }} />
               <YAxis fontSize={12} label={{ value: 'Litros', angle: -90, position: 'insideLeft' }} />
               <Tooltip />
-              <Line type="monotone" dataKey="real" stroke="hsl(var(--primary))" strokeWidth={2} dot name="Real" connectNulls />
-              <Line type="monotone" dataKey="wood" stroke="#7c3aed" strokeWidth={2} dot={false} strokeDasharray="5 5" name="Wood" connectNulls />
+              <Line type="monotone" dataKey="real" stroke={CHART_COLORS[1]} strokeWidth={2.5} dot name="Real" connectNulls />
+              <Line type="monotone" dataKey="wood" stroke={CHART_COLORS[2]} strokeWidth={2} dot={false} strokeDasharray="5 5" name="Wood" connectNulls />
               {curve.peak && (
-                <ReferenceDot x={curve.peak.peakDim} y={curve.peak.peakLiters} r={5} fill="#f59e0b" stroke="none" />
+                <ReferenceDot x={curve.peak.peakDim} y={curve.peak.peakLiters} r={5} fill={CHART_COLORS[4]} stroke="none" />
               )}
             </LineChart>
           </ResponsiveContainer>
@@ -863,7 +917,7 @@ function QualityPanel({ farmId }: { farmId: string }) {
         <Button onClick={simulate} disabled={settle.isPending}>Simular</Button>
         <Button variant="outline" onClick={save} disabled={registerTank.isPending}>Registrar lectura</Button>
       </div>
-      {saved && <p className="text-sm text-emerald-600">{saved}</p>}
+      {saved && <p className="text-sm text-success-foreground">{saved}</p>}
 
       {result && (
         <div className="rounded-lg border border-border p-4">
@@ -877,7 +931,7 @@ function QualityPanel({ farmId }: { farmId: string }) {
             {result.adjustments.map((a) => (
               <div key={a.factor} className="flex justify-between">
                 <span>{a.factor}</span>
-                <span className={a.perLiter < 0 ? 'text-rose-600' : 'text-emerald-600'}>
+                <span className={a.perLiter < 0 ? 'text-danger-foreground' : 'text-success-foreground'}>
                   {a.perLiter > 0 ? '+' : ''}{fmt(a.perLiter)} /L
                 </span>
               </div>
