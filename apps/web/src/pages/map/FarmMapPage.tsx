@@ -155,7 +155,7 @@ export function FarmMapPage() {
           {/* Clima */}
           <Card className="p-4">
             <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
-              <CloudRain className="h-4 w-4 text-blue-500" />
+              <CloudRain className="h-4 w-4 text-info" />
               Clima
             </h3>
             {!hasLocation ? (
@@ -167,7 +167,7 @@ export function FarmMapPage() {
             ) : weather.data?.current ? (
               <>
                 <div className="mb-2 flex items-center gap-3">
-                  <Thermometer className="h-7 w-7 text-orange-500" />
+                  <Thermometer className="h-7 w-7 text-warning" />
                   <div>
                     <p className="text-2xl font-bold leading-none text-foreground">
                       {formatNumber(weather.data.current.temperature_2m, 1)}°C
@@ -195,7 +195,7 @@ export function FarmMapPage() {
                             {new Date(day + 'T00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' })}
                           </span>
                           <span className="flex items-center gap-2">
-                            <span className="text-blue-500">{prob}%</span>
+                            <span className="text-info">{prob}%</span>
                             <span className="font-medium text-foreground">
                               {Math.round(tMin)}° / {Math.round(tMax)}°
                             </span>
@@ -212,7 +212,7 @@ export function FarmMapPage() {
           {/* Dibujar potreros */}
           <Card className="p-4">
             <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-foreground">
-              <Pencil className="h-4 w-4 text-violet-500" />
+              <Pencil className="h-4 w-4 text-chart-5" />
               Georreferenciar potreros
             </h3>
 

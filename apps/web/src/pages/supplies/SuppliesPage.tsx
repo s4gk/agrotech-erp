@@ -338,7 +338,7 @@ export function SuppliesPage() {
               <div className="mb-1 flex items-center justify-between">
                 <h2 className="inline-flex items-center gap-2 font-semibold text-foreground">
                   {txTarget.type === 'IN' ? (
-                    <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <TrendingUp className="h-4 w-4 text-success-foreground" />
                   ) : (
                     <TrendingDown className="h-4 w-4 text-destructive" />
                   )}

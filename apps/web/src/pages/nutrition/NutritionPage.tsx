@@ -125,7 +125,7 @@ export function NutritionPage() {
               {balance.isPending ? 'Formulando…' : 'Formular ración óptima'}
             </Button>
             {ingredients.length === 0 && (
-              <p className="text-sm text-amber-600 dark:text-amber-400">Agrega al menos un ingrediente para poder formular.</p>
+              <p className="text-sm text-warning-foreground">Agrega al menos un ingrediente para poder formular.</p>
             )}
           </Card>
 
@@ -133,7 +133,7 @@ export function NutritionPage() {
           {result && (
             <Card className="p-5">
               {!result.feasible ? (
-                <div className="flex items-start gap-2 text-amber-600 dark:text-amber-400">
+                <div className="flex items-start gap-2 text-warning-foreground">
                   <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
                   <p className="text-sm">{result.message}</p>
                 </div>
@@ -173,13 +173,13 @@ export function NutritionPage() {
                       <p className="text-sm text-muted-foreground">MS total</p>
                       <p className="text-sm font-bold text-foreground">{result.analysis.dmKg} kg</p>
                     </div>
-                    <div className={cn('rounded-lg p-2', result.analysis.meetsTdn ? 'bg-emerald-500/10' : 'bg-destructive/10')}>
+                    <div className={cn('rounded-lg p-2', result.analysis.meetsTdn ? 'bg-success/10' : 'bg-destructive/10')}>
                       <p className="text-sm text-muted-foreground">NDT logrado</p>
                       <p className="text-sm font-bold text-foreground">
                         {result.analysis.tdnPct}% <span className="text-sm text-muted-foreground">/ {result.analysis.required.minTdnPct}%</span>
                       </p>
                     </div>
-                    <div className={cn('rounded-lg p-2', result.analysis.meetsCp ? 'bg-emerald-500/10' : 'bg-destructive/10')}>
+                    <div className={cn('rounded-lg p-2', result.analysis.meetsCp ? 'bg-success/10' : 'bg-destructive/10')}>
                       <p className="text-sm text-muted-foreground">PC logrado</p>
                       <p className="text-sm font-bold text-foreground">
                         {result.analysis.cpPct}% <span className="text-sm text-muted-foreground">/ {result.analysis.required.minCpPct}%</span>
@@ -187,7 +187,7 @@ export function NutritionPage() {
                     </div>
                   </div>
                   {result.analysis.meetsTdn && result.analysis.meetsCp && (
-                    <p className="mt-3 flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
+                    <p className="mt-3 flex items-center gap-1.5 text-sm text-success-foreground">
                       <CheckCircle2 className="h-4 w-4" /> La ración cumple los requerimientos de energía y proteína.
                     </p>
                   )}

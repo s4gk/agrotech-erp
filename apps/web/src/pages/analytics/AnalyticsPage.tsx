@@ -47,6 +47,7 @@ import type { ClaveGlosario } from '@/lib/glosario';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/input';
+import { CHART_COLORS } from '@/lib/chart';
 
 function Panel({ title, help, children, action }: { title: string; help?: ClaveGlosario; children: React.ReactNode; action?: React.ReactNode }) {
   return (
@@ -297,7 +298,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
             {/* Overview consolidation panel */}
             <Card className="p-6 bg-gradient-to-r from-muted/30 via-background to-muted/20 border border-border">
               <div className="flex flex-col md:flex-row md:items-center gap-6">
-                <div className="bg-emerald-500/10 text-emerald-600 p-4 rounded-2xl self-start md:self-auto shrink-0">
+                <div className="bg-success/10 text-success-foreground p-4 rounded-2xl self-start md:self-auto shrink-0">
                   <BarChart3 className="h-8 w-8" />
                 </div>
                 <div>
@@ -331,14 +332,14 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                           return (
                             <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
                               <p className="text-xs font-bold text-muted-foreground uppercase">{label}</p>
-                              <p className="text-sm font-bold text-violet-600 mt-1">IEP: {payload[0]?.value} días</p>
+                              <p className="text-sm font-bold text-chart-5 mt-1">IEP: {payload[0]?.value} días</p>
                             </div>
                           );
                         }
                         return null;
                       }}
                     />
-                    <Line type="monotone" dataKey="avgDays" stroke="#7c3aed" strokeWidth={2.5} dot={{ strokeWidth: 2, r: 4 }} activeDot={{ r: 6 }} />
+                    <Line type="monotone" dataKey="avgDays" stroke={CHART_COLORS[2]} strokeWidth={2.5} dot={{ strokeWidth: 2, r: 4 }} activeDot={{ r: 6 }} />
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
@@ -361,14 +362,14 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                           return (
                             <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
                               <p className="text-xs font-bold text-muted-foreground uppercase">{label}</p>
-                              <p className="text-sm font-bold text-emerald-600 mt-1">Nacimientos: {payload[0]?.value} crías</p>
+                              <p className="text-sm font-bold text-success-foreground mt-1">Nacimientos: {payload[0]?.value} crías</p>
                             </div>
                           );
                         }
                         return null;
                       }}
                     />
-                    <Bar dataKey="count" fill="#16a34a" radius={[4, 4, 0, 0]} maxBarSize={32} />
+                    <Bar dataKey="count" fill={CHART_COLORS[1]} radius={[4, 4, 0, 0]} maxBarSize={32} />
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
@@ -398,7 +399,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                             return (
                               <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
                                 <p className="text-xs font-bold text-muted-foreground uppercase">{label}</p>
-                                <p className="text-sm font-bold text-blue-600 mt-1">GMD: {formatNumber(payload[0]?.value as number, 3)} kg/d</p>
+                                <p className="text-sm font-bold text-info-foreground mt-1">GMD: {formatNumber(payload[0]?.value as number, 3)} kg/d</p>
                                 {payload[0]?.payload?.samples && (
                                   <p className="text-sm text-muted-foreground mt-0.5">Muestras: {payload[0]?.payload?.samples}</p>
                                 )}
@@ -408,7 +409,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                           return null;
                         }}
                       />
-                      <Line type="monotone" dataKey="avgGmd" stroke="#2563eb" strokeWidth={2.5} dot={{ strokeWidth: 2, r: 4 }} activeDot={{ r: 6 }} />
+                      <Line type="monotone" dataKey="avgGmd" stroke={CHART_COLORS[1]} strokeWidth={2.5} dot={{ strokeWidth: 2, r: 4 }} activeDot={{ r: 6 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
@@ -435,8 +436,8 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                     <AreaChart data={prod.lactationCurve}>
                       <defs>
                         <linearGradient id="woodFillCurve" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.25} />
-                          <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
+                          <stop offset="5%" stopColor={CHART_COLORS[3]} stopOpacity={0.25} />
+                          <stop offset="95%" stopColor={CHART_COLORS[3]} stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
@@ -448,14 +449,14 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                             return (
                               <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
                                 <p className="text-sm font-bold text-muted-foreground">Día {label} de lactancia</p>
-                                <p className="text-sm font-bold text-cyan-600 mt-1">Prod: {formatNumber(payload[0]?.value as number, 1)} L</p>
+                                <p className="text-sm font-bold text-info-foreground mt-1">Prod: {formatNumber(payload[0]?.value as number, 1)} L</p>
                               </div>
                             );
                           }
                           return null;
                         }}
                       />
-                      <Area type="monotone" dataKey="liters" stroke="#0891b2" strokeWidth={2.5} fill="url(#woodFillCurve)" />
+                      <Area type="monotone" dataKey="liters" stroke={CHART_COLORS[3]} strokeWidth={2.5} fill="url(#woodFillCurve)" />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
@@ -480,8 +481,8 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                             <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
                               <p className="text-xs font-bold text-muted-foreground uppercase">{label}</p>
                               <div className="space-y-0.5 mt-1.5">
-                                <p className="text-sm font-bold text-cyan-600">Volumen: {formatNumber(payload[0]?.value as number, 0)} L</p>
-                                <p className="text-sm font-bold text-emerald-600">Valor: {formatCurrency(payload[1]?.value as number)}</p>
+                                <p className="text-sm font-bold text-info-foreground">Volumen: {formatNumber(payload[0]?.value as number, 0)} L</p>
+                                <p className="text-sm font-bold text-success-foreground">Valor: {formatCurrency(payload[1]?.value as number)}</p>
                               </div>
                             </div>
                           );
@@ -489,8 +490,8 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                         return null;
                       }}
                     />
-                    <Bar yAxisId="left" dataKey="liters" fill="#06b6d4" radius={[4, 4, 0, 0]} maxBarSize={32} />
-                    <Line yAxisId="right" type="monotone" dataKey="amount" stroke="#16a34a" strokeWidth={2.5} dot={{ strokeWidth: 2, r: 4 }} />
+                    <Bar yAxisId="left" dataKey="liters" fill={CHART_COLORS[3]} radius={[4, 4, 0, 0]} maxBarSize={32} />
+                    <Line yAxisId="right" type="monotone" dataKey="amount" stroke={CHART_COLORS[2]} strokeWidth={2.5} dot={{ strokeWidth: 2, r: 4 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </Panel>
@@ -585,7 +586,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                             <div>
                               <span>{r.totalAnimals}</span>
                               <div className="w-16 h-1 bg-muted rounded-full ml-auto mt-1 overflow-hidden hidden sm:block">
-                                <div className="h-full bg-emerald-600" style={{ width: `${animalsPct}%` }} />
+                                <div className="h-full bg-success" style={{ width: `${animalsPct}%` }} />
                               </div>
                             </div>
                           </td>
@@ -594,12 +595,12 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                               <span>{r.stockingRate != null ? formatNumber(r.stockingRate, 2) : '—'}</span>
                               {r.stockingRate != null && (
                                 <div className="w-16 h-1 bg-muted rounded-full ml-auto mt-1 overflow-hidden hidden sm:block">
-                                  <div className="h-full bg-blue-600" style={{ width: `${loadingPct}%` }} />
+                                  <div className="h-full bg-info" style={{ width: `${loadingPct}%` }} />
                                 </div>
                               )}
                             </div>
                           </td>
-                          <td className="px-3 py-3.5 text-right font-medium text-rose-600 dark:text-rose-400">
+                          <td className="px-3 py-3.5 text-right font-medium text-danger-foreground">
                             {formatNumber(r.pregnancyRate, 1)}%
                           </td>
                           <td className="px-3 py-3.5 text-right font-medium">
@@ -607,15 +608,15 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                               <span>{r.avgDailyGainKg != null ? `${formatNumber(r.avgDailyGainKg, 3)}` : '—'}</span>
                               {r.avgDailyGainKg != null && (
                                 <div className="w-16 h-1 bg-muted rounded-full ml-auto mt-1 overflow-hidden hidden sm:block">
-                                  <div className="h-full bg-amber-500" style={{ width: `${gmdPct}%` }} />
+                                  <div className="h-full bg-warning" style={{ width: `${gmdPct}%` }} />
                                 </div>
                               )}
                             </div>
                           </td>
-                          <td className="px-3 py-3.5 text-right font-medium text-violet-600 dark:text-violet-400">
+                          <td className="px-3 py-3.5 text-right font-medium text-chart-5">
                             {r.avgCalvingInterval != null ? `${Math.round(r.avgCalvingInterval)} d` : '—'}
                           </td>
-                          <td className={cn('py-3.5 pl-3 text-right font-bold', r.netYtd >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
+                          <td className={cn('py-3.5 pl-3 text-right font-bold', r.netYtd >= 0 ? 'text-success-foreground' : 'text-destructive')}>
                             {formatCurrency(r.netYtd)}
                           </td>
                         </tr>

@@ -49,11 +49,11 @@ function toneForDays(days: number): 'success' | 'info' | 'warning' | 'danger' {
 
 function severityBar(b: AgingBucket) {
   const segments = [
-    { v: b.current, cls: 'bg-emerald-500' },
-    { v: b.d1_30, cls: 'bg-blue-500' },
-    { v: b.d31_60, cls: 'bg-amber-500' },
-    { v: b.d61_90, cls: 'bg-orange-500' },
-    { v: b.d90Plus, cls: 'bg-rose-500' },
+    { v: b.current, cls: 'bg-success' },
+    { v: b.d1_30, cls: 'bg-info' },
+    { v: b.d31_60, cls: 'bg-warning' },
+    { v: b.d61_90, cls: 'bg-warning' },
+    { v: b.d90Plus, cls: 'bg-danger' },
   ].filter((s) => s.v > 0);
   const total = segments.reduce((a, s) => a + s.v, 0) || 1;
   return (
@@ -386,7 +386,7 @@ function StatementPanel({
       </div>
 
       {statement?.creditExceeded && (
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-400">
+        <div className="mb-4 flex items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger-foreground">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           Cupo de crédito excedido en{' '}
           {formatCurrency(Math.abs(statement.creditAvailable ?? 0))}. Las nuevas ventas a crédito
@@ -427,7 +427,7 @@ function StatementPanel({
                       )}
                     </td>
                     <td className="py-2 pr-4">
-                      <span className={cn('text-sm', overdue ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground')}>
+                      <span className={cn('text-sm', overdue ? 'text-danger-foreground' : 'text-muted-foreground')}>
                         {d.dueDate ? String(d.dueDate).slice(0, 10) : 'contado'}
                       </span>
                     </td>
@@ -507,7 +507,7 @@ function StatementPanel({
                 {unallocated > 0 && (
                   <>
                     {' '}
-                    <span className="font-medium text-amber-600 dark:text-amber-400">
+                    <span className="font-medium text-warning-foreground">
                       {formatCurrency(unallocated)} quedará como saldo a favor.
                     </span>
                   </>
@@ -516,7 +516,7 @@ function StatementPanel({
             )}
 
             {createPayment.isError && (
-              <p className="text-sm text-rose-600 dark:text-rose-400">
+              <p className="text-sm text-danger-foreground">
                 No se pudo registrar el abono. Revisa el monto.
               </p>
             )}

@@ -77,13 +77,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   if (!ready) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-muted/60">
         <div role="status" aria-live="polite" aria-busy="true" className="flex flex-col items-center gap-3">
           <span
             aria-hidden="true"
             className="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin"
           />
-          <p className="text-sm text-gray-400 font-medium">Cargando…</p>
+          <p className="text-sm text-muted-foreground font-medium">Cargando…</p>
         </div>
       </div>
     );

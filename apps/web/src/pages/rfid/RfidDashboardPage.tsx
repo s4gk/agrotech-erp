@@ -73,7 +73,7 @@ export function RfidDashboardPage() {
             <div className="space-y-2">
               {readers.map((r) => (
                 <div key={r.id} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm">
-                  {r.status === 'ONLINE' ? <Wifi className="h-4 w-4 text-emerald-600" /> : <WifiOff className="h-4 w-4 text-muted-foreground" />}
+                  {r.status === 'ONLINE' ? <Wifi className="h-4 w-4 text-success-foreground" /> : <WifiOff className="h-4 w-4 text-muted-foreground" />}
                   <span className="font-medium">{r.name}</span>
                   <span className="text-sm text-muted-foreground">{r.vendor} · {r.mountType}</span>
                   <Badge variant={r.status === 'ONLINE' ? 'success' : 'neutral'} className="ml-auto">{r.status}</Badge>
@@ -103,8 +103,8 @@ export function RfidDashboardPage() {
       </div>
 
       {alerts && alerts.length > 0 && (
-        <Card className="border-amber-500/40 bg-amber-500/5 p-5">
-          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-700">
+        <Card className="border-warning/40 bg-warning/5 p-5">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-warning-foreground">
             <AlertTriangle className="h-4 w-4" /> Alertas abiertas ({alerts.length})
           </h3>
           <div className="space-y-1 text-sm">

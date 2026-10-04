@@ -15,8 +15,8 @@ function PedigreeCell({ node, farmId }: { node: PedigreeNode | null; farmId?: st
       className={cn(
         'rounded-md border px-2 py-1.5 text-sm leading-tight h-full flex flex-col justify-center min-w-[110px]',
         !node && 'border-dashed border-border bg-muted/30 text-muted-foreground',
-        isMale && 'border-blue-300 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-800',
-        isFemale && 'border-pink-300 bg-pink-50 dark:bg-pink-900/20 dark:border-pink-800',
+        isMale && 'border-chart-2/50 bg-chart-2/12',
+        isFemale && 'border-chart-1/40 bg-chart-1/8',
         node && !isMale && !isFemale && 'border-border bg-card',
       )}
     >
@@ -72,10 +72,10 @@ export function PedigreeTree({
   const risk = F >= 12.5 ? 'high' : F >= 6.25 ? 'medium' : 'low';
   const riskColor =
     risk === 'high'
-      ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'
+      ? 'bg-danger/12 text-danger-foreground'
       : risk === 'medium'
-        ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400'
-        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400';
+        ? 'bg-warning/15 text-warning-foreground'
+        : 'bg-success/12 text-success-foreground';
   const riskLabel = risk === 'high' ? 'Alta' : risk === 'medium' ? 'Moderada' : 'Baja';
 
   return (
@@ -87,8 +87,8 @@ export function PedigreeTree({
             <span className="text-sm opacity-80">· {riskLabel}</span>
           </div>
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-300" /> Macho</span>
-            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-pink-300" /> Hembra</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-2" /> Macho</span>
+            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-1" /> Hembra</span>
           </div>
         </div>
       )}

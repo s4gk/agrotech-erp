@@ -18,8 +18,10 @@ import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { ErrorState } from '@/components/ui/error-state';
 import { LoadingCard } from '@/components/ui/loading';
+import { CHART_SERIES } from '@/lib/chart';
 
-const SHARE_COLORS = ['#16a34a', '#2563eb', '#ea580c', '#7c3aed', '#0891b2', '#ca8a04', '#db2777', '#65a30d'];
+// La paleta de la marca y, pasado el quinto socio, las mismas en tono medio.
+const SHARE_COLORS = [...CHART_SERIES, 'hsl(var(--chart-1) / 0.55)', 'hsl(var(--chart-2) / 0.55)', 'hsl(var(--chart-3) / 0.55)'];
 
 /** Extrae un mensaje legible de un error de mutación (axios o genérico). */
 function errorMessage(err: unknown, fallback: string): string {
@@ -127,8 +129,8 @@ export function PartnersPage() {
               totalShare > 100
                 ? 'text-destructive'
                 : totalShare === 100
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-amber-600 dark:text-amber-400',
+                  ? 'text-success-foreground'
+                  : 'text-warning-foreground',
             )}
           >
             {formatNumber(totalShare, 2)}% asignado
@@ -188,7 +190,7 @@ export function PartnersPage() {
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-            <Banknote className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <Banknote className="h-4 w-4 text-success-foreground" />
             Distribución de utilidades
           </h3>
           <Button variant="ghost" size="sm" onClick={() => setShowDistForm((s) => !s)}>

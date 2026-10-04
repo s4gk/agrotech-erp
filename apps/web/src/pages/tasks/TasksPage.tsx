@@ -48,9 +48,9 @@ const STATUS_INFO: Record<
   { label: string; bg: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   PENDING: { label: 'Pendiente', bg: 'bg-muted/50 border-border', icon: ListTodo },
-  IN_PROGRESS: { label: 'En progreso', bg: 'bg-amber-500/10 border-amber-500/20', icon: Clock },
-  DONE: { label: 'Completada', bg: 'bg-emerald-500/10 border-emerald-500/20', icon: CheckCircle2 },
-  CANCELLED: { label: 'Cancelada', bg: 'bg-rose-500/10 border-rose-500/20', icon: AlertCircle },
+  IN_PROGRESS: { label: 'En progreso', bg: 'bg-warning/10 border-warning/20', icon: Clock },
+  DONE: { label: 'Completada', bg: 'bg-success/10 border-success/20', icon: CheckCircle2 },
+  CANCELLED: { label: 'Cancelada', bg: 'bg-danger/10 border-danger/20', icon: AlertCircle },
 };
 
 const PRIORITY_INFO: Record<Task['priority'], { label: string; variant: BadgeProps['variant'] }> = {
@@ -344,7 +344,7 @@ function TaskCardView({
         {onDone && task.status !== 'DONE' && (
           <button
             onClick={() => onDone(task)}
-            className={cn(iconActionClass, 'text-muted-foreground/60 hover:bg-emerald-500/10 hover:text-emerald-600')}
+            className={cn(iconActionClass, 'text-muted-foreground/60 hover:bg-success/10 hover:text-success-foreground')}
             title="Marcar como hecha"
             aria-label={`Marcar "${task.title}" como hecha`}
           >

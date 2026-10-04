@@ -51,7 +51,7 @@ export function SyncManager() {
   let tone = '';
 
   if (!online && pending > 0) {
-    tone = 'bg-amber-500 text-amber-950';
+    tone = 'bg-warning text-brand-accent-foreground';
     content = (
       <>
         <WifiOff className="h-4 w-4 shrink-0" />
@@ -59,7 +59,7 @@ export function SyncManager() {
       </>
     );
   } else if (!online) {
-    tone = 'bg-amber-500 text-amber-950';
+    tone = 'bg-warning text-brand-accent-foreground';
     content = (
       <>
         <WifiOff className="h-4 w-4 shrink-0" />
@@ -67,7 +67,7 @@ export function SyncManager() {
       </>
     );
   } else if (syncing && pending > 0) {
-    tone = 'bg-blue-600 text-white';
+    tone = 'bg-info text-white';
     content = (
       <>
         <RefreshCw className="h-4 w-4 shrink-0 animate-spin" />
@@ -75,7 +75,7 @@ export function SyncManager() {
       </>
     );
   } else if (pending > 0) {
-    tone = 'bg-amber-500 text-amber-950';
+    tone = 'bg-warning text-brand-accent-foreground';
     content = (
       <>
         <CloudOff className="h-4 w-4 shrink-0" />
@@ -83,7 +83,7 @@ export function SyncManager() {
       </>
     );
   } else if (justSynced > 0) {
-    tone = 'bg-green-600 text-white';
+    tone = 'bg-success text-white';
     content = (
       <>
         <Check className="h-4 w-4 shrink-0" />

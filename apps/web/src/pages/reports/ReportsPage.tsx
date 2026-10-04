@@ -65,7 +65,7 @@ function VariationBadge({ line }: { line: IncomeStatementLine }) {
     <span
       className={cn(
         'inline-flex items-center gap-0.5 text-sm font-medium',
-        up ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
+        up ? 'text-success-foreground' : 'text-danger-foreground',
       )}
     >
       <Icon className="h-3 w-3" />
@@ -287,8 +287,8 @@ export function ReportsPage() {
                   </thead>
                   {(
                     [
-                      ['INGRESOS', statement.income, 'text-emerald-600 dark:text-emerald-400'],
-                      ['EGRESOS', statement.expense, 'text-rose-600 dark:text-rose-400'],
+                      ['INGRESOS', statement.income, 'text-success-foreground'],
+                      ['EGRESOS', statement.expense, 'text-danger-foreground'],
                     ] as const
                   ).map(([label, group, tone]) => (
                     <tbody key={label}>
@@ -341,8 +341,8 @@ export function ReportsPage() {
                         className={cn(
                           'px-4 py-3 text-right text-base font-bold tabular-nums',
                           statement.profit >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-rose-600 dark:text-rose-400',
+                            ? 'text-success-foreground'
+                            : 'text-danger-foreground',
                         )}
                       >
                         {formatCurrency(statement.profit)}
@@ -437,8 +437,8 @@ export function ReportsPage() {
                   </thead>
                   {(
                     [
-                      ['IVA GENERADO — VENTAS', taxes.generated, 'text-emerald-600 dark:text-emerald-400'],
-                      ['IVA DESCONTABLE — COMPRAS CONFIRMADAS', taxes.deductible, 'text-violet-600 dark:text-violet-400'],
+                      ['IVA GENERADO — VENTAS', taxes.generated, 'text-success-foreground'],
+                      ['IVA DESCONTABLE — COMPRAS CONFIRMADAS', taxes.deductible, 'text-chart-5'],
                     ] as Array<[string, TaxGroup, string]>
                   ).map(([label, group, tone]) => (
                     <tbody key={label}>
@@ -502,8 +502,8 @@ export function ReportsPage() {
                         className={cn(
                           'px-4 py-3 text-right text-base font-bold tabular-nums',
                           taxes.balance >= 0
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-emerald-600 dark:text-emerald-400',
+                            ? 'text-warning-foreground'
+                            : 'text-success-foreground',
                         )}
                       >
                         {formatCurrency(Math.abs(taxes.balance))}
@@ -591,10 +591,10 @@ export function ReportsPage() {
                       <td className="px-4 py-2.5 text-sm text-muted-foreground">
                         {r.reference ?? '—'}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-success-foreground">
                         {r.quantityIn > 0 ? r.quantityIn : '—'}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-rose-600 dark:text-rose-400">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-danger-foreground">
                         {r.quantityOut > 0 ? r.quantityOut : '—'}
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">

@@ -166,9 +166,9 @@ export function PaddocksPage() {
       </div>
 
       {summary && summary.overgrazed.length > 0 && (
-        <Card className="flex items-start gap-3 border-amber-500/30 bg-amber-500/10 p-4">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div className="text-sm text-amber-800 dark:text-amber-300">
+        <Card className="flex items-start gap-3 border-warning/30 bg-warning/10 p-4">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning-foreground" />
+          <div className="text-sm text-warning-foreground">
             <p className="mb-1 font-semibold">Alerta de sobrepastoreo</p>
             <ul className="space-y-0.5">
               {summary.overgrazed.map((o) => (
@@ -266,8 +266,8 @@ export function PaddocksPage() {
                   <div
                     className={
                       over
-                        ? 'mb-3 rounded-lg bg-rose-500/10 px-2.5 py-1.5 text-sm text-rose-700 dark:text-rose-400'
-                        : 'mb-3 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-sm text-amber-700 dark:text-amber-400'
+                        ? 'mb-3 rounded-lg bg-danger/10 px-2.5 py-1.5 text-sm text-danger-foreground'
+                        : 'mb-3 rounded-lg bg-warning/10 px-2.5 py-1.5 text-sm text-warning-foreground'
                     }
                   >
                     <strong>Día {elapsed}</strong> / {current.plannedDays}{' '}
