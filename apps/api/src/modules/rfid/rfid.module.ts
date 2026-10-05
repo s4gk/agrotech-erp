@@ -6,6 +6,7 @@ import { RfidIngestService } from './services/rfid-ingest.service';
 import { RfidReaderService } from './services/rfid-reader.service';
 import { RfidAlertService } from './services/rfid-alert.service';
 import { RfidAnalyticsService } from './services/rfid-analytics.service';
+import { RfidInventoryService } from './services/rfid-inventory.service';
 import { RfidHeartbeatJob } from './jobs/rfid-heartbeat.job';
 import {
   RfidAdapterRegistry, ZebraAdapter, GallagherAdapter, AllflexAdapter, DatamarsAdapter, GenericAdapter,
@@ -24,6 +25,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     RfidReaderService,
     RfidAlertService,
     RfidAnalyticsService,
+    RfidInventoryService,
     RfidHeartbeatJob,
     RfidAdapterRegistry,
     ZebraAdapter,

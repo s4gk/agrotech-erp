@@ -16,6 +16,8 @@ import { RfidIngestService } from './services/rfid-ingest.service';
 import { RfidReaderService } from './services/rfid-reader.service';
 import { RfidAlertService } from './services/rfid-alert.service';
 import { RfidAnalyticsService } from './services/rfid-analytics.service';
+import { RfidInventoryService } from './services/rfid-inventory.service';
+import { CreateInventoryCountDto } from './dto/inventory-count.dto';
 import {
   ResolveDto, AssignTagDto, RemoveTagDto, ReplaceTagDto, IngestReadDto, BatchReadsDto,
   CreateReaderDto, CreateLocationDto, HeartbeatDto, WebhookParamsDto,
@@ -47,6 +49,7 @@ export class RfidController {
     private readonly readers: RfidReaderService,
     private readonly alerts: RfidAlertService,
     private readonly analytics: RfidAnalyticsService,
+    private readonly inventory: RfidInventoryService,
   ) {}
 
   // ── Resolución (camino caliente del escáner USB-HID) ──
@@ -98,6 +101,22 @@ export class RfidController {
   @ApiCreatedResponse({ type: RfidReplaceResultDto })
   replace(@Param('tagId') tagId: string, @CurrentUser() user: JwtPayload, @Body() dto: ReplaceTagDto) {
     return this.assignments.replace(user.organizationId, tagId, dto, user.sub);
+  }
+
+  // ── Inventario (conteo de potrero o lote con el lector) ──
+  @Post('inventory-counts')
+  @ApiOperation({
+    summary: 'Guardar un conteo de potrero o lote hecho con el lector (idempotente por id del cliente)',
+  })
+  createInventoryCount(@CurrentUser() user: JwtPayload, @Body() dto: CreateInventoryCountDto) {
+    return this.inventory.create(user.organizationId, dto, user.sub);
+  }
+
+  @Get('inventory-counts')
+  @ApiOperation({ summary: 'Últimos conteos de inventario de una finca' })
+  listInventoryCounts(@CurrentUser() user: JwtPayload, @Query('farmId') farmId?: string) {
+    if (!farmId || !/^[0-9a-f-]{36}$/i.test(farmId)) throw new BadRequestException('farmId inválido');
+    return this.inventory.list(user.organizationId, farmId);
   }
 
   @Get('tags/index')
