@@ -4,6 +4,7 @@ import type { UserRole } from '@agrotech/shared';
 import { API_BASE } from '@/lib/api-client';
 import { necesitaElegirServidor } from '@/lib/servidor';
 import { renovarAccessToken } from '@/lib/sesion';
+import { ocultarBienvenida } from '@/lib/nativo';
 
 /** Decodifica el payload de un JWT sin verificar firma (solo lectura en cliente). */
 function decodeJwt(token: string): Record<string, unknown> | null {
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // sesión: se pasa directo a la pantalla de elegir servidor.
       if (necesitaElegirServidor()) {
         if (!cancelled) setReady(true);
+        ocultarBienvenida();
         return;
       }
       try {
@@ -82,6 +84,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } finally {
         if (!cancelled) setReady(true);
+        // Con la sesión resuelta ya hay pantalla que mostrar (app nativa).
+        ocultarBienvenida();
       }
     }
 

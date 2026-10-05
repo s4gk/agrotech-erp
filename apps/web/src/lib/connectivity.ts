@@ -71,3 +71,13 @@ export function subscribeOnline(cb: () => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
 }
+
+/**
+ * Comprueba ya contra el servidor, sin esperar a un evento del navegador. Lo
+ * usa la app nativa al volver a primer plano o cuando el sistema avisa que hay
+ * red (lib/nativo): con la WebView congelada en segundo plano esos eventos se
+ * pierden.
+ */
+export function comprobarConexion(): Promise<void> {
+  return probe();
+}

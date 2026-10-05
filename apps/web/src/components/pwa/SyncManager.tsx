@@ -6,6 +6,8 @@ import { toast } from '@/components/ui/toast';
 import { useQueueState } from '@/hooks/useOfflineQueue';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useAuthStore } from '@/store/auth.store';
+import { isOnline } from '@/lib/connectivity';
+import { alReactivar } from '@/lib/nativo';
 
 /** Navega sin Router: este componente vive fuera del RouterProvider. */
 function irA(path: string) {
@@ -54,6 +56,17 @@ export function SyncManager() {
   useEffect(() => {
     if (online) void doFlush();
   }, [online, doFlush]);
+
+  // App nativa: al volver a primer plano o al avisar el sistema que hay red.
+  // Ahí `online` puede no cambiar (ya era true antes de dormir) y el efecto de
+  // arriba no se dispara. En la web no llega nunca (ver lib/nativo).
+  useEffect(
+    () =>
+      alReactivar(() => {
+        if (isOnline()) void doFlush();
+      }),
+    [doFlush],
+  );
 
   // Al volver a entrar (token nuevo tras login o refresh) la cola sale de la
   // pausa y se vacía: lo apuntado durante la semana sin señal sube solo.
