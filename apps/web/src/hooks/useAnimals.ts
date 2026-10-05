@@ -120,6 +120,25 @@ export function useAnimal(farmId: string, animalId: string) {
   });
 }
 
+/**
+ * Ficha armada con lo que trae el hato descargado, para cuando no hay señal y
+ * esa ficha nunca se abrió: el lector la abre en la manga y «Animal no
+ * encontrado» no sirve de nada. Lleva lo esencial (chapeta, estado, potrero,
+ * peso, retiros) y sin eventos, fotos ni traslados.
+ */
+export function animalDesdeHato(qc: QueryClient, farmId: string, animalId: string): AnimalDetail | undefined {
+  const a = qc.getQueryData<Animal[]>(herdQuery(farmId).queryKey)?.find((x) => x.id === animalId);
+  if (!a) return undefined;
+  return {
+    ...a,
+    sire: a.sire ? { ...a.sire, breed: null } : null,
+    dam: a.dam ? { ...a.dam, breed: null } : null,
+    events: [],
+    photos: [],
+    movements: [],
+  };
+}
+
 // ─── Altas y cambios sin señal ───────────────────────────────────────────────
 //
 // Lo que se apunta sin señal tiene que VERSE en el teléfono enseguida: si el

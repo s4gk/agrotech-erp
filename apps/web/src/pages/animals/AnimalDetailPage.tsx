@@ -13,7 +13,9 @@ import {
   Camera,
   AlertTriangle,
 } from 'lucide-react';
-import { useAddAnimalPhoto, useAnimal } from '@/hooks/useAnimals';
+import { useQueryClient } from '@tanstack/react-query';
+import { animalDesdeHato, useAddAnimalPhoto, useAnimal } from '@/hooks/useAnimals';
+import { isOnline } from '@/lib/connectivity';
 import { usePedigree } from '@/hooks/useGenealogy';
 import { PedigreeTree } from '@/components/genealogy/PedigreeTree';
 import { QuickRecordSheet, type QuickActionId } from '@/components/quick/QuickRecordSheet';
@@ -42,10 +44,10 @@ import { toast } from '@/components/ui/toast';
 import { Loading, LoadingScreen } from '@/components/ui/loading';
 import { FilterChips } from '@/components/mobile/surfaces';
 import { cn } from '@/lib/utils';
-import { FichaHero, FichaResumen } from '@/pages/animals/FichaMovil';
+import { FichaHero, FichaReproduccion, FichaResumen, FichaSalud } from '@/pages/animals/FichaMovil';
 
 /** Pestañas de la ficha en el celular; en escritorio se ve todo seguido. */
-type FichaTab = 'resumen' | 'datos' | 'historia' | 'traslados' | 'genealogia';
+type FichaTab = 'resumen' | 'salud' | 'reproduccion' | 'datos' | 'historia' | 'traslados' | 'genealogia';
 
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -108,8 +110,15 @@ export function AnimalDetailPage() {
   /** Oculta en el celular lo que no es de la pestaña elegida. */
   const soloEn = (t: FichaTab) => (tab === t ? '' : 'max-md:hidden');
 
-  const { data: animal, isLoading } = useAnimal(farmId!, animalId!);
+  const { data: detalle, isLoading, error } = useAnimal(farmId!, animalId!);
   const { data: pedigree } = usePedigree(animalId);
+  const qc = useQueryClient();
+  // Sin señal (o si el servidor no contesta) y sin la ficha guardada, se arma
+  // con el hato descargado: mejor lo esencial que «Animal no encontrado». Un
+  // 404 de verdad (dado de baja) sí se respeta: ahí hubo respuesta.
+  const sinRespuesta = !!error && !(error as { response?: unknown }).response;
+  const desdeHato = !detalle && (sinRespuesta || !isOnline()) ? animalDesdeHato(qc, farmId!, animalId!) : undefined;
+  const animal = detalle ?? desdeHato;
 
   if (isLoading) {
     return (
@@ -144,6 +153,8 @@ export function AnimalDetailPage() {
 
   const tabs: { value: FichaTab; label: string }[] = [
     { value: 'resumen', label: 'Resumen' },
+    { value: 'salud', label: 'Salud' },
+    ...(animal.sex === 'FEMALE' ? [{ value: 'reproduccion' as const, label: 'Reproducción' }] : []),
     { value: 'datos', label: 'Datos' },
     { value: 'historia', label: 'Historia' },
     ...(animal.movements?.length ? [{ value: 'traslados' as const, label: 'Traslados' }] : []),
@@ -165,6 +176,10 @@ export function AnimalDetailPage() {
       <div className="mb-4 flex flex-col gap-3.5 md:hidden">
         <FilterChips tabs label="Secciones de la ficha" options={tabs} value={tab} onChange={setTab} />
         {tab === 'resumen' && <FichaResumen animal={animal} />}
+        {tab === 'salud' && <FichaSalud animal={animal} soloHato={!!desdeHato} />}
+        {tab === 'reproduccion' && (
+          <FichaReproduccion animal={animal} statusLabel={statusLabel} soloHato={!!desdeHato} />
+        )}
       </div>
 
     <PageContainer className="max-md:space-y-0">

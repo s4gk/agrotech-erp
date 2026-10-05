@@ -29,7 +29,8 @@ export const PERSIST_MAX_AGE = 1000 * 60 * 60 * 24 * 7; // 7 días
  * Qué consultas se guardan en el teléfono para consultarlas sin señal.
  *
  * Nivel 1 (campo): hato y fichas, pesos, potreros, tareas, ordeño, índice de
- * chapetas RFID, clientes (para registrar una venta), fincas.
+ * chapetas RFID, clientes (para registrar una venta), fincas, historial
+ * sanitario y reproductivo de las fichas abiertas, retiros, lotes.
  * Nivel 2 (consulta del dueño): alertas y retiros (notificaciones), cartera,
  * ventas, panel e indicadores. Se ve el último dato descargado, con su fecha.
  *
@@ -57,6 +58,12 @@ export const PREFIJOS_PERSISTIDOS = [
   'analytics-trend',
   'repro-kpis',
   'repro-history',
+  // Ficha en el celular (pestañas Salud y Reproducción) y retiros activos.
+  'health-history',
+  'withhold-alerts',
+  // Lotes con sus animales: el inventario por lote se hace en el potrero.
+  'batches',
+  'batch',
 ];
 
 export function debePersistirse(queryKey: readonly unknown[]): boolean {
