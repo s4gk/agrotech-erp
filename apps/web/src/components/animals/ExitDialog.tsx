@@ -42,13 +42,17 @@ export function ExitDialog({
 
   async function submit() {
     try {
-      await exit.mutateAsync({
+      const res = await exit.mutateAsync({
         animalId,
         reason,
         exitDate,
         notes: notes.trim() || undefined,
       });
-      toast.ok(`${nombre} salió del hato: ${EXIT_REASON_LABELS[reason]?.toLowerCase() ?? reason}.`);
+      toast.ok(
+        'queued' in res
+          ? `Baja de ${nombre} guardada sin señal. Se manda sola al reconectar.`
+          : `${nombre} salió del hato: ${EXIT_REASON_LABELS[reason]?.toLowerCase() ?? reason}.`,
+      );
       onDone?.();
     } catch (e) {
       const msg = (e as { response?: { data?: { message?: unknown } } })?.response?.data?.message;

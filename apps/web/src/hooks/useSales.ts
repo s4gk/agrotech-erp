@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+import { isQueued, offlineCapablePost } from '@/lib/offline-queue';
+import { formatCurrency } from '@/lib/utils';
+import { toast } from '@/components/ui/toast';
 
 export type SaleType = 'MILK' | 'LIVE_CATTLE' | 'BREEDING_ANIMAL' | 'CARCASS' | 'OTHER';
 
@@ -98,11 +101,21 @@ export function useProfitability(farmId?: string) {
   });
 }
 
+/**
+ * Registrar venta, también sin señal: la leche se le vende al carro que pasa
+ * por la finca, no en la oficina. Se encola entera y sube con su id, así un
+ * reintento no la cobra dos veces (idempotencia del API).
+ */
 export function useCreateSale() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (dto: CreateSaleInput) => apiClient.post('/sales', dto),
-    onSuccess: () => {
+    mutationFn: (dto: CreateSaleInput) =>
+      offlineCapablePost('/sales', dto, {
+        label: `Venta ${formatCurrency(dto.totalAmount ?? 0)}`,
+        invalidate: ['sales', 'profitability', 'animals', 'animal', 'financial-movements', 'cashflow'],
+      }),
+    onSuccess: (res) => {
+      if (isQueued(res)) toast.ok('Venta guardada sin señal. Se manda sola al reconectar.');
       qc.invalidateQueries({ queryKey: ['sales'] });
       qc.invalidateQueries({ queryKey: ['profitability'] });
       qc.invalidateQueries({ queryKey: ['animals'] });

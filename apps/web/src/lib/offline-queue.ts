@@ -368,6 +368,13 @@ async function enviar(item: QueuedWrite): Promise<unknown> {
 
 let flushing = false;
 
+/**
+ * Evento de ventana con { idProvisional: idReal } cuando, al subir, el
+ * servidor devolvió otro id. Las pantallas que guardan un id provisional (el
+ * turno de ordeño abierto) lo escuchan para seguir apuntando al registro real.
+ */
+export const IDS_REMAPEADOS = 'agrotech:ids-remapeados';
+
 const VACIO = (): FlushResult => ({
   synced: 0,
   failedLabels: [],
@@ -485,6 +492,9 @@ export async function flushQueue(): Promise<FlushResult> {
     flushing = false;
   }
 
+  if (Object.keys(remapped).length > 0 && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(IDS_REMAPEADOS, { detail: remapped }));
+  }
   if (sesionCaida !== authRequired) {
     authRequired = sesionCaida;
     emit(await readQueue());

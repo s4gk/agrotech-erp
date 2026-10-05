@@ -51,7 +51,7 @@ import { Button } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { isQueued } from '@/lib/offline-queue';
+import { IDS_REMAPEADOS, isQueued } from '@/lib/offline-queue';
 import { cn } from '@/lib/utils';
 import {
   animalTag,
@@ -290,6 +290,25 @@ function CapturePanel({ farmId }: { farmId: string }) {
     Object.values(timers.current).forEach(clearTimeout);
   }, []);
 
+  // El turno se abrió sin señal y, al subir, el servidor devolvió OTRO id
+  // (otro ordeñador ya lo había abierto). La cola ya reescribió los litros;
+  // aquí se mueve lo que la pantalla tiene atado al id viejo.
+  useEffect(() => {
+    function alRemapear(e: Event) {
+      const mapa = (e as CustomEvent<Record<string, string>>).detail ?? {};
+      if (!sessionId || !mapa[sessionId]) return;
+      const real = mapa[sessionId];
+      void idbGet<Record<string, string>>(DRAFT_PREFIX + sessionId).then((draft) => {
+        if (draft) void idbSet(DRAFT_PREFIX + real, draft);
+        void idbDel(DRAFT_PREFIX + sessionId);
+      });
+      writeStoredSession(farmId, real);
+      setSessionId(real);
+    }
+    window.addEventListener(IDS_REMAPEADOS, alRemapear);
+    return () => window.removeEventListener(IDS_REMAPEADOS, alRemapear);
+  }, [sessionId, farmId]);
+
   // ── Lista de vacas ──
   const hembras = useMemo(
     () => (herd ?? []).filter((a) => a.sex === 'FEMALE' && a.isActive).sort(compareByTag),
@@ -376,17 +395,19 @@ function CapturePanel({ farmId }: { farmId: string }) {
 
   // ── Abrir / cerrar sesión ──
   const start = async () => {
-    if (!online) {
-      toast.error('Abrir el turno necesita señal: el servidor tiene que dar el número de sesión.');
-      return;
-    }
+    // Sin señal también se abre: el id del turno lo pone el teléfono y la
+    // apertura sube primero que los litros (ver abrirTurno en useMilk).
     try {
       const s = await openSession.mutateAsync({ sessionDate, shift });
       writeStoredSession(farmId, s.id);
       setSessionId(s.id);
       setLiters({});
       setRowState({});
-      toast.ok(`Turno de la ${SHIFT_LABELS[shift] ?? shift} abierto. Ya puedes apuntar.`);
+      toast.ok(
+        s.queued
+          ? `Turno de la ${SHIFT_LABELS[shift] ?? shift} abierto sin señal. Apunta normal: sube todo al reconectar.`
+          : `Turno de la ${SHIFT_LABELS[shift] ?? shift} abierto. Ya puedes apuntar.`,
+      );
     } catch {
       toast.error('No se pudo abrir el turno. Revisa que no haya otro abierto igual.');
     }
@@ -409,7 +430,11 @@ function CapturePanel({ farmId }: { farmId: string }) {
     if (!ok) return;
     try {
       const res = await closeSession.mutateAsync(sessionId);
-      toast.ok(`Ordeño cerrado: ${fmt(res.totalLiters, 1)} L de ${res.cowsMilked} vacas.`);
+      toast.ok(
+        'queued' in res
+          ? `Ordeño cerrado sin señal: ${fmt(totalLitros, 1)} L de ${apuntadas.length} vacas. Sube al reconectar.`
+          : `Ordeño cerrado: ${fmt(res.totalLiters, 1)} L de ${res.cowsMilked} vacas.`,
+      );
       if (draftKey) void idbDel(draftKey);
       writeStoredSession(farmId, null);
       setSessionId(null);
@@ -476,8 +501,8 @@ function CapturePanel({ farmId }: { farmId: string }) {
         </div>
         {!online && (
           <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">
-            Sin señal no se puede abrir un turno nuevo. Si ya tenías uno abierto, se retoma solo al
-            volver a entrar.
+            Sin señal: el turno se abre en el teléfono y todo lo apuntado sube solo al volver la
+            cobertura.
           </p>
         )}
       </Card>

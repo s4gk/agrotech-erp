@@ -1,5 +1,11 @@
+import { useCallback } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+import { isOnline } from '@/lib/connectivity';
+import { enqueueWrite, nuevoId } from '@/lib/offline-queue';
+import { normalizarEpc, resolverEpcLocal, type TagIndexEntry } from '@/lib/rfid-local';
+import { useHerd } from '@/hooks/useAnimals';
+import type { Animal } from '@/types/animal.types';
 
 export interface ResolveResult {
   outcome: 'RESOLVED' | 'UNKNOWN_TAG' | 'UNASSIGNED' | 'DUPLICATE' | 'INVALID';
@@ -78,4 +84,87 @@ export function useAssignTag() {
     mutationFn: (dto: { epc: string; animalId: string; tagType: string }) =>
       apiClient.post('/rfid/tags/assign', dto).then((r) => r.data.data),
   });
+}
+
+/**
+ * Índice EPC → animal de las chapetas activas de la finca. Se persiste en el
+ * teléfono (main.tsx) para que el lector funcione sin señal en la manga.
+ */
+export function useRfidTagIndex(farmId: string | undefined) {
+  return useQuery({
+    queryKey: ['rfid', 'tag-index', farmId],
+    queryFn: () => get<TagIndexEntry[]>(`/rfid/tags/index?farmId=${farmId}`),
+    enabled: !!farmId,
+    staleTime: 1000 * 60 * 10,
+    gcTime: 1000 * 60 * 60 * 24 * 7,
+  });
+}
+
+export interface RfidResolution {
+  animal: Animal | null;
+  outcome: ResolveResult['outcome'];
+  /** Se resolvió con lo descargado, sin preguntar al servidor. */
+  local: boolean;
+  /** La lectura quedó en la cola para auditarla al volver la señal. */
+  queued: boolean;
+}
+
+/**
+ * Lectura RFID encolada: el servidor la registra al subir (rastro de quién
+ * pasó por la manga y cuándo) y, si la chapeta no la conoce, levanta la
+ * alerta de chapeta desconocida igual que si se hubiera leído con señal.
+ */
+export function encolarLecturaRfid(epc: string, animalId: string | null) {
+  const clientReadId = nuevoId();
+  return enqueueWrite({
+    endpoint: '/rfid/reads',
+    payload: {
+      epc: normalizarEpc(epc),
+      rawValue: epc,
+      source: 'USB_HID',
+      operation: 'LOOKUP',
+      occurredAt: new Date().toISOString(),
+      clientReadId,
+    },
+    id: clientReadId,
+    label: animalId ? `Lectura RFID ${normalizarEpc(epc)}` : `Chapeta desconocida ${normalizarEpc(epc)}`,
+    invalidate: ['rfid'],
+  });
+}
+
+/**
+ * Resuelve una lectura del lector: primero en el teléfono (índice de chapetas
+ * + hato descargados), y solo si ahí no está y hay señal, en el servidor.
+ * Sin señal y sin encontrarla: la lectura se encola y la pantalla ofrece el
+ * alta del animal con esa chapeta.
+ */
+export function useRfidResolver(farmId: string) {
+  const { data: herd } = useHerd(farmId);
+  const { data: index } = useRfidTagIndex(farmId);
+  const resolve = useRfidResolve();
+
+  return useCallback(
+    async (epc: string): Promise<RfidResolution> => {
+      const pool = herd ?? [];
+      const local = resolverEpcLocal(epc, pool, index ?? []);
+      if (local) {
+        if (!isOnline()) await encolarLecturaRfid(epc, local.id);
+        return { animal: local, outcome: 'RESOLVED', local: true, queued: !isOnline() };
+      }
+      if (isOnline()) {
+        try {
+          const res = await resolve.mutateAsync(epc);
+          const animal = res.animalId ? (pool.find((a) => a.id === res.animalId) ?? null) : null;
+          return { animal, outcome: res.outcome, local: false, queued: false };
+        } catch (e) {
+          // Con respuesta del servidor el error es real; sin respuesta, la
+          // señal se cayó a mitad y se sigue como si no hubiera.
+          if ((e as { response?: unknown })?.response) throw e;
+        }
+      }
+      await encolarLecturaRfid(epc, null);
+      return { animal: null, outcome: 'UNKNOWN_TAG', local: true, queued: true };
+    },
+    [herd, index, resolve],
+  );
 }

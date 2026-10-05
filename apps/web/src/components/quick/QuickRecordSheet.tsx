@@ -1,4 +1,3 @@
-import { isOnline } from '@/lib/connectivity';
 import { useEffect, useMemo, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Link } from 'react-router-dom';
@@ -21,19 +20,19 @@ import {
   Syringe,
   X,
 } from 'lucide-react';
-import { useHerd } from '@/hooks/useAnimals';
+import { crearAnimal, useHerd } from '@/hooks/useAnimals';
 import { useRegisterWeight } from '@/hooks/useWeights';
 import { useRegisterTreatment, useRegisterVaccination } from '@/hooks/useHealth';
 import { useRegisterReproductiveEvent } from '@/hooks/useReproduction';
-import { useSessions } from '@/hooks/useMilk';
+import { abrirTurno, useSessions } from '@/hooks/useMilk';
 import { useCounterparties } from '@/hooks/useCounterparties';
-import { useRfidResolve } from '@/hooks/useRfid';
+import { useRfidResolver } from '@/hooks/useRfid';
 import { useHidScanner } from '@/hooks/useHidScanner';
 import { useActiveFarm } from '@/components/layout/FarmSwitcher';
-import { apiClient } from '@/lib/api-client';
 import { isQueued, offlineCapablePost } from '@/lib/offline-queue';
 import { todayLocalISO } from '@/lib/dates';
-import { animalLabel, tagMatchesEpc } from '@/lib/animals';
+import { animalLabel } from '@/lib/animals';
+import { normalizarEpc, type TagIndexEntry } from '@/lib/rfid-local';
 import { cn, formatCurrency } from '@/lib/utils';
 import { toast } from '@/components/ui/toast';
 import { Button, iconActionClass } from '@/components/ui/button';
@@ -61,10 +60,11 @@ import type { Animal } from '@/types/animal.types';
  * curva de peso, la sesión de ordeño completa, la venta con varios animales y
  * plazo de pago) sigue viviendo en su sección. Aquí van los campos mínimos.
  *
- * Sin señal. Todo lo que se puede encolar se encola (la cola de
- * `lib/offline-queue`) y el aviso lo dice sin disimulo. La única excepción es
- * el ordeño cuando el turno todavía no existe: abrir la sesión exige servidor
- * porque hace falta su id para colgarle los litros.
+ * Sin señal. Las ocho acciones se encolan (la cola de `lib/offline-queue`) y
+ * el aviso lo dice sin disimulo. Hasta el ordeño con el turno sin abrir: el id
+ * del turno lo pone el teléfono y la cola sube la apertura antes que los
+ * litros. El lector RFID se resuelve con lo descargado; una chapeta que no
+ * aparece se ofrece dar de alta ahí mismo.
  */
 
 // ─── Catálogo de acciones ────────────────────────────────────────────────────
@@ -167,6 +167,8 @@ function QuickRecordBody({
   const { farmId } = useActiveFarm();
   const [actionId, setActionId] = useState<ActionId | null>(initialAction ?? null);
   const [animal, setAnimal] = useState<Animal | null>(null);
+  /** Chapeta leída que no está en el hato: se ofrece darla de alta. */
+  const [epcNuevo, setEpcNuevo] = useState<string | null>(null);
   const { data: herd } = useHerd(farmId ?? '');
 
   // Con animal preseleccionado no hay que buscar nada: se siembra en cuanto el
@@ -226,6 +228,10 @@ function QuickRecordBody({
                 onPick={setAnimal}
                 femaleOnly={!!action?.femaleOnly}
                 optional={!!action && !action.needsAnimal}
+                onChapetaDesconocida={(epc) => {
+                  setEpcNuevo(epc);
+                  setActionId('newAnimal');
+                }}
               />
             )}
 
@@ -240,8 +246,12 @@ function QuickRecordBody({
                 action={action}
                 farmId={farmId}
                 animal={animal}
+                epc={action.id === 'newAnimal' ? epcNuevo : null}
                 onDone={onClose}
-                onBack={() => setActionId(null)}
+                onBack={() => {
+                  setEpcNuevo(null);
+                  setActionId(null);
+                }}
               />
             )}
           </>
@@ -294,18 +304,20 @@ function AnimalPicker({
   onPick,
   femaleOnly,
   optional,
+  onChapetaDesconocida,
 }: {
   farmId: string;
   animal: Animal | null;
   onPick: (a: Animal | null) => void;
   femaleOnly: boolean;
   optional: boolean;
+  onChapetaDesconocida: (epc: string) => void;
 }) {
   const [query, setQuery] = useState('');
   // El hato entero viene cacheado en IndexedDB (mismo hook que usan Pesos y
   // Ordeño), así que el buscador también funciona sin señal.
   const { data: herd, isLoading } = useHerd(farmId);
-  const resolve = useRfidResolve();
+  const resolver = useRfidResolver(farmId);
 
   const pool = useMemo(() => {
     const list = (herd ?? []).filter((a) => a.isActive);
@@ -322,29 +334,26 @@ function AnimalPicker({
       .slice(0, 8);
   }, [pool, query]);
 
-  // Lector RFID de mano (emula teclado). Primero se resuelve contra el hato
-  // cacheado —instantáneo y sin señal—; solo si ahí no aparece se le pregunta
-  // al servidor, que sí conoce la tabla de chapetas electrónicas.
+  // Lector RFID de mano (emula teclado). Se resuelve en el teléfono (índice
+  // de chapetas + hato descargados); solo si ahí no aparece y hay señal se le
+  // pregunta al servidor. Sin encontrarla, se ofrece el alta con esa chapeta.
   useHidScanner(async (epc: string) => {
-    const local = pool.find((a) => tagMatchesEpc(a, epc));
-    if (local) {
-      onPick(local);
-      setQuery('');
-      return;
-    }
-    if (!isOnline()) {
-      toast.error('Sin señal no puedo buscar esa chapeta electrónica. Escribe el número.');
-      return;
-    }
     try {
-      const res = await resolve.mutateAsync(epc);
-      const found = res.animalId ? pool.find((a) => a.id === res.animalId) : null;
+      const r = await resolver(epc);
+      const found = r.animal && (!femaleOnly || r.animal.sex === 'FEMALE') ? r.animal : null;
       if (found) {
         onPick(found);
         setQuery('');
-      } else {
-        toast.error('Esa chapeta electrónica no corresponde a ningún animal de esta finca.');
+        return;
       }
+      if (r.animal) {
+        toast.error(`${animalLabel(r.animal)} es macho: esta acción es solo para hembras.`);
+        return;
+      }
+      toast.error(`La chapeta ${normalizarEpc(epc)} no está en el hato de esta finca.`, {
+        duration: 10000,
+        action: { label: 'Dar de alta', onClick: () => onChapetaDesconocida(epc) },
+      });
     } catch {
       toast.error('No pude leer la chapeta electrónica.');
     }
@@ -455,6 +464,8 @@ function Pair({ children }: { children: React.ReactNode }) {
 interface FormProps {
   farmId: string;
   animal: Animal | null;
+  /** Chapeta electrónica leída que no estaba en el hato (solo Nuevo animal). */
+  epc?: string | null;
   onDone: () => void;
   onBack: () => void;
 }
@@ -738,19 +749,10 @@ function MilkForm({ farmId, animal, onDone, onBack }: FormProps) {
       let sessionId = open?.id ?? null;
 
       if (!sessionId) {
-        if (!isOnline()) {
-          toast.error(
-            'Sin señal solo puedo apuntar litros en un turno ya abierto. Abre el ordeño cuando tengas cobertura.',
-          );
-          return;
-        }
+        // Sin señal también: el turno se abre en el teléfono y sube primero
+        // que estos litros (ver abrirTurno).
         try {
-          const created = await apiClient.post<{ data: { id: string } }>('/milk/sessions', {
-            farmId,
-            sessionDate: v.sessionDate,
-            shift: v.shift,
-          });
-          sessionId = created.data.data.id;
+          sessionId = (await abrirTurno(qc, farmId, { sessionDate: v.sessionDate, shift: v.shift })).id;
         } catch (e) {
           toast.error(errMsg(e, 'No pude abrir el turno de ordeño.'));
           return;
@@ -1141,30 +1143,45 @@ const newAnimalSchema = z
   });
 type NewAnimalValues = z.infer<typeof newAnimalSchema>;
 
-function NewAnimalForm({ farmId, onDone, onBack }: FormProps) {
+function NewAnimalForm({ farmId, epc, onDone, onBack }: FormProps) {
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
   const { register, handleSubmit, formState: { errors } } = useForm<NewAnimalValues>({
     resolver: zodResolver(newAnimalSchema),
-    defaultValues: { sex: 'FEMALE' },
+    // Llegando desde una chapeta electrónica desconocida, el número del lector
+    // es la chapeta: escribirlo a mano con el animal en la manga es donde se
+    // equivoca un dígito.
+    defaultValues: { sex: 'FEMALE', officialTag: epc ? normalizarEpc(epc) : undefined },
   });
 
   async function submit(v: NewAnimalValues) {
     setSaving(true);
     try {
-      const res = await offlineCapablePost(
-        `/farms/${farmId}/animals`,
-        {
-          officialTag: v.officialTag || undefined,
-          name: v.name || undefined,
-          sex: v.sex,
-          breed: v.breed || undefined,
-          birthDate: v.birthDate || undefined,
-        },
-        { label: `Alta de ${v.officialTag || v.name}`, invalidate: ['animals'] },
-      );
-      qc.invalidateQueries({ queryKey: ['animals'] });
-      toast.ok(isQueued(res) ? OFFLINE_MSG : `${v.officialTag || v.name} entró al hato.`);
+      const { animal, queued } = await crearAnimal(qc, farmId, {
+        officialTag: v.officialTag || undefined,
+        name: v.name || undefined,
+        sex: v.sex,
+        breed: v.breed || undefined,
+        birthDate: v.birthDate || undefined,
+      });
+      let chapetaEnCola = false;
+      if (epc) {
+        // La chapeta electrónica se asigna detrás del alta: la cola no la
+        // manda antes porque menciona el id provisional del animal.
+        const epcNorm = normalizarEpc(epc);
+        const r = await offlineCapablePost(
+          '/rfid/tags/assign',
+          { epc: epcNorm, animalId: animal.id, tagType: 'EAR_ELECTRONIC' },
+          { label: `Chapeta ${epcNorm} a ${v.officialTag || v.name}`, invalidate: ['rfid'] },
+        );
+        chapetaEnCola = isQueued(r);
+        qc.setQueryData<TagIndexEntry[]>(['rfid', 'tag-index', farmId], (prev) => [
+          ...(prev ?? []).filter((t) => t.epc !== epcNorm),
+          { epc: epcNorm, animalId: animal.id },
+        ]);
+      }
+      if (!queued) qc.invalidateQueries({ queryKey: ['animals'] });
+      toast.ok(queued || chapetaEnCola ? OFFLINE_MSG : `${v.officialTag || v.name} entró al hato.`);
       onDone();
     } catch (e) {
       toast.error(errMsg(e, 'No pude dar de alta el animal.'));

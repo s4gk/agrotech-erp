@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
-import { offlineCapablePost, offlineCapablePatch } from '@/lib/offline-queue';
+import { isQueued, nuevoId, offlineCapablePost, offlineCapablePatch } from '@/lib/offline-queue';
 
 export interface MilkingSession {
   id: string;
@@ -142,12 +142,52 @@ export function useAnimalLactations(animalId: string | null) {
   });
 }
 
+/**
+ * Abre un turno de ordeño, también SIN señal.
+ *
+ * Antes abrir el turno exigía servidor porque los litros se cuelgan del id de
+ * la sesión. Ahora el id lo genera el teléfono: la apertura se encola y los
+ * litros se encolan detrás, colgados de ese id; la cola no los manda antes
+ * que la apertura. Si al subir resulta que otro ordeñador ya había abierto ese
+ * turno, el API devuelve el suyo y la cola reescribe los litros hacia él.
+ *
+ * Mientras no suba, el turno vive en la caché (lista y detalle) para que la
+ * pantalla de Ordeño y el registro rápido lo encuentren abierto.
+ */
+export async function abrirTurno(
+  qc: QueryClient,
+  farmId: string,
+  dto: { sessionDate: string; shift: string; milkerId?: string },
+): Promise<{ id: string; queued: boolean }> {
+  const id = nuevoId();
+  const res = await offlineCapablePost<{ data: MilkingSession }>('/milk/sessions', { id, farmId, ...dto }, {
+    label: `Apertura del turno ${dto.shift} del ${dto.sessionDate}`,
+    invalidate: ['milk'],
+    provisionalId: id,
+  });
+  if (!isQueued(res)) return { id: res.data.id, queued: false };
+
+  const sesion: MilkingSession = {
+    id,
+    sessionDate: dto.sessionDate,
+    shift: dto.shift as MilkingSession['shift'],
+    status: 'OPEN',
+    totalLiters: null,
+    cowsMilked: null,
+  };
+  qc.setQueryData<MilkingSession[]>(['milk', 'sessions', farmId], (prev) => [sesion, ...(prev ?? [])]);
+  qc.setQueryData<MilkingSessionDetail>(['milk', 'session', id], { ...sesion, farmId, records: [] });
+  return { id, queued: true };
+}
+
 export function useOpenSession(farmId?: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (dto: { sessionDate: string; shift: string; milkerId?: string }) =>
-      apiClient.post('/milk/sessions', { farmId, ...dto }).then((r) => r.data.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['milk'] }),
+      abrirTurno(qc, farmId!, dto),
+    onSuccess: (r) => {
+      if (!r.queued) qc.invalidateQueries({ queryKey: ['milk'] });
+    },
   });
 }
 
@@ -200,12 +240,31 @@ export function usePatchRecord() {
   });
 }
 
+/**
+ * Cerrar el turno, también sin señal: se encola DETRÁS de los litros (FIFO),
+ * así el servidor cierra con todo apuntado. Sin señal no hay totales del
+ * servidor; la pantalla muestra los suyos.
+ */
 export function useCloseSession() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (sessionId: string) =>
-      apiClient.post(`/milk/sessions/${sessionId}/close`, {}).then((r) => r.data.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['milk'] }),
+    mutationFn: async (sessionId: string) => {
+      const res = await offlineCapablePost<{ data: { totalLiters: number; cowsMilked: number } }>(
+        `/milk/sessions/${sessionId}/close`,
+        {},
+        { label: 'Cierre del turno de ordeño', invalidate: ['milk'] },
+      );
+      if (isQueued(res)) {
+        qc.setQueriesData<MilkingSession[]>({ queryKey: ['milk', 'sessions'] }, (prev) =>
+          prev?.map((s) => (s.id === sessionId ? { ...s, status: 'CLOSED' } : s)),
+        );
+        return { queued: true as const };
+      }
+      return res.data;
+    },
+    onSuccess: (r) => {
+      if (!('queued' in r)) qc.invalidateQueries({ queryKey: ['milk'] });
+    },
   });
 }
 

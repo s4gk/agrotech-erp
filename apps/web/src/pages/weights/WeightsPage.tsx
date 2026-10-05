@@ -1,4 +1,3 @@
-import { isOnline } from '@/lib/connectivity';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -16,11 +15,11 @@ import {
 } from 'recharts';
 import { Scale, Search, TrendingUp, Radio, ListPlus, CloudOff, Check } from 'lucide-react';
 import { useHerd } from '@/hooks/useAnimals';
-import { useRfidResolve } from '@/hooks/useRfid';
+import { useRfidResolver } from '@/hooks/useRfid';
 import { useHidScanner } from '@/hooks/useHidScanner';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isQueued } from '@/lib/offline-queue';
-import { animalTag, compareByTag, onlyDigits, tagMatchesEpc } from '@/lib/animals';
+import { animalTag, compareByTag, onlyDigits } from '@/lib/animals';
 import {
   useGmdSummary,
   useRegisterWeight,
@@ -132,7 +131,7 @@ function CapturaEnFila({ farmId }: { farmId: string }) {
   const { data: herd } = useHerd(farmId);
   const online = useOnlineStatus();
   const registerWeight = useRegisterWeight();
-  const resolveRfid = useRfidResolve();
+  const resolveRfid = useRfidResolver(farmId);
 
   const [fecha, setFecha] = useState(todayLocalISO());
   const [chapeta, setChapeta] = useState('');
@@ -198,22 +197,16 @@ function CapturaEnFila({ farmId }: { farmId: string }) {
     );
   }
 
-  // Lector RFID de mano. Resuelve primero contra el hato cacheado (instantáneo y
-  // sin señal); solo si no aparece se le pregunta al servidor.
+  // Lector RFID de mano. Se resuelve en el teléfono (índice de chapetas +
+  // hato descargados) y solo si ahí no aparece, en el servidor. Sin señal y
+  // sin encontrarla, la lectura queda en la cola para que no se pierda el rastro.
   useHidScanner(async (epc: string) => {
-    const local = activos.find((a) => tagMatchesEpc(a, epc));
-    if (local) {
-      elegir(local);
-      return;
-    }
-    if (!isOnline()) {
-      setAviso('Sin señal no puedo buscar esa chapeta electrónica. Escribe el número.');
-      return;
-    }
     try {
-      const res = await resolveRfid.mutateAsync(epc);
-      const encontrado = activos.find((a) => a.id === res.animalId);
+      const r = await resolveRfid(epc);
+      const encontrado = r.animal ? activos.find((a) => a.id === r.animal?.id) : undefined;
       if (encontrado) elegir(encontrado);
+      else if (r.queued)
+        setAviso('Esa chapeta no está en lo descargado. Quedó anotada; dala de alta desde el botón +.');
       else setAviso('Esa chapeta electrónica no está asignada a ningún animal de esta finca.');
     } catch {
       setAviso('No se pudo leer esa chapeta electrónica.');

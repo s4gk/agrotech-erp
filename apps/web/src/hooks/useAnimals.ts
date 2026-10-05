@@ -1,6 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
-import { offlineCapablePost } from '@/lib/offline-queue';
+import { isQueued, nuevoId, offlineCapablePatch, offlineCapablePost } from '@/lib/offline-queue';
 import type { Animal, AnimalDetail, AnimalFormData } from '@/types/animal.types';
 
 interface AnimalsResponse {
@@ -115,23 +115,119 @@ export function useAnimal(farmId: string, animalId: string) {
   });
 }
 
+// ─── Altas y cambios sin señal ───────────────────────────────────────────────
+//
+// Lo que se apunta sin señal tiene que VERSE en el teléfono enseguida: si el
+// ternero recién apuntado no aparece en el buscador, no hay forma de pesarlo,
+// y el ganadero lo apunta otra vez. Por eso, al encolar, se toca a mano la
+// caché del hato; cuando la cola sube, se invalida y manda el servidor.
+
+const herdKey = (farmId: string) => ['animals', farmId, { all: true }] as const;
+
+/** Mete (o reemplaza) un animal en la caché del hato completo. */
+export function ponerEnHato(qc: QueryClient, farmId: string, animal: Animal) {
+  qc.setQueryData<Animal[]>(herdKey(farmId), (prev) =>
+    prev ? [...prev.filter((a) => a.id !== animal.id), animal] : [animal],
+  );
+}
+
+function cambiarEnHato(
+  qc: QueryClient,
+  farmId: string,
+  animalId: string,
+  cambios: Partial<Omit<Animal, 'sire' | 'dam'>>,
+) {
+  qc.setQueryData<Animal[]>(herdKey(farmId), (prev) =>
+    prev?.map((a) => (a.id === animalId ? { ...a, ...cambios } : a)),
+  );
+  qc.setQueryData<AnimalDetail>(['animal', farmId, animalId], (prev) => (prev ? { ...prev, ...cambios } : prev));
+}
+
+/** Animal provisional con lo mínimo para que el buscador y las listas lo pinten. */
+export function animalProvisional(farmId: string, id: string, dto: AnimalFormData): Animal {
+  return {
+    id,
+    officialTag: dto.officialTag ?? null,
+    privateTag: dto.privateTag ?? null,
+    name: dto.name ?? null,
+    breed: dto.breed ?? null,
+    sex: dto.sex,
+    birthDate: dto.birthDate ?? null,
+    color: dto.color ?? null,
+    marks: dto.marks ?? null,
+    brandMark: dto.brandMark ?? null,
+    femaleStatus: dto.femaleStatus ?? null,
+    maleStatus: dto.maleStatus ?? null,
+    isActive: true,
+    currentWeightKg: null,
+    dailyWeightGainKg: null,
+    milkWithholdUntil: null,
+    meatWithholdUntil: null,
+    farmId,
+    organizationId: '',
+    createdAt: new Date().toISOString(),
+    sire: null,
+    dam: null,
+    paddock: null,
+    exitReason: null,
+    exitDate: null,
+    exitNotes: null,
+    _count: { events: 0 },
+  };
+}
+
+/**
+ * Alta de animal, también sin señal. El id lo genera el teléfono: así su
+ * pesaje o su vacuna se encolan detrás, colgados de ese id, y la cola no los
+ * manda antes que el alta (ver offline-queue).
+ */
+export async function crearAnimal(qc: QueryClient, farmId: string, dto: AnimalFormData) {
+  const id = nuevoId();
+  const res = await offlineCapablePost<{ data: Animal }>(`/farms/${farmId}/animals`, { ...dto, id }, {
+    label: `Alta de ${dto.officialTag || dto.name || 'animal'}`,
+    invalidate: ['animals', 'animal'],
+    provisionalId: id,
+  });
+  if (isQueued(res)) {
+    const animal = animalProvisional(farmId, id, dto);
+    ponerEnHato(qc, farmId, animal);
+    return { animal, queued: true as const };
+  }
+  return { animal: res.data, queued: false as const };
+}
+
 export function useCreateAnimal(farmId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (dto: AnimalFormData) =>
-      apiClient.post<{ data: Animal }>(`/farms/${farmId}/animals`, dto).then((r) => r.data.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['animals', farmId] }),
+    mutationFn: (dto: AnimalFormData) => crearAnimal(qc, farmId, dto),
+    onSuccess: (r) => {
+      if (!r.queued) qc.invalidateQueries({ queryKey: ['animals', farmId] });
+    },
   });
 }
 
+/**
+ * Editar el animal (incluido el cambio de estado: preñada, seca, horra…).
+ * Sin señal se encola; dos ediciones seguidas del mismo animal se fusionan
+ * en una sola (coalesceKey), sin perder ningún campo.
+ */
 export function useUpdateAnimal(farmId: string, animalId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (dto: Partial<AnimalFormData>) =>
-      apiClient
-        .patch<{ data: Animal }>(`/farms/${farmId}/animals/${animalId}`, dto)
-        .then((r) => r.data.data),
-    onSuccess: () => {
+    mutationFn: async (dto: Partial<AnimalFormData>) => {
+      const res = await offlineCapablePatch<{ data: Animal }>(`/farms/${farmId}/animals/${animalId}`, dto, {
+        label: dto.femaleStatus || dto.maleStatus ? 'Cambio de estado' : 'Edición de animal',
+        invalidate: ['animals', 'animal'],
+        coalesceKey: `animal:${animalId}`,
+      });
+      if (isQueued(res)) {
+        cambiarEnHato(qc, farmId, animalId, dto as Partial<Omit<Animal, 'sire' | 'dam'>>);
+        return { queued: true as const };
+      }
+      return res.data;
+    },
+    onSuccess: (r) => {
+      if ('queued' in r) return;
       qc.invalidateQueries({ queryKey: ['animals', farmId] });
       qc.invalidateQueries({ queryKey: ['animal', farmId, animalId] });
     },
@@ -176,11 +272,14 @@ export function useAnimalMovements(farmId: string, animalId?: string) {
   });
 }
 
-/** Da de baja al animal DEJANDO EL MOTIVO. Sustituye a useDeleteAnimal. */
+/**
+ * Da de baja al animal DEJANDO EL MOTIVO. Sustituye a useDeleteAnimal.
+ * Encolable: la muerte de un animal se apunta en el potrero, sin señal.
+ */
 export function useExitAnimal(farmId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       animalId,
       ...dto
     }: {
@@ -188,11 +287,19 @@ export function useExitAnimal(farmId: string) {
       reason: ExitReason;
       exitDate?: string;
       notes?: string;
-    }) =>
-      apiClient
-        .post<{ data: Animal }>(`/farms/${farmId}/animals/${animalId}/exit`, dto)
-        .then((r) => r.data.data),
-    onSuccess: () => {
+    }) => {
+      const res = await offlineCapablePost<{ data: Animal }>(`/farms/${farmId}/animals/${animalId}/exit`, dto, {
+        label: 'Baja de animal',
+        invalidate: ['animals', 'animal', 'paddocks'],
+      });
+      if (isQueued(res)) {
+        cambiarEnHato(qc, farmId, animalId, { isActive: false, exitReason: dto.reason });
+        return { queued: true as const };
+      }
+      return res.data;
+    },
+    onSuccess: (r) => {
+      if ('queued' in r) return;
       qc.invalidateQueries({ queryKey: ['animals', farmId] });
       qc.invalidateQueries({ queryKey: ['paddocks'] });
     },

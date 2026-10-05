@@ -11,6 +11,9 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
 import { LoadingScreen } from '@/components/ui/loading';
+import { toast } from '@/components/ui/toast';
+
+const OFFLINE_MSG = 'Guardado sin señal. Se manda solo al reconectar.';
 
 const schema = z.object({
   officialTag: z.string().max(50).optional().or(z.literal('')),
@@ -73,11 +76,19 @@ export function AnimalFormPage() {
       Object.entries(values).filter(([, v]) => v !== '' && v !== undefined),
     );
     if (isEdit) {
-      await updateMutation.mutateAsync(payload);
+      const res = await updateMutation.mutateAsync(payload);
+      if ('queued' in res) toast.ok(OFFLINE_MSG);
       navigate(`/farms/${farmId}/animals/${animalId}`);
     } else {
       const created = await createMutation.mutateAsync(payload as never);
-      navigate(`/farms/${farmId}/animals/${created.id}`);
+      if (created.queued) {
+        // Sin señal la ficha del servidor todavía no existe: se vuelve a la
+        // lista, donde el animal ya aparece (caché del hato) y se puede pesar.
+        toast.ok(OFFLINE_MSG);
+        navigate(`/farms/${farmId}/animals`);
+      } else {
+        navigate(`/farms/${farmId}/animals/${created.animal.id}`);
+      }
     }
   }
 

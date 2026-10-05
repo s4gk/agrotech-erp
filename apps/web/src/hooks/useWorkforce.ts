@@ -1,5 +1,6 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+import { isQueued, offlineCapablePatch } from '@/lib/offline-queue';
 
 export type TaskStatus = 'PENDING' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
@@ -183,10 +184,15 @@ export function useCreateTask(farmId: string) {
   });
 }
 
+/**
+ * Mover o editar una tarea. Va por la cola: «hecha» se marca donde se hizo el
+ * trabajo, en el potrero. Sin señal la tarea se mueve de columna en la caché
+ * al instante (si no, el trabajador la ve igual y la vuelve a marcar).
+ */
 export function useUpdateTask() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       id,
       ...dto
     }: {
@@ -197,8 +203,37 @@ export function useUpdateTask() {
       dueDate?: string;
       priority?: TaskPriority;
       status?: TaskStatus;
-    }) => apiClient.patch(`/tasks/${id}`, dto),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
+    }) => {
+      const res = await offlineCapablePatch(`/tasks/${id}`, dto, {
+        label: dto.status === 'DONE' ? 'Tarea hecha' : 'Cambio en tarea',
+        invalidate: ['tasks'],
+        coalesceKey: `task:${id}`,
+      });
+      if (isQueued(res)) moverTareaEnCache(qc, id, dto);
+      return res;
+    },
+    onSuccess: (res) => {
+      if (!isQueued(res)) qc.invalidateQueries({ queryKey: ['tasks'] });
+    },
+  });
+}
+
+function moverTareaEnCache(qc: QueryClient, id: string, cambios: Partial<Task>) {
+  qc.setQueriesData<Record<TaskStatus, Task[]>>({ queryKey: ['tasks'] }, (prev) => {
+    if (!prev || typeof prev !== 'object') return prev;
+    let tarea: Task | undefined;
+    const sin = Object.fromEntries(
+      Object.entries(prev).map(([col, lista]) => {
+        if (!Array.isArray(lista)) return [col, lista];
+        const t = lista.find((x) => x.id === id);
+        if (t) tarea = t;
+        return [col, lista.filter((x) => x.id !== id)];
+      }),
+    ) as Record<TaskStatus, Task[]>;
+    if (!tarea) return prev;
+    const nueva = { ...tarea, ...cambios } as Task;
+    const col = nueva.status;
+    return { ...sin, [col]: [...(sin[col] ?? []), nueva] };
   });
 }
 

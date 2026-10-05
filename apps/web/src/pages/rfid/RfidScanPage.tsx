@@ -2,7 +2,9 @@ import { useState, useCallback, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ScanLine, CheckCircle2, AlertTriangle, HelpCircle, Usb } from 'lucide-react';
 import { useHidScanner } from '@/hooks/useHidScanner';
-import { useRfidResolve, type ResolveResult } from '@/hooks/useRfid';
+import { useRfidResolve, useRfidResolver, type ResolveResult } from '@/hooks/useRfid';
+import { isOnline } from '@/lib/connectivity';
+import { nuevoId } from '@/lib/offline-queue';
 import { useHerd } from '@/hooks/useAnimals';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
@@ -32,6 +34,7 @@ export function RfidScanPage() {
   const { farmId } = useParams<{ farmId: string }>();
   const navigate = useNavigate();
   const resolve = useRfidResolve();
+  const resolveLocal = useRfidResolver(farmId!);
   const { data: herd, isLoading: herdLoading, isError: herdError, refetch: refetchHerd } = useHerd(farmId!);
   const [log, setLog] = useState<ScanLog[]>([]);
   const [manual, setManual] = useState('');
@@ -52,19 +55,32 @@ export function RfidScanPage() {
       if (epc === lastEpc.current) return; // anti-doble del HID
       lastEpc.current = epc;
       setTimeout(() => (lastEpc.current = ''), 400);
-      const id = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
+      const id = nuevoId();
       try {
-        const res = await resolve.mutateAsync(epc);
-        const label = labelOf(res.animalId);
-        setLog((l) => [{ id, epc, outcome: res.outcome, animalLabel: label, at: new Date().toLocaleTimeString() }, ...l].slice(0, 30));
-        if (res.outcome === 'RESOLVED' && res.animalId && autoOpen && farmId) {
-          navigate(`/farms/${farmId}/animals/${res.animalId}`);
+        // Con señal manda el servidor (audita la lectura y dispara sus
+        // efectos). Sin señal se resuelve con lo descargado y la lectura se
+        // encola: en la manga no hay cobertura y el escaneo no puede pararse.
+        let outcome: ResolveResult['outcome'];
+        let animalId: string | null;
+        if (isOnline()) {
+          const res = await resolve.mutateAsync(epc);
+          outcome = res.outcome;
+          animalId = res.animalId;
+        } else {
+          const r = await resolveLocal(epc);
+          outcome = r.outcome;
+          animalId = r.animal?.id ?? null;
+        }
+        const label = labelOf(animalId);
+        setLog((l) => [{ id, epc, outcome, animalLabel: label, at: new Date().toLocaleTimeString() }, ...l].slice(0, 30));
+        if (outcome === 'RESOLVED' && animalId && autoOpen && farmId) {
+          navigate(`/farms/${farmId}/animals/${animalId}`);
         }
       } catch {
         setLog((l) => [{ id, epc, outcome: 'INVALID' as const, animalLabel: null, at: new Date().toLocaleTimeString() }, ...l].slice(0, 30));
       }
     },
-    [resolve, labelOf, autoOpen, farmId, navigate],
+    [resolve, resolveLocal, labelOf, autoOpen, farmId, navigate],
   );
 
   useHidScanner(handleScan, true);
