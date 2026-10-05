@@ -93,6 +93,39 @@
     --sidebar-ring: 210 40% 98%;
   }
 
+  /* ─── Tokens de la app móvil (prefijo --m-) ─────────────────────────────
+     El diseño móvil aprobado («AgroTech móvil», docs/diseno-movil) es verde
+     campo sobre menta, y el escritorio sigue en el gris neutro de shadcn. Por
+     eso no se tocan --background, --primary ni compañía: se definen variables
+     propias que solo leen las clases `m-*` (tailwind.config) y los
+     componentes de `components/mobile`, todos condicionados a `max-md`.
+     Van como canales RGB para que Tailwind pueda aplicar opacidad (bg-m-ink/10). */
+  :root {
+    --m-bg: 238 242 234;        /* fondo menta #eef2ea */
+    --m-card: 255 255 255;
+    --m-ink: 23 35 15;          /* texto #17230f */
+    --m-mut: 92 102 85;         /* secundario #5c6655 */
+    --m-linea: 227 233 220;     /* divisores #e3e9dc */
+    --m-hoja: 229 239 220;      /* fondo de íconos #e5efdc */
+    --m-hoja-ink: 47 107 31;    /* ícono #2f6b1f */
+    --m-lima: 124 193 66;       /* acción #7cc142 */
+    --m-lima-ink: 19 32 9;      /* texto sobre lima #132009 */
+    --m-noche: 36 56 30;        /* barra inferior #24381e */
+    --m-claro: 167 224 112;     /* activo de la barra #a7e070 */
+  }
+
+  /* En oscuro el menta pasa a un verde noche; el encabezado y la barra ya son
+     oscuros y se quedan igual. */
+  .dark {
+    --m-bg: 17 24 13;
+    --m-card: 27 38 21;
+    --m-ink: 232 238 226;
+    --m-mut: 169 181 160;
+    --m-linea: 42 58 34;
+    --m-hoja: 38 55 29;
+    --m-hoja-ink: 167 224 112;
+  }
+
   /* Base explícita de 16 px: las utilidades rem de Tailwind (text-sm = 0.875rem)
      cuelgan de aquí, así que dejarlo al criterio del navegador o del usuario
      descuadraba la escala de arriba. */

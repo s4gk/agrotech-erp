@@ -32,20 +32,24 @@ interface PageHeaderProps {
 /**
  * Encabezado estándar de página: ícono + título + subtítulo a la izquierda,
  * acciones a la derecha. Reemplaza los headers improvisados de cada página.
+ *
+ * En el celular el título ya va en el encabezado verde (el de la pantalla o
+ * el genérico del armazón), así que aquí se esconden el ícono y el h1 y quedan
+ * la descripción y las acciones.
  */
 export function PageHeader({ icon: Icon, title, description, actions, className }: PageHeaderProps) {
   return (
     <div className={cn('flex flex-wrap items-start justify-between gap-4', className)}>
       <div className="flex items-start gap-3 min-w-0">
         {Icon && (
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 max-md:hidden">
             <Icon className="h-6 w-6" />
           </span>
         )}
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight text-foreground">{title}</h1>
+          <h1 className="truncate text-2xl font-bold tracking-tight text-foreground max-md:hidden">{title}</h1>
           {description && (
-            <p className="mt-1 text-base text-muted-foreground md:text-sm">{description}</p>
+            <p className="mt-1 text-base text-muted-foreground max-md:mt-0 max-md:text-m-mut md:text-sm">{description}</p>
           )}
         </div>
       </div>
