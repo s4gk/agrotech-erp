@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
-import { del } from 'idb-keyval';
+import { Link } from 'react-router-dom';
 import {
   Eye,
   EyeOff,
@@ -18,14 +16,11 @@ import { UserRole } from '@agrotech/shared';
 import { useAuthStore } from '@/store/auth.store';
 import { useActiveFarm } from '@/components/layout/FarmSwitcher';
 import { useTheme } from '@/components/theme/ThemeProvider';
-import { apiClient } from '@/lib/api-client';
-import { PERSIST_CACHE_KEY } from '@/lib/query-persister';
-import { QUEUE_KEY } from '@/lib/offline-queue';
+import { useLogout } from '@/hooks/useLogout';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
-import { useConfirm } from '@/components/ui/confirm-dialog';
 import { toast } from '@/components/ui/toast';
 import { usePerfil, useActualizarPerfil, useCambiarContrasena } from '@/hooks/useProfile';
 
@@ -58,12 +53,10 @@ function mensajeDeError(e: unknown, porDefecto: string): string {
  * se hace con la sesión abierta.
  */
 export function ProfilePage() {
-  const { user, role, currentCountry, clearAuth } = useAuthStore();
+  const { user, role, currentCountry } = useAuthStore();
   const { farm } = useActiveFarm();
   const { theme, toggle: toggleTheme } = useTheme();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const confirm = useConfirm();
+  const logout = useLogout();
 
   const { data: perfil } = usePerfil();
 
@@ -72,30 +65,9 @@ export function ProfilePage() {
     [user?.firstName?.[0], user?.lastName?.[0]].filter(Boolean).join('').toUpperCase() || '?';
 
   async function handleLogout() {
-    const ok = await confirm({
-      title: 'Cerrar sesión',
-      description: 'Se cerrará la sesión en este dispositivo. Los datos guardados sin enviar se pierden.',
-      confirmLabel: 'Cerrar sesión',
-      destructive: true,
-    });
-    if (!ok) return;
-    try {
-      await apiClient.post('/auth/logout');
-    } finally {
-      clearAuth();
-      try {
-        queryClient.clear();
-      } catch {
-        /* noop */
-      }
-      try {
-        await del(PERSIST_CACHE_KEY);
-        await del(QUEUE_KEY);
-      } catch {
-        /* noop */
-      }
-      navigate('/login');
-    }
+    // El aviso de datos sin subir y la conservación de la cola viven en
+    // useLogout: un solo camino de salida para el menú y para esta pantalla.
+    await logout();
   }
 
   return (
