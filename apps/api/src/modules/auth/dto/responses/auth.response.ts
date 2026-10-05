@@ -53,6 +53,9 @@ export class LoginResponseDto {
 
   @ApiProperty({ enum: UserRole })
   role!: UserRole;
+
+  @ApiProperty({ required: false, description: 'Solo si el login pidió client=native; la web lo recibe en la cookie' })
+  refreshToken?: string;
 }
 
 // ─── POST /auth/refresh ──────────────────────────────────────────────────────
@@ -60,6 +63,9 @@ export class LoginResponseDto {
 export class RefreshResponseDto {
   @ApiProperty()
   accessToken!: string;
+
+  @ApiProperty({ required: false, description: 'El refresh rotado, solo si el token llegó en el cuerpo (app nativa)' })
+  refreshToken?: string;
 }
 
 // ─── GET /auth/mfa/status ────────────────────────────────────────────────────

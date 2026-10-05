@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
 import { useAuthStore } from '@/store/auth.store';
 import type { UserRole } from '@agrotech/shared';
 import { API_BASE } from '@/lib/api-client';
 import { necesitaElegirServidor } from '@/lib/servidor';
+import { renovarAccessToken } from '@/lib/sesion';
 
 /** Decodifica el payload de un JWT sin verificar firma (solo lectura en cliente). */
 function decodeJwt(token: string): Record<string, unknown> | null {
@@ -18,9 +18,10 @@ function decodeJwt(token: string): Record<string, unknown> | null {
 }
 
 /**
- * Rehidrata la sesión al cargar la app. La fuente de verdad es la cookie
- * httpOnly `refresh_token` (no visible para JS), así que SIEMPRE intentamos
- * renovar: si la cookie es válida quedamos autenticados; si no, limpiamos.
+ * Rehidrata la sesión al cargar la app. La fuente de verdad es el refresh
+ * token: en la web la cookie httpOnly `refresh_token` (no visible para JS), en
+ * la app nativa el almacén seguro del teléfono (lib/sesion). SIEMPRE se intenta
+ * renovar: si el token es válido quedamos autenticados; si no, limpiamos.
  * Del access token recién emitido restauramos organizationId y role (van en el
  * JWT), de modo que la sesión sobrevive aunque localStorage esté incompleto.
  */
@@ -40,14 +41,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       try {
-        const { data } = await axios.post<{ data: { accessToken: string } }>(
-          `${API_BASE}/auth/refresh`,
-          {},
-          { withCredentials: true },
-        );
+        // Web: cookie httpOnly. App nativa: token del Keychain/Keystore.
+        const accessToken = await renovarAccessToken(API_BASE);
         if (cancelled) return;
 
-        const accessToken = data.data.accessToken;
         setAccessToken(accessToken);
 
         // Restaurar org/role/email desde el JWT (sobreviven a localStorage incompleto)

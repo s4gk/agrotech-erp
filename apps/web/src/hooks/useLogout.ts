@@ -5,7 +5,8 @@ import { useAuthStore } from '@/store/auth.store';
 import { PERSIST_CACHE_KEY } from '@/lib/query-persister';
 import { flushQueue, getQueueState } from '@/lib/offline-queue';
 import { isOnline } from '@/lib/connectivity';
-import { apiClient } from '@/lib/api-client';
+import { apiClient, API_BASE } from '@/lib/api-client';
+import { cerrarSesionRemota } from '@/lib/sesion';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 
 /**
@@ -55,7 +56,8 @@ export function useLogout() {
     }
 
     try {
-      await apiClient.post('/auth/logout');
+      // En la app nativa manda (y borra) el token del almacén seguro.
+      await cerrarSesionRemota((url, body) => apiClient.post(url, body), API_BASE);
     } catch {
       /* sin señal el servidor no se entera; la sesión local se cierra igual */
     } finally {

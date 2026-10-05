@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { useAuthStore } from '@/store/auth.store';
 import { guardarServidor, servidorGuardado } from './servidor';
+import { renovarAccessToken } from './sesion';
 
 /**
  * Base del API.
@@ -103,13 +104,8 @@ apiClient.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      const { data } = await axios.post<{ data: { accessToken: string } }>(
-        `${API_BASE}/auth/refresh`,
-        {},
-        { withCredentials: true },
-      );
-
-      const newToken = data.data.accessToken;
+      // Cookie en la web, almacén seguro en la app nativa (ver lib/sesion).
+      const newToken = await renovarAccessToken(API_BASE);
       useAuthStore.getState().setAccessToken(newToken);
       refreshQueue.forEach((cb) => cb.resolve(newToken));
       refreshQueue = [];
