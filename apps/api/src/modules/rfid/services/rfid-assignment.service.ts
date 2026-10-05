@@ -192,6 +192,26 @@ export class RfidAssignmentService {
   }
 
   /** Tags actuales (activos) de un animal. */
+  /**
+   * Índice EPC → animal de las chapetas activas, para resolver el lector RFID
+   * EN EL TELÉFONO. En el brete no hay señal: preguntarle al servidor por cada
+   * animal que pasa por la manga no es una opción. Se descarga con la finca y
+   * el teléfono busca ahí; solo lo que no está se encola como lectura pendiente.
+   * Devuelve lo mínimo (dos ids) porque viaja entero a IndexedDB.
+   */
+  async tagIndex(organizationId: string, farmId?: string) {
+    const rows = await this.prisma.rfidAssignment.findMany({
+      where: {
+        organizationId,
+        removedAt: null,
+        tag: { status: 'ACTIVE' },
+        ...(farmId ? { animal: { farmId } } : {}),
+      },
+      select: { animalId: true, tag: { select: { epc: true } } },
+    });
+    return rows.map((r) => ({ epc: r.tag.epc, animalId: r.animalId }));
+  }
+
   async animalTags(organizationId: string, animalId: string) {
     return this.prisma.rfidAssignment.findMany({
       where: { organizationId, animalId, removedAt: null },

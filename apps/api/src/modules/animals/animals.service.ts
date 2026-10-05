@@ -36,6 +36,14 @@ export class AnimalsService {
   async create(farmId: string, organizationId: string, dto: CreateAnimalDto) {
     await this.assertFarmAccess(farmId, organizationId);
 
+    // Alta con id del cliente que ya existe: es el reintento de la cola
+    // offline (o el mismo animal apuntado dos veces desde el teléfono). Se
+    // devuelve el que hay en vez de chocar con la clave primaria.
+    if (dto.id) {
+      const previo = await this.prisma.animal.findFirst({ where: { id: dto.id, organizationId } });
+      if (previo) return previo;
+    }
+
     const initialStatus = this.getInitialStatus(dto.sex);
 
     return this.prisma.animal.create({
@@ -140,11 +148,20 @@ export class AnimalsService {
   async update(id: string, organizationId: string, dto: Partial<CreateAnimalDto>) {
     await this.findOne(id, organizationId);
 
+    // `Partial<CreateAnimalDto>` se borra en tiempo de ejecución y el
+    // ValidationPipe no lo valida: el cuerpo llega tal cual. Se quitan a mano
+    // las claves que nunca se cambian por aquí (la identidad y el tenant); si
+    // no, un PATCH podía reescribir el id o mover el animal de organización.
+    const { id: _id, organizationId: _org, farmId: _farm, ...cambios } = dto as Partial<CreateAnimalDto> & {
+      organizationId?: unknown;
+      farmId?: unknown;
+    };
+
     return this.prisma.animal.update({
       where: { id },
       data: {
-        ...dto,
-        birthDate: dto.birthDate ? new Date(dto.birthDate) : undefined,
+        ...cambios,
+        birthDate: cambios.birthDate ? new Date(cambios.birthDate) : undefined,
       },
     });
   }

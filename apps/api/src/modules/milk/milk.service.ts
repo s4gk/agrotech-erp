@@ -36,9 +36,18 @@ export class MilkService {
     if (!farm) throw new NotFoundException('Finca no encontrada');
 
     const sessionDate = dayOnly(new Date(dto.sessionDate));
+
+    // Turno abierto en el teléfono (id del cliente). Si ya subió, es un
+    // reintento: se devuelve el mismo.
+    if (dto.id) {
+      const previo = await this.prisma.milkingSession.findFirst({ where: { id: dto.id, organizationId } });
+      if (previo) return previo;
+    }
+
     try {
       return await this.prisma.milkingSession.create({
         data: {
+          ...(dto.id ? { id: dto.id } : {}),
           organizationId,
           farmId: dto.farmId,
           sessionDate,
@@ -53,6 +62,16 @@ export class MilkService {
       });
     } catch (e: any) {
       if (e.code === 'P2002') {
+        // Sin señal, dos ordeñadores pueden abrir el mismo turno cada uno en
+        // su teléfono. Al subir, el segundo NO es un error: se le devuelve el
+        // turno que ya existe y la cola reescribe sus litros hacia ese id
+        // (ver offline-queue). Desde escritorio (sin id) se sigue avisando.
+        if (dto.id) {
+          const existente = await this.prisma.milkingSession.findFirst({
+            where: { organizationId, farmId: dto.farmId, sessionDate, shift: dto.shift },
+          });
+          if (existente) return existente;
+        }
         throw new BadRequestException('Ya existe una sesión para esa finca, fecha y turno');
       }
       throw e;

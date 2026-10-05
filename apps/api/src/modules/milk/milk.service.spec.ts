@@ -210,3 +210,56 @@ describe('MilkService.patchRecords', () => {
     expect(res).toMatchObject({ created: 1, updated: 1, unchanged: 1 });
   });
 });
+
+// ─── Abrir turno sin señal ───────────────────────────────────────────────────
+// El turno se abre en el teléfono con un id propio y los litros se encolan
+// colgados de él. Al subir: el reintento devuelve el mismo turno, y si otro
+// ordeñador ya abrió ese turno, se devuelve el suyo (la cola reescribe los litros).
+describe('MilkService.openSession con id del cliente', () => {
+  const ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const dto = { id: ID, farmId: 'farm-1', sessionDate: '2026-10-05', shift: 'AM' } as any;
+
+  function prismaTurno() {
+    const prisma = buildPrisma() as any;
+    prisma.farm = { findFirst: jest.fn().mockResolvedValue({ id: 'farm-1' }) };
+    prisma.milkingSession.create = jest.fn(async ({ data }: any) => data);
+    return prisma;
+  }
+
+  it('crea el turno con el id del teléfono', async () => {
+    const prisma = prismaTurno();
+    prisma.milkingSession.findFirst.mockResolvedValue(null);
+    const service = await createService(prisma);
+    const out: any = await service.openSession(ORG, dto);
+    expect(out.id).toBe(ID);
+  });
+
+  it('reintento: si ese id ya subió, devuelve el mismo turno', async () => {
+    const prisma = prismaTurno();
+    prisma.milkingSession.findFirst.mockResolvedValueOnce({ id: ID, status: 'OPEN' });
+    const service = await createService(prisma);
+    const out: any = await service.openSession(ORG, dto);
+    expect(out.id).toBe(ID);
+    expect(prisma.milkingSession.create).not.toHaveBeenCalled();
+  });
+
+  it('turno ya abierto por otro: devuelve el existente en vez de error', async () => {
+    const prisma = prismaTurno();
+    prisma.milkingSession.findFirst
+      .mockResolvedValueOnce(null) // no existe con ese id
+      .mockResolvedValueOnce({ id: 'ses-del-otro', status: 'OPEN' }); // sí por finca/fecha/turno
+    prisma.milkingSession.create.mockRejectedValue({ code: 'P2002' });
+    const service = await createService(prisma);
+    const out: any = await service.openSession(ORG, dto);
+    expect(out.id).toBe('ses-del-otro');
+  });
+
+  it('desde escritorio (sin id) el turno duplicado sigue siendo un error', async () => {
+    const prisma = prismaTurno();
+    prisma.milkingSession.create.mockRejectedValue({ code: 'P2002' });
+    const service = await createService(prisma);
+    await expect(service.openSession(ORG, { ...dto, id: undefined })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+});

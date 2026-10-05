@@ -531,3 +531,51 @@ describe('AnimalsService', () => {
     });
   });
 });
+
+// ─── Alta con id del cliente (cola offline) ──────────────────────────────────
+// El teléfono genera el id del animal apuntado sin señal para poder encolar su
+// pesaje detrás. Al subir, el reintento no puede chocar ni duplicar.
+describe('AnimalsService.create con id del cliente', () => {
+  const ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+  it('usa el id del cliente al crear', async () => {
+    const prisma = buildPrisma() as any;
+    prisma.farm.findFirst.mockResolvedValue({ id: FARM });
+    prisma.animal.findFirst.mockResolvedValue(null);
+    prisma.animal.create = jest.fn(async ({ data }: any) => data);
+    const service = await createService(prisma);
+
+    const out: any = await service.create(FARM, ORG, { id: ID, sex: AnimalSex.FEMALE, name: 'Lucera' } as any);
+    expect(out.id).toBe(ID);
+    expect(prisma.animal.findFirst).toHaveBeenCalledWith({ where: { id: ID, organizationId: ORG } });
+  });
+
+  it('si el id ya existe en la organización, devuelve ese animal sin crear otro', async () => {
+    const prisma = buildPrisma() as any;
+    prisma.farm.findFirst.mockResolvedValue({ id: FARM });
+    prisma.animal.findFirst.mockResolvedValue({ id: ID, name: 'Lucera' });
+    prisma.animal.create = jest.fn();
+    const service = await createService(prisma);
+
+    const out: any = await service.create(FARM, ORG, { id: ID, sex: AnimalSex.FEMALE } as any);
+    expect(out).toEqual({ id: ID, name: 'Lucera' });
+    expect(prisma.animal.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('AnimalsService.update', () => {
+  it('no deja cambiar id, organización ni finca por PATCH', async () => {
+    const prisma = buildPrisma() as any;
+    prisma.animal.findFirst.mockResolvedValue({ id: 'a1', farmId: FARM, photos: [] });
+    const service = await createService(prisma);
+
+    await service.update('a1', ORG, {
+      id: 'otro', organizationId: 'org-ajena', farmId: 'finca-ajena', name: 'Nueva',
+    } as any);
+    const data = prisma.animal.update.mock.calls[0][0].data;
+    expect(data).toMatchObject({ name: 'Nueva' });
+    expect(data).not.toHaveProperty('id');
+    expect(data).not.toHaveProperty('organizationId');
+    expect(data).not.toHaveProperty('farmId');
+  });
+});

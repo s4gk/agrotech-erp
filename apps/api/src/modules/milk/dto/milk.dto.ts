@@ -17,6 +17,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { MilkingShift, MilkingMethod, MilkDiscardReason } from '@agrotech/shared';
 
 export class OpenSessionDto {
+  /**
+   * Id generado en el teléfono: permite abrir el turno SIN señal y colgarle
+   * los litros en la cola antes de que el servidor lo conozca.
+   */
+  @ApiPropertyOptional({ description: 'UUID generado en el cliente (turno abierto sin señal)' })
+  @IsOptional() @IsUUID('4') id?: string;
+
   @ApiProperty() @IsUUID() farmId!: string;
 
   @ApiProperty({ example: '2026-06-01' }) @IsDateString() sessionDate!: string;

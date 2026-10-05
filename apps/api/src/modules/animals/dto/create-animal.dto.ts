@@ -6,6 +6,15 @@ import { ApiProperty } from '@nestjs/swagger';
 import { AnimalSex, FemaleAnimalStatus, MaleAnimalStatus } from '@agrotech/shared';
 
 export class CreateAnimalDto {
+  /**
+   * Id generado en el teléfono cuando el alta se apunta sin señal: así el
+   * pesaje o la vacuna del animal recién apuntado pueden encolarse detrás,
+   * colgados de ese id, antes de que el servidor lo conozca.
+   */
+  @ApiProperty({ required: false, description: 'UUID generado en el cliente (alta sin señal)' })
+  @IsOptional() @IsUUID('4')
+  id?: string;
+
   @ApiProperty({ example: 'CO-123456789', required: false })
   @IsOptional() @IsString() @MaxLength(50)
   officialTag?: string;

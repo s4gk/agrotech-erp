@@ -100,6 +100,13 @@ export class RfidController {
     return this.assignments.replace(user.organizationId, tagId, dto, user.sub);
   }
 
+  @Get('tags/index')
+  @ApiOperation({ summary: 'Índice EPC → animal de las chapetas activas (resolución en el teléfono, sin señal)' })
+  tagIndex(@CurrentUser() user: JwtPayload, @Query('farmId') farmId?: string) {
+    if (farmId && !/^[0-9a-f-]{36}$/i.test(farmId)) throw new BadRequestException('farmId inválido');
+    return this.assignments.tagIndex(user.organizationId, farmId);
+  }
+
   @Get('animals/:animalId/tags')
   @ApiOperation({ summary: 'Tags activos de un animal' })
   @ApiOkResponse({ type: RfidAssignmentResponseDto, isArray: true })
