@@ -355,7 +355,9 @@ function TareasMovil({
     <>
       {tareas.map((t) => {
         const vencida = isOverdue(t);
-        const fecha = t.dueDate ? diaMes(new Date(t.dueDate)) : null;
+        // slice: la fecha límite es un día, no un instante; con new Date() en
+        // Bogotá la medianoche UTC caía en el día anterior.
+        const fecha = t.dueDate ? diaMes(t.dueDate.slice(0, 10)) : null;
         return (
           <div key={t.id} className="flex items-center gap-2 rounded-[20px] bg-m-card py-2 pl-1.5 pr-1 text-m-ink shadow-m-card">
             {t.status === 'DONE' ? (

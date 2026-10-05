@@ -52,7 +52,8 @@ const CATEGORIAS: { value: Categoria; label: string }[] = [
   { value: 'rfid', label: 'RFID' },
 ];
 
-const fechaCorta = (iso: string) => diaMes(iso.length === 10 ? iso : new Date(iso));
+/** La fecha límite es un día, no un instante: se lee la parte de fecha tal cual. */
+const fechaCorta = (iso: string) => diaMes(iso.slice(0, 10));
 
 function daysUntil(iso: string): number {
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
