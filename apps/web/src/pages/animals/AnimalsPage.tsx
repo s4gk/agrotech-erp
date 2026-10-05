@@ -1,7 +1,7 @@
 import { useRef, useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Beef, Plus } from 'lucide-react';
+import { Beef, ChevronRight, Plus, Radio, Search, SlidersHorizontal } from 'lucide-react';
 import { useHerd } from '@/hooks/useAnimals';
 import { usePaddocks } from '@/hooks/usePaddocks';
 import { useBatches, useBatch } from '@/hooks/useBatches';
@@ -12,11 +12,15 @@ import {
   STATUS_COLORS,
   type Animal,
 } from '@/types/animal.types';
-import { animalTag, animalWeightKg, formatAge } from '@/lib/animals';
+import { animalTag, animalWeightKg, formatAge, isLactating } from '@/lib/animals';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { LoadingScreen } from '@/components/ui/loading';
+import { useActiveFarm } from '@/components/layout/FarmSwitcher';
+import { HeroBar, HeroLink, MobileHero, heroMuted } from '@/components/mobile/hero';
+import { FilterChips, MPill, TagBlock } from '@/components/mobile/surfaces';
+import { cn } from '@/lib/utils';
 
 const ALL_STATUS_OPTIONS = [
   ...Object.entries(FEMALE_STATUS_LABELS).map(([v, l]) => ({ value: v, label: l })),
@@ -142,9 +146,80 @@ export function AnimalsPage() {
   const virtualItems = virtualizer.getVirtualItems();
   const hasFilters = !!(debouncedSearch || sex || status || paddockId || batchId);
 
+  // ── Celular: pastillas rápidas sobre los mismos filtros de escritorio ──
+  // «Hembras», «Machos» y «Sin potrero» son atajos de los selects de abajo; el
+  // resto (lote, estado, un potrero en particular) sigue en «Más filtros».
+  const { farm } = useActiveFarm();
+  const [showFilters, setShowFilters] = useState(false);
+  const chip = paddockId === SIN_POTRERO ? SIN_POTRERO : sex || 'TODOS';
+  const total = herd ?? [];
+  const chipOptions = [
+    { value: 'TODOS', label: 'Todos' },
+    { value: 'FEMALE', label: 'Hembras', count: total.filter((a) => a.sex === 'FEMALE').length },
+    { value: 'MALE', label: 'Machos', count: total.filter((a) => a.sex === 'MALE').length },
+    { value: SIN_POTRERO, label: 'Sin potrero', count: total.filter((a) => !a.paddock).length },
+  ];
+  function pickChip(v: string) {
+    setSex(v === 'FEMALE' || v === 'MALE' ? v : '');
+    setPaddockId(v === SIN_POTRERO ? SIN_POTRERO : '');
+  }
+  const extraFilters = [status, batchId, paddockId && paddockId !== SIN_POTRERO].filter(Boolean).length;
+
   return (
-    <PageContainer>
+    <>
+      <MobileHero>
+        <HeroBar
+          eyebrow={farm?.name}
+          size="lg"
+          title={
+            <>
+              Animales{' '}
+              {herd && (
+                <span className={cn('font-medium', heroMuted)}>
+                  · {hasFilters ? `${animals.length} de ${herd.length}` : herd.length}
+                </span>
+              )}
+            </>
+          }
+          actions={
+            <HeroLink to={`/farms/${farmId}/rfid/scan`} aria-label="Buscar con lector RFID">
+              <Radio className="h-5 w-5" />
+            </HeroLink>
+          }
+        />
+        <label className="flex h-[52px] items-center gap-2.5 rounded-full border border-white/20 bg-white/[0.12] px-4">
+          <Search className="h-5 w-5 shrink-0 opacity-80" aria-hidden />
+          <input
+            type="search"
+            placeholder="Chapeta o nombre"
+            aria-label="Buscar animal"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="min-w-0 flex-1 border-0 bg-transparent text-base text-m-hero outline-none placeholder:text-m-hero/60"
+          />
+        </label>
+        {isFetching && <p className={cn('-mt-2 text-sm', heroMuted)}>Actualizando…</p>}
+      </MobileHero>
+
+      {/* Fuera del PageContainer: dentro, aunque ocultos, empujarían el
+          escritorio con el space-y del contenedor. */}
+      <div className="mb-1 flex flex-col gap-1 md:hidden">
+        <FilterChips label="Filtrar animales" options={chipOptions} value={chip} onChange={pickChip} />
+        <button
+          type="button"
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+          className="inline-flex h-11 items-center gap-2 self-start px-1 text-sm font-medium text-m-mut"
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          {showFilters ? 'Menos filtros' : 'Más filtros'}
+          {extraFilters > 0 && <MPill tone="lima">{extraFilters}</MPill>}
+        </button>
+      </div>
+
+    <PageContainer className="max-md:space-y-4">
       <PageHeader
+        className="max-md:hidden"
         icon={Beef}
         title="Animales"
         description={
@@ -169,14 +244,15 @@ export function AnimalsPage() {
         }
       />
 
-      {/* Filtros */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      {/* Filtros. En el celular la búsqueda va en el encabezado verde y el
+          resto se despliega con «Más filtros». */}
+      <div className={cn('grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5', !showFilters && 'max-md:hidden')}>
         <Input
           type="text"
           placeholder="Buscar por chapeta o nombre..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="lg:col-span-1"
+          className="max-md:hidden lg:col-span-1"
         />
         <Select value={paddockId} onChange={(e) => setPaddockId(e.target.value)} aria-label="Potrero">
           <option value="">Todos los potreros</option>
@@ -209,7 +285,7 @@ export function AnimalsPage() {
       </div>
 
       {/* Encabezado de la tabla: solo en pantalla ancha; en el celular son tarjetas */}
-      <div className="rounded-xl border border-border bg-card">
+      <div className="rounded-xl border border-border bg-card max-md:rounded-[22px] max-md:border-transparent max-md:bg-m-card max-md:py-1 max-md:shadow-m-card">
         <div
           className={`hidden ${COLS} rounded-t-xl border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:grid`}
         >
@@ -252,7 +328,7 @@ export function AnimalsPage() {
                   data-index={virtualRow.index}
                   ref={virtualizer.measureElement}
                   onClick={() => navigate(`/farms/${farmId}/animals/${animal.id}`)}
-                  className="absolute inset-x-0 top-0 cursor-pointer border-b border-border/60 transition-colors last:border-0 hover:bg-muted/50"
+                  className="absolute inset-x-0 top-0 cursor-pointer border-b border-border/60 transition-colors last:border-0 hover:bg-muted/50 max-md:inset-x-3.5 max-md:border-m-bg max-md:hover:bg-transparent"
                   style={{ transform: `translateY(${virtualRow.start - margin}px)` }}
                 >
                   <AnimalRow animal={animal} />
@@ -263,6 +339,7 @@ export function AnimalsPage() {
         )}
       </div>
     </PageContainer>
+    </>
   );
 }
 
@@ -279,26 +356,22 @@ function AnimalRow({ animal }: { animal: Animal }) {
 
   return (
     <>
-      {/* Móvil */}
-      <div className="flex flex-col gap-1.5 px-4 py-3 md:hidden">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-base font-semibold text-foreground">{animalTag(animal)}</span>
-          <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${getStatusColor(animal)}`}
-          >
-            {getStatusLabel(animal)}
+      {/* Móvil: la chapeta en bloque, que es lo que se lee de lejos; en lima
+          si la vaca está en ordeño. */}
+      <div className="flex min-h-16 items-center gap-3 py-2.5 text-m-ink md:hidden">
+        <TagBlock lima={isLactating(animal)}>
+          <span className="max-w-24 truncate">{animalTag(animal)}</span>
+        </TagBlock>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{animal.name ?? animalTag(animal)}</span>
+          <span className="block truncate text-sm text-m-mut">
+            {[animal.breed, animal.sex === 'FEMALE' ? 'Hembra' : 'Macho', animal.paddock?.name]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
-        </div>
-        {(animal.name || animal.breed) && (
-          <p className="truncate text-sm text-muted-foreground">
-            {[animal.name, animal.breed].filter(Boolean).join(' · ')}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span>{edad}</span>
-          <span>{pesoTxt}</span>
-          <span className="truncate">{potrero}</span>
-        </div>
+        </span>
+        {isLactating(animal) && <MPill tone="ok">{getStatusLabel(animal)}</MPill>}
+        <ChevronRight className="h-5 w-5 shrink-0 text-m-mut" aria-hidden />
       </div>
 
       {/* Tablet y escritorio */}

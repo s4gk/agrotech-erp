@@ -102,13 +102,13 @@ for (const [nombre, ruta] of RUTAS) {
 }
 
 if (quiere('ficha')) {
+  // La primera vaca de la lista (las filas son clicables, no enlaces). Se
+  // busca una hembra en ordeño si hay, que es la que muestra más cosas.
   await ir(`/farms/${farmId}/animals`);
-  const enlace = page.locator(`a[href^="/farms/${farmId}/animals/"]`).filter({ hasNotText: /nuevo/i }).first();
-  const href = await enlace.getAttribute('href').catch(() => null);
-  if (href) {
-    await ir(href);
-    await foto('ficha');
-  }
+  await page.locator('[data-index="0"]').click();
+  await page.waitForURL(/\/animals\/[^/]+$/, { timeout: 10000 });
+  await esperar();
+  await foto('ficha');
 }
 
 if (ANCHO < 768 && quiere('mas')) {
