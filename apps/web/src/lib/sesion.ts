@@ -150,6 +150,35 @@ export async function cerrarSesionRemota(
   }
 }
 
+/**
+ * Login con el opt-in nativo, tolerante a un API anterior a esta rama.
+ *
+ * El API viejo valida con forbidNonWhitelisted y contesta 400 «property client
+ * should not exist»: la app nativa no podría ni entrar contra un servidor sin
+ * actualizar. En ese caso se reintenta sin el campo (sesión por cookie, la de
+ * antes: entra, aunque en iOS la sesión no sobreviva a cerrar la app).
+ */
+export async function loginNativoTolerante<T>(
+  post: (url: string, body: unknown) => Promise<T>,
+  datos: Record<string, unknown>,
+): Promise<T> {
+  const extra = extraLogin();
+  try {
+    return await post('/auth/login', { ...datos, ...extra });
+  } catch (err) {
+    if (extra.client && apiSinLoginNativo(err)) return post('/auth/login', datos);
+    throw err;
+  }
+}
+
+function apiSinLoginNativo(err: unknown): boolean {
+  const e = err as { response?: { status?: number; data?: { message?: unknown } } };
+  if (e?.response?.status !== 400) return false;
+  const m = e.response.data?.message;
+  const texto = Array.isArray(m) ? m.join(' ') : String(m ?? '');
+  return /property client should not exist/.test(texto);
+}
+
 /** Solo para tests: olvidar una renovación en curso. */
 export function _reiniciarParaTests(): void {
   enCurso = null;

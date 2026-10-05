@@ -128,4 +128,26 @@ describe('app nativa (almacén seguro)', () => {
     await s.cerrarSesionRemota(enviar, BASE);
     expect(enviar).toHaveBeenCalledWith('/auth/logout', {});
   });
+
+  it('login contra un API viejo (400 «client should not exist») reintenta sin el campo', async () => {
+    nativa(true);
+    const s = await cargar();
+    const enviar = vi
+      .fn()
+      .mockRejectedValueOnce({ response: { status: 400, data: { message: ['property client should not exist'] } } })
+      .mockResolvedValueOnce({ ok: 1 });
+
+    await expect(s.loginNativoTolerante(enviar, { email: 'a', password: 'b' })).resolves.toEqual({ ok: 1 });
+    expect(enviar).toHaveBeenNthCalledWith(1, '/auth/login', { email: 'a', password: 'b', client: 'native' });
+    expect(enviar).toHaveBeenNthCalledWith(2, '/auth/login', { email: 'a', password: 'b' });
+  });
+
+  it('otros 400 (contraseña corta) no se reintentan', async () => {
+    nativa(true);
+    const s = await cargar();
+    const err = { response: { status: 400, data: { message: ['password must be longer'] } } };
+    const enviar = vi.fn().mockRejectedValue(err);
+    await expect(s.loginNativoTolerante(enviar, {})).rejects.toBe(err);
+    expect(enviar).toHaveBeenCalledTimes(1);
+  });
 });

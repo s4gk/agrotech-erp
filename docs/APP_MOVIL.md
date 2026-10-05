@@ -338,5 +338,7 @@ externos). Avisa si la dirección es `http` (el iPhone no se conecta),
 
 Recordatorio: el API de producción necesita esta rama desplegada (con la
 migración `20261006100000_device_tokens` aplicada) para que el login nativo
-devuelva el refresh en el cuerpo. Con el API viejo, la app nativa entra pero
-la sesión no sobrevive a cerrar la app (no recibe token que guardar).
+devuelva el refresh en el cuerpo. El API viejo rechaza `client` con 400
+(«property client should not exist», comprobado contra :3000): la app lo
+detecta y entra sin él, por cookie como antes, así que entra, pero en iOS la
+sesión no sobrevive a cerrar la app hasta desplegar el API nuevo.

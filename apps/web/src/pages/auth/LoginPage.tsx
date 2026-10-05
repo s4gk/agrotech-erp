@@ -19,7 +19,7 @@ import axios from 'axios';
 import { API_BASE, apiClient, fijarServidor, servidorPersonalizado } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth.store';
 import { necesitaElegirServidor } from '@/lib/servidor';
-import { extraLogin, guardarRefresh } from '@/lib/sesion';
+import { guardarRefresh, loginNativoTolerante } from '@/lib/sesion';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
 
@@ -220,7 +220,7 @@ function LoginForm() {
     mutationFn: async (data: FormData) => {
       // En la app nativa se pide el refresh en el cuerpo y se guarda en el
       // Keychain/Keystore antes de dar el login por hecho (ver lib/sesion).
-      const res = await apiClient.post<{ data: LoginData }>('/auth/login', { ...data, ...extraLogin() });
+      const res = await loginNativoTolerante((url, body) => apiClient.post<{ data: LoginData }>(url, body), data);
       const rt = res.data.data.refreshToken;
       if (rt) await guardarRefresh(API_BASE, rt);
       return res;
