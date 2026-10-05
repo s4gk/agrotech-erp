@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
 export type BatchType = 'FATTENING' | 'REPRODUCTIVE' | 'MILKING' | 'SANITARY' | 'QUARANTINE';
@@ -54,7 +54,12 @@ const get = <T,>(url: string) => apiClient.get<{ data: T }>(url).then((r) => r.d
 const getList = <T,>(url: string) => apiClient.get<{ data: { data: T[]; meta: unknown } }>(url).then((r) => r.data.data.data);
 
 export function useBatches(farmId?: string, type?: string) {
-  return useQuery({
+  return useQuery(batchesQuery(farmId, type));
+}
+
+/** Opciones exportadas para que «Descargar finca» llene la misma caché. */
+export function batchesQuery(farmId?: string, type?: string) {
+  return queryOptions({
     queryKey: ['batches', farmId, type],
     queryFn: () =>
       getList<Batch>(`/batches?${farmId ? `farmId=${farmId}` : ''}${type ? `&type=${type}` : ''}`),
@@ -63,7 +68,12 @@ export function useBatches(farmId?: string, type?: string) {
 }
 
 export function useBatch(batchId: string | null) {
-  return useQuery({
+  return useQuery(batchQuery(batchId));
+}
+
+/** Lote con sus animales (lo que espera el inventario por lote). */
+export function batchQuery(batchId: string | null) {
+  return queryOptions({
     queryKey: ['batch', batchId],
     queryFn: () => get<BatchDetail>(`/batches/${batchId}`),
     enabled: !!batchId,

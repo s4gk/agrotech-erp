@@ -19,6 +19,7 @@ import { UserMenu } from '@/components/layout/UserMenu';
 import { NAV_GROUPS, visibleItems, type NavItem } from '@/components/layout/nav-groups';
 import { MobileChromeProvider } from '@/components/mobile/mobile-chrome';
 import { FallbackHero, mobileTabFor } from '@/components/mobile/FallbackHero';
+import { useQueueState } from '@/hooks/useOfflineQueue';
 
 /** Grupos abiertos la primera vez: lo del día y el hato. El resto se despliega. */
 const DEFAULT_OPEN_GROUPS = ['hoy', 'hato'];
@@ -205,6 +206,10 @@ function MobileTabBar({ farmId }: { farmId: string | null }) {
   const [quickOpen, setQuickOpen] = useState(false);
   const { pathname } = useLocation();
   const active = mobileTabFor(pathname);
+  // «Trabajo sin señal» vive en Más: un punto ahí avisa, sin gritar, que hay
+  // cosas apuntadas por subir (lima) o que el servidor rechazó (rojo).
+  const { pending, failed } = useQueueState();
+  const porSubir = pending + failed;
 
   const tabClass = (on: boolean) =>
     cn(
@@ -245,8 +250,24 @@ function MobileTabBar({ farmId }: { farmId: string | null }) {
           <Receipt className="h-5 w-5" />
           Plata
         </Link>
-        <Link to="/mas" className={tabClass(active === 'mas')} aria-current={active === 'mas' ? 'page' : undefined}>
-          <MoreHorizontal className="h-5 w-5" />
+        <Link
+          to="/mas"
+          className={tabClass(active === 'mas')}
+          aria-current={active === 'mas' ? 'page' : undefined}
+          aria-label={porSubir ? `Más, ${porSubir} por subir${failed ? `, ${failed} con error` : ''}` : undefined}
+        >
+          <span className="relative">
+            <MoreHorizontal className="h-5 w-5" />
+            {porSubir > 0 && (
+              <span
+                data-testid="mas-por-subir"
+                className={cn(
+                  'absolute -right-1.5 -top-1 h-2.5 w-2.5 rounded-full ring-2 ring-m-noche',
+                  failed ? 'bg-[#f04438]' : 'bg-m-lima',
+                )}
+              />
+            )}
+          </span>
           Más
         </Link>
       </nav>

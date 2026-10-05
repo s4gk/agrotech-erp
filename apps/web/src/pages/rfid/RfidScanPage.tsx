@@ -2,7 +2,11 @@ import { useState, useCallback, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ScanLine, CheckCircle2, AlertTriangle, HelpCircle, Usb, Radio, CloudOff, ChevronRight, Tag } from 'lucide-react';
 import { useHidScanner } from '@/hooks/useHidScanner';
-import { useRfidResolve, useRfidResolver, type ResolveResult } from '@/hooks/useRfid';
+import { useRfidResolve, useRfidResolver, useRfidTagIndex, type ResolveResult } from '@/hooks/useRfid';
+import { useQueueState } from '@/hooks/useOfflineQueue';
+import { resolverEpcLocal } from '@/lib/rfid-local';
+import { PesajeEnSerie, type LecturaPesaje } from '@/pages/rfid/PesajeEnSerie';
+import { InventarioRfid, useInventario } from '@/pages/rfid/InventarioRfid';
 import { isOnline } from '@/lib/connectivity';
 import { nuevoId } from '@/lib/offline-queue';
 import { useHerd } from '@/hooks/useAnimals';
@@ -28,6 +32,21 @@ interface ScanLog {
   at: string;
 }
 
+/** Modos del lector en el celular (maqueta Rfid.dc.html). El escritorio solo identifica. */
+type Modo = 'identificar' | 'pesaje' | 'inventario';
+
+const MODOS: { value: Modo; label: string }[] = [
+  { value: 'identificar', label: 'Identificar' },
+  { value: 'pesaje', label: 'Pesaje' },
+  { value: 'inventario', label: 'Inventario' },
+];
+
+const AYUDA_MODO: Record<Modo, string> = {
+  identificar: 'Acerque el lector a la oreja del animal',
+  pesaje: 'Lea la chapeta y escriba el peso',
+  inventario: 'Pase el lector por los animales',
+};
+
 const OUTCOME_BADGE: Record<ResolveResult['outcome'], { variant: BadgeProps['variant']; label: string }> = {
   RESOLVED: { variant: 'success', label: 'Animal encontrado' },
   UNKNOWN_TAG: { variant: 'danger', label: 'Tag desconocido' },
@@ -45,6 +64,12 @@ export function RfidScanPage() {
   const [log, setLog] = useState<ScanLog[]>([]);
   const [manual, setManual] = useState('');
   const [autoOpen, setAutoOpen] = useState(true);
+  const [modo, setModo] = useState<Modo>('identificar');
+  const [lecturaPesaje, setLecturaPesaje] = useState<LecturaPesaje | null>(null);
+  const inv = useInventario();
+  const { data: tagIndex } = useRfidTagIndex(farmId);
+  const cola = useQueueState();
+  const porSubir = cola.pending + cola.failed;
   const lastEpc = useRef('');
 
   const labelOf = useCallback(
@@ -62,6 +87,22 @@ export function RfidScanPage() {
       lastEpc.current = epc;
       setTimeout(() => (lastEpc.current = ''), 400);
       const id = nuevoId();
+      if (modo === 'inventario') {
+        // Solo con lo descargado y sin encolar cada lectura: en un potrero el
+        // lector lee la misma oreja muchas veces y cien animales llenarían la
+        // cola de lecturas. El conteo guardado es el registro de lo que pasó.
+        inv.registrar(epc, resolverEpcLocal(epc, herd ?? [], tagIndex ?? [])?.id ?? null);
+        return;
+      }
+      if (modo === 'pesaje') {
+        try {
+          const r = await resolveLocal(epc);
+          setLecturaPesaje({ clave: id, epc, animal: r.animal });
+        } catch {
+          setLecturaPesaje({ clave: id, epc, animal: null });
+        }
+        return;
+      }
       try {
         // Con señal manda el servidor (audita la lectura y dispara sus
         // efectos). Sin señal se resuelve con lo descargado y la lectura se
@@ -86,7 +127,7 @@ export function RfidScanPage() {
         setLog((l) => [{ id, epc, outcome: 'INVALID' as const, animalLabel: null, at: new Date().toLocaleTimeString() }, ...l].slice(0, 30));
       }
     },
-    [resolve, resolveLocal, labelOf, autoOpen, farmId, navigate],
+    [resolve, resolveLocal, labelOf, autoOpen, farmId, navigate, modo, inv, herd, tagIndex],
   );
 
   useHidScanner(handleScan, true);
@@ -107,7 +148,16 @@ export function RfidScanPage() {
           back={true}
           title="Escanear chapetas"
           actions={
-            !online ? (
+            porSubir > 0 ? (
+              // Lo que se apuntó sin señal y falta subir: en la manga es lo
+              // primero que se pregunta antes de irse del corral.
+              <Link to="/pendientes" data-testid="rfid-por-subir" className="shrink-0">
+                <MPill className="bg-[rgba(255,216,138,.16)] text-[#ffd88a]">
+                  <CloudOff className="h-4 w-4" />
+                  {porSubir} por subir
+                </MPill>
+              </Link>
+            ) : !online ? (
               <MPill className="bg-[rgba(255,216,138,.16)] text-[#ffd88a]">
                 <CloudOff className="h-4 w-4" />
                 Sin señal
@@ -116,6 +166,9 @@ export function RfidScanPage() {
           }
         />
         <div className="flex flex-col items-center gap-3.5 pt-2">
+          {/* Al pesar o contar, el blanco grande se achica: lo que se mira es
+              el campo del peso o la cuenta, y tienen que quedar a la vista. */}
+          {modo === 'identificar' ? (
           <div className="flex h-[210px] w-[210px] items-center justify-center rounded-full border border-white/[0.14]">
             <div className="flex h-40 w-40 items-center justify-center rounded-full border border-m-claro/35 bg-white/[0.07]">
               <div
@@ -128,14 +181,38 @@ export function RfidScanPage() {
               </div>
             </div>
           </div>
+          ) : (
+            <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full border border-m-claro/35 bg-white/[0.07]">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-m-lima text-m-lima-ink shadow-[0_0_0_8px_rgba(124,193,66,.18)]">
+                <Radio className="h-7 w-7" />
+              </div>
+            </div>
+          )}
           <div className="text-center" aria-live="polite">
             <div className="text-2xl font-semibold leading-[30px]">
               {resolve.isPending ? 'Buscando…' : 'Listo para escanear'}
             </div>
-            <div className={cn('text-sm', heroMuted)}>Acerque el lector a la oreja del animal</div>
+            <div className={cn('text-sm', heroMuted)}>{AYUDA_MODO[modo]}</div>
           </div>
-          {/* En vez de los modos de la maqueta (pesaje, inventario), que la
-              lectura todavía no tiene: lo que sí existe, abrir la ficha sola. */}
+          <div role="tablist" aria-label="Modo del lector" className="flex gap-2">
+            {MODOS.map((m) => (
+              <button
+                key={m.value}
+                type="button"
+                role="tab"
+                aria-selected={modo === m.value}
+                onClick={() => setModo(m.value)}
+                className={cn(
+                  'inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold',
+                  modo === m.value ? 'bg-m-lima text-m-lima-ink' : 'bg-white/[0.12] text-m-hero',
+                )}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          {/* Solo al identificar: abrir la ficha sola o solo anotar. */}
+          {modo === 'identificar' && (
           <button
             type="button"
             role="switch"
@@ -148,11 +225,21 @@ export function RfidScanPage() {
           >
             {autoOpen ? 'Abre la ficha al leer' : 'Solo anotar la lectura'}
           </button>
+          )}
         </div>
       </MobileHero>
 
       <div className="flex flex-col gap-2.5 md:hidden">
-        <MCard className="flex items-end gap-2 p-3">
+        {modo === 'pesaje' && farmId && (
+          <PesajeEnSerie
+            farmId={farmId}
+            lectura={lecturaPesaje}
+            onLectura={handleScan}
+            onListo={() => setLecturaPesaje(null)}
+          />
+        )}
+        {modo === 'inventario' && farmId && <InventarioRfid farmId={farmId} hato={herd ?? []} inv={inv} />}
+        <MCard className={cn('flex items-end gap-2 p-3', modo !== 'identificar' && 'mt-2')}>
           <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="px-1 text-sm font-medium text-m-mut">Escribir el número</span>
             <input
@@ -170,10 +257,12 @@ export function RfidScanPage() {
             disabled={resolve.isPending}
             className="h-11 rounded-[14px] bg-m-noche text-m-hero hover:bg-m-noche/90"
           >
-            Buscar
+            {modo === 'identificar' ? 'Buscar' : 'Leer'}
           </Button>
         </MCard>
 
+        {modo === 'identificar' && (
+        <>
         <h2 className="mx-1 mb-0.5 mt-2 text-lg font-semibold leading-6">Lecturas recientes</h2>
         {log.length === 0 ? (
           <p className="rounded-[20px] bg-m-card p-5 text-center text-m-mut">Aún no hay lecturas en esta sesión.</p>
@@ -226,6 +315,8 @@ export function RfidScanPage() {
               </div>
             ),
           )
+        )}
+        </>
         )}
       </div>
 

@@ -6,6 +6,8 @@ import { tasksQuery } from '@/hooks/useWorkforce';
 import { farmProductionQuery, lactationStatusQuery, sessionsQuery } from '@/hooks/useMilk';
 import { counterpartiesQuery } from '@/hooks/useCounterparties';
 import { notificationsQuery } from '@/hooks/useNotifications';
+import { withholdAlertsQuery } from '@/hooks/useHealth';
+import { batchQuery, batchesQuery, type Batch } from '@/hooks/useBatches';
 import { debePersistirse } from './query-persister';
 
 /**
@@ -45,6 +47,28 @@ export function ultimaDescarga(farmId: string): Date | null {
   }
 }
 
+/** Un lote abierto rara vez pasa de unas decenas; el tope evita un aluvión. */
+const MAX_LOTES = 30;
+
+/**
+ * Lotes activos con sus animales, para el inventario por lote en el potrero.
+ * Es una petición por lote: solo los activos y con tope.
+ *
+ * El historial sanitario y reproductivo de cada animal NO se baja aquí: serían
+ * dos peticiones por animal (cientos en un hato normal). Esas pestañas guardan
+ * lo que se haya abierto y, si no, muestran lo que trae el hato.
+ */
+async function pedirLotes(qc: QueryClient, farmId: string): Promise<ParteDescarga> {
+  try {
+    const lotes = await qc.fetchQuery({ ...batchesQuery(farmId), staleTime: 0 });
+    const activos = (lotes as Batch[]).filter((b) => b.status === 'ACTIVE').slice(0, MAX_LOTES);
+    const r = await Promise.allSettled(activos.map((b) => qc.fetchQuery({ ...batchQuery(b.id), staleTime: 0 })));
+    return { nombre: 'Lotes', ok: r.every((x) => x.status === 'fulfilled') };
+  } catch {
+    return { nombre: 'Lotes', ok: false };
+  }
+}
+
 export async function descargarFinca(qc: QueryClient, farmId: string): Promise<ResultadoDescarga> {
   // `staleTime: 0` obliga a pedirlo aunque haya algo en caché: se pulsa el
   // botón justamente para tener lo último antes de quedarse sin señal.
@@ -65,6 +89,8 @@ export async function descargarFinca(qc: QueryClient, farmId: string): Promise<R
     pedir('Clientes', counterpartiesQuery({})),
     // Mismos parámetros que el Panel: alertas y retiros sin leer.
     pedir('Alertas y retiros', notificationsQuery({ limit: 300, unreadOnly: true })),
+    pedir('Retiros de leche y carne', withholdAlertsQuery()),
+    pedirLotes(qc, farmId),
   ]);
 
   // Lo de consulta que ya se había abierto (panel, cartera, ventas…) se

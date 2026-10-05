@@ -106,6 +106,7 @@ model Farm {
   milkTanks           MilkTank[]
   batches             AnimalBatch[]
   rfidReaderLocations RfidReaderLocation[]
+  rfidInventoryCounts RfidInventoryCount[]
   notifications       Notification[]
   paddocks            Paddock[]
   supplies            Supply[]
@@ -439,11 +440,12 @@ model Paddock {
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
 
-  occupations   PaddockOccupation[]
-  batches       AnimalBatch[]
-  animals       Animal[]
-  movementsFrom AnimalMovement[]    @relation("MovementFrom")
-  movementsTo   AnimalMovement[]    @relation("MovementTo")
+  occupations     PaddockOccupation[]
+  batches         AnimalBatch[]
+  animals         Animal[]
+  movementsFrom   AnimalMovement[]     @relation("MovementFrom")
+  movementsTo     AnimalMovement[]     @relation("MovementTo")
+  inventoryCounts RfidInventoryCount[]
 
   @@index([organizationId])
   @@index([farmId, status])
@@ -1247,11 +1249,12 @@ model AnimalBatch {
   createdAt         DateTime    @default(now()) @map("created_at")
   updatedAt         DateTime    @updatedAt @map("updated_at")
 
-  farm        Farm              @relation(fields: [farmId], references: [id])
-  paddock     Paddock?          @relation(fields: [paddockId], references: [id])
-  sire        Animal?           @relation("BatchSire", fields: [sireId], references: [id])
-  memberships BatchMembership[]
-  events      BatchEvent[]
+  farm            Farm                 @relation(fields: [farmId], references: [id])
+  paddock         Paddock?             @relation(fields: [paddockId], references: [id])
+  sire            Animal?              @relation("BatchSire", fields: [sireId], references: [id])
+  memberships     BatchMembership[]
+  events          BatchEvent[]
+  inventoryCounts RfidInventoryCount[]
 
   @@unique([organizationId, code])
   @@index([organizationId, batchType, status])
@@ -1484,6 +1487,43 @@ model RfidReadEvent {
   @@index([organizationId, outcome])
   @@index([epc, occurredAt])
   @@map("rfid_read_events")
+}
+
+/// Conteo de un potrero o lote hecho pasando el lector RFID (modo
+/// «Inventario» del teléfono). Guarda lo que el teléfono VIO en ese momento:
+/// lo esperado se calculó con lo descargado, quizá sin señal, y el servidor
+/// no lo recalcula para no reescribir lo que el vaquero tuvo delante.
+///
+/// `id` lo puede generar el teléfono: un reintento de la cola offline con el
+/// mismo id devuelve el conteo ya guardado en vez de duplicarlo.
+model RfidInventoryCount {
+  id               String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId   String   @map("organization_id") @db.Uuid
+  farmId           String   @map("farm_id") @db.Uuid
+  /// Uno de los dos: se cuenta un potrero o un lote.
+  paddockId        String?  @map("paddock_id") @db.Uuid
+  batchId          String?  @map("batch_id") @db.Uuid
+  expectedCount    Int      @map("expected_count")
+  presentAnimalIds String[] @map("present_animal_ids") @db.Uuid
+  missingAnimalIds String[] @map("missing_animal_ids") @db.Uuid
+  /// Leídos ahí pero que, según lo descargado, deberían estar en otro lado.
+  extraAnimalIds   String[] @map("extra_animal_ids") @db.Uuid
+  /// Marcados presentes a mano (animal sin chapeta electrónica o que no leyó).
+  manualAnimalIds  String[] @map("manual_animal_ids") @db.Uuid
+  /// Chapetas leídas que no son de ningún animal conocido.
+  unknownEpcs      String[] @map("unknown_epcs")
+  startedAt        DateTime @map("started_at")
+  finishedAt       DateTime @map("finished_at")
+  countedById      String?  @map("counted_by_id") @db.Uuid
+  notes            String?
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  farm    Farm         @relation(fields: [farmId], references: [id])
+  paddock Paddock?     @relation(fields: [paddockId], references: [id], onDelete: SetNull)
+  batch   AnimalBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, farmId, finishedAt])
+  @@map("rfid_inventory_counts")
 }
 
 model RfidAlert {

@@ -27,18 +27,24 @@ export type RegisterWeightResult =
   | { queued: true }
   | { gmd: number | null; previousWeight: number | null };
 
+/**
+ * Un pesaje: con señal sube al instante, sin señal va a la cola. Suelto del
+ * hook para que el pesaje en serie del lector y sus pruebas usen lo mismo.
+ */
+export async function registrarPeso(dto: WeightInput): Promise<RegisterWeightResult> {
+  const res = await offlineCapablePost<{ data: { gmd: number | null; previousWeight: number | null } }>(
+    '/weights',
+    dto,
+    { label: `Pesaje ${dto.weightKg} kg`, invalidate: ['weights', 'animals', 'animal', 'gmd-summary'] },
+  );
+  if (isQueued(res)) return { queued: true };
+  return res.data;
+}
+
 export function useRegisterWeight() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (dto: WeightInput): Promise<RegisterWeightResult> => {
-      const res = await offlineCapablePost<{ data: { gmd: number | null; previousWeight: number | null } }>(
-        '/weights',
-        dto,
-        { label: `Pesaje ${dto.weightKg} kg`, invalidate: ['weights', 'animals', 'animal', 'gmd-summary'] },
-      );
-      if (isQueued(res)) return { queued: true };
-      return res.data;
-    },
+    mutationFn: registrarPeso,
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ['weights', vars.animalId] });
       qc.invalidateQueries({ queryKey: ['animals'] });
