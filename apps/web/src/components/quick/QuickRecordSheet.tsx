@@ -139,11 +139,14 @@ export function QuickRecordSheet({ open, onOpenChange, animalId, action }: Quick
             // En el celular es una hoja que sube desde abajo, pegada al pulgar.
             'fixed inset-x-0 bottom-0 z-50 flex max-h-[92vh] flex-col overflow-hidden',
             'rounded-t-2xl border-t border-border bg-card shadow-2xl animate-in slide-in-from-bottom-4',
+            // Diseño móvil: hoja menta con radio 28 (docs/diseno-movil/Registro).
+            'max-sm:rounded-t-[28px] max-sm:border-0 max-sm:bg-m-bg max-sm:text-m-ink',
             // En escritorio es un diálogo centrado normal.
             'sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[34rem] sm:max-w-[calc(100vw-2rem)]',
             'sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border',
           )}
         >
+          <span aria-hidden className="mx-auto mt-2.5 h-[5px] w-10 shrink-0 rounded-full bg-[#c5cfbd] sm:hidden" />
           <QuickRecordBody
             onClose={() => onOpenChange(false)}
             initialAnimalId={animalId}
@@ -189,7 +192,7 @@ function QuickRecordBody({
 
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-border p-4">
+      <div className="flex items-center gap-2 border-b border-border p-4 max-sm:border-0 max-sm:pb-2 max-sm:pt-3">
         {action && (
           <button
             type="button"
@@ -200,12 +203,15 @@ function QuickRecordBody({
             <ArrowLeft className="h-5 w-5" />
           </button>
         )}
-        <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground">
-          {action ? action.label : 'Registrar'}
-        </DialogPrimitive.Title>
+        <div className="min-w-0 flex-1">
+          <DialogPrimitive.Title className="truncate text-lg font-semibold text-foreground max-sm:text-[22px] max-sm:leading-7 max-sm:text-m-ink">
+            {action ? action.label : 'Registrar'}
+          </DialogPrimitive.Title>
+          {!action && <p className="text-sm text-m-mut sm:hidden">¿Qué pasó en el potrero?</p>}
+        </div>
         <DialogPrimitive.Close
           aria-label="Cerrar"
-          className={cn(iconActionClass, '-mr-2.5 text-muted-foreground hover:bg-secondary')}
+          className={cn(iconActionClass, '-mr-2.5 text-muted-foreground hover:bg-secondary max-sm:mr-0 max-sm:rounded-full max-sm:bg-m-card max-sm:text-m-ink')}
         >
           <X className="h-5 w-5" />
         </DialogPrimitive.Close>
@@ -230,7 +236,20 @@ function QuickRecordBody({
             )}
 
             {!action ? (
-              <ActionGrid onPick={pickAction} />
+              <>
+                <ActionGrid onPick={pickAction} />
+                <Link
+                  to={`/farms/${farmId}/rfid/scan`}
+                  onClick={onClose}
+                  className="mt-4 flex h-[60px] items-center gap-3 rounded-full bg-m-noche pl-[18px] pr-2 font-semibold text-m-hero sm:hidden"
+                >
+                  <Radio className="h-5 w-5" />
+                  <span className="flex-1">Leer chapeta con RFID</span>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-m-lima text-m-lima-ink">
+                    <ArrowLeft className="h-5 w-5 rotate-180" />
+                  </span>
+                </Link>
+              </>
             ) : action.needsAnimal && !animal ? (
               <p className="rounded-xl border border-dashed border-border p-6 text-center text-base text-muted-foreground">
                 Busca el animal arriba para seguir con {action.label.toLowerCase()}.
@@ -269,17 +288,19 @@ function NoFarm({ onClose }: { onClose: () => void }) {
 
 function ActionGrid({ onPick }: { onPick: (id: ActionId) => void }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 max-sm:gap-2.5 sm:grid-cols-4">
       {ACTIONS.map((a) => (
         <button
           key={a.id}
           type="button"
           onClick={() => onPick(a.id)}
-          className="flex min-h-[6rem] flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-background p-3 text-center transition-colors hover:border-primary/50 hover:bg-secondary"
+          className="flex min-h-[6rem] flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-background p-3 text-center transition-colors hover:border-primary/50 hover:bg-secondary max-sm:min-h-[112px] max-sm:items-start max-sm:justify-start max-sm:gap-0.5 max-sm:rounded-[20px] max-sm:border-0 max-sm:bg-m-card max-sm:p-3.5 max-sm:text-left max-sm:shadow-m-chip max-sm:hover:bg-m-card"
         >
-          <a.icon className="h-7 w-7 text-primary" />
-          <span className="text-sm font-semibold leading-tight text-foreground">{a.label}</span>
-          <span className="text-xs leading-tight text-muted-foreground">{a.hint}</span>
+          <span className="max-sm:mb-2.5 max-sm:flex max-sm:h-11 max-sm:w-11 max-sm:items-center max-sm:justify-center max-sm:rounded-full max-sm:bg-m-hoja">
+            <a.icon className="h-7 w-7 text-primary max-sm:h-5 max-sm:w-5 max-sm:text-m-hoja-ink" />
+          </span>
+          <span className="text-sm font-semibold leading-tight text-foreground max-sm:text-base max-sm:text-m-ink">{a.label}</span>
+          <span className="text-xs leading-tight text-muted-foreground max-sm:text-sm max-sm:text-m-mut">{a.hint}</span>
         </button>
       ))}
     </div>
