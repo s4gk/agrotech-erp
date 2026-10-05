@@ -131,6 +131,7 @@ const CRUMB_RULES: CrumbRule[] = [
   { path: '/nutrition', crumbs: () => [{ label: 'Nutrición' }] },
   { path: '/workers', crumbs: () => [{ label: 'Personal' }] },
   { path: '/sales', crumbs: () => [{ label: 'Ventas' }] },
+  { path: '/pendientes', crumbs: () => [{ label: 'Trabajo sin señal' }] },
   { path: '/purchases', crumbs: () => [{ label: 'Compras' }] },
   { path: '/counterparties', crumbs: () => [{ label: 'Clientes y proveedores' }] },
   { path: '/receivables', crumbs: () => [{ label: 'Cartera' }] },
