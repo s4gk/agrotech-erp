@@ -11,6 +11,10 @@ import { useRegisterHero } from '@/components/mobile/mobile-chrome';
  * Solo existe por debajo de `md`: en escritorio la pantalla sigue con su
  * PageHeader de siempre. Se come el padding del <main> con márgenes negativos
  * para llegar de borde a borde, como en la maqueta.
+ *
+ * Va FUERA del PageContainer, antes que él: dentro, el `space-y` del
+ * contenedor le daría margen arriba al primer elemento visible de escritorio
+ * aunque el encabezado esté oculto, y el escritorio bajaría 24 px.
  */
 export function MobileHero({ children, className }: { children: React.ReactNode; className?: string }) {
   useRegisterHero();

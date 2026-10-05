@@ -24,7 +24,15 @@ interface NotificationSummary {
  * la barra superior porque esta no se ve en el celular: allí no habría forma
  * de leerlas.
  */
-export function NotificationsMenu({ className }: { className?: string }) {
+export function NotificationsMenu({
+  className,
+  tone = 'sidebar',
+}: {
+  className?: string;
+  /** `hero`: botón redondo translúcido del encabezado verde del celular. */
+  tone?: 'sidebar' | 'hero';
+}) {
+  const hero = tone === 'hero';
   const { data } = useQuery({
     queryKey: ['notifications', { limit: 12 }],
     queryFn: () =>
@@ -49,12 +57,18 @@ export function NotificationsMenu({ className }: { className?: string }) {
           aria-label={unread > 0 ? `Notificaciones, ${unread} sin leer` : 'Notificaciones'}
           title="Notificaciones"
           className={cn(
-            'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground',
+            hero
+              ? 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/[0.12] text-m-hero transition-colors hover:bg-white/20'
+              : 'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground',
             className,
           )}
         >
-          <Bell className="h-[18px] w-[18px]" />
-          {unread > 0 && (
+          <Bell className={hero ? 'h-5 w-5' : 'h-[18px] w-[18px]'} />
+          {/* Sobre el verde basta un punto lima: el número ya está en la lista. */}
+          {hero && unread > 0 && (
+            <span className="absolute right-2.5 top-2 h-2.5 w-2.5 rounded-full border-2 border-[#34502b] bg-m-claro" />
+          )}
+          {!hero && unread > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 bg-red-500 rounded-full text-[10px] leading-none text-white font-bold flex items-center justify-center ring-2 ring-sidebar">
               {badge}
             </span>
@@ -63,9 +77,9 @@ export function NotificationsMenu({ className }: { className?: string }) {
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
-        side="right"
+        side={hero ? 'bottom' : 'right'}
         align="end"
-        sideOffset={12}
+        sideOffset={hero ? 8 : 12}
         className="w-[min(20rem,calc(100vw-1.5rem))] p-0"
       >
         <div className="px-4 py-2.5 border-b border-gray-100 dark:border-border flex items-center justify-between">

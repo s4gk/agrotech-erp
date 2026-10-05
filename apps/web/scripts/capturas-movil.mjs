@@ -43,6 +43,21 @@ async function esperar() {
 async function foto(nombre) {
   await page.screenshot({ path: path.join(SALIDA, `${nombre}.png`), fullPage: PAGINA_COMPLETA });
   console.log('✓', nombre);
+  // El <main> es el que se desplaza (no la página): SCROLL=1 saca una segunda
+  // captura más abajo para ver el resto de la pantalla.
+  if (process.env.SCROLL === '1') {
+    const movio = await page.evaluate(() => {
+      const m = document.querySelector('main');
+      if (!m || m.scrollHeight <= m.clientHeight) return false;
+      m.scrollTop = m.clientHeight - 160;
+      return true;
+    });
+    if (movio) {
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: path.join(SALIDA, `${nombre}-2.png`) });
+      await page.evaluate(() => document.querySelector('main')?.scrollTo(0, 0));
+    }
+  }
 }
 
 const quiere = (n) => SOLO.length === 0 || SOLO.includes(n);
