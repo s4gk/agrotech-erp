@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ScanLine, CheckCircle2, AlertTriangle, HelpCircle, Usb } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ScanLine, CheckCircle2, AlertTriangle, HelpCircle, Usb, Radio, CloudOff, ChevronRight, Tag } from 'lucide-react';
 import { useHidScanner } from '@/hooks/useHidScanner';
 import { useRfidResolve, type ResolveResult } from '@/hooks/useRfid';
 import { useHerd } from '@/hooks/useAnimals';
@@ -11,12 +11,18 @@ import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
 import { ErrorState } from '@/components/ui/error-state';
 import { LoadingCard } from '@/components/ui/loading';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { HeroBar, MobileHero, heroMuted } from '@/components/mobile/hero';
+import { FOTOS, MCard, MPill } from '@/components/mobile/surfaces';
+import { cn } from '@/lib/utils';
 
 interface ScanLog {
   id: string;
   epc: string;
   outcome: ResolveResult['outcome'];
   animalLabel: string | null;
+  /** Para enlazar la lectura con la ficha en el celular. */
+  animalId?: string | null;
   at: string;
 }
 
@@ -56,7 +62,7 @@ export function RfidScanPage() {
       try {
         const res = await resolve.mutateAsync(epc);
         const label = labelOf(res.animalId);
-        setLog((l) => [{ id, epc, outcome: res.outcome, animalLabel: label, at: new Date().toLocaleTimeString() }, ...l].slice(0, 30));
+        setLog((l) => [{ id, epc, outcome: res.outcome, animalLabel: label, animalId: res.animalId, at: new Date().toLocaleTimeString() }, ...l].slice(0, 30));
         if (res.outcome === 'RESOLVED' && res.animalId && autoOpen && farmId) {
           navigate(`/farms/${farmId}/animals/${res.animalId}`);
         }
@@ -68,10 +74,148 @@ export function RfidScanPage() {
   );
 
   useHidScanner(handleScan, true);
+  const online = useOnlineStatus();
+  const enviarManual = () => {
+    if (manual.trim()) {
+      handleScan(manual.trim());
+      setManual('');
+    }
+  };
 
   return (
-    <PageContainer>
+    <>
+      {/* Celular (maqueta Rfid.dc.html): el blanco grande en el centro del
+          encabezado es lo que se mira mientras se acerca el lector. */}
+      <MobileHero className="pb-7">
+        <HeroBar
+          back={true}
+          title="Escanear chapetas"
+          actions={
+            !online ? (
+              <MPill className="bg-[rgba(255,216,138,.16)] text-[#ffd88a]">
+                <CloudOff className="h-4 w-4" />
+                Sin señal
+              </MPill>
+            ) : undefined
+          }
+        />
+        <div className="flex flex-col items-center gap-3.5 pt-2">
+          <div className="flex h-[210px] w-[210px] items-center justify-center rounded-full border border-white/[0.14]">
+            <div className="flex h-40 w-40 items-center justify-center rounded-full border border-m-claro/35 bg-white/[0.07]">
+              <div
+                className={cn(
+                  'flex h-[108px] w-[108px] items-center justify-center rounded-full bg-m-lima text-m-lima-ink shadow-[0_0_0_12px_rgba(124,193,66,.18),0_0_40px_rgba(124,193,66,.45)]',
+                  resolve.isPending && 'animate-pulse',
+                )}
+              >
+                <Radio className="h-11 w-11" />
+              </div>
+            </div>
+          </div>
+          <div className="text-center" aria-live="polite">
+            <div className="text-2xl font-semibold leading-[30px]">
+              {resolve.isPending ? 'Buscando…' : 'Listo para escanear'}
+            </div>
+            <div className={cn('text-sm', heroMuted)}>Acerque el lector a la oreja del animal</div>
+          </div>
+          {/* En vez de los modos de la maqueta (pesaje, inventario), que la
+              lectura todavía no tiene: lo que sí existe, abrir la ficha sola. */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoOpen}
+            onClick={() => setAutoOpen((v) => !v)}
+            className={cn(
+              'inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold',
+              autoOpen ? 'bg-m-lima text-m-lima-ink' : 'bg-white/[0.12] text-m-hero',
+            )}
+          >
+            {autoOpen ? 'Abre la ficha al leer' : 'Solo anotar la lectura'}
+          </button>
+        </div>
+      </MobileHero>
+
+      <div className="flex flex-col gap-2.5 md:hidden">
+        <MCard className="flex items-end gap-2 p-3">
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="px-1 text-sm font-medium text-m-mut">Escribir el número</span>
+            <input
+              data-rfid-capture="false"
+              inputMode="numeric"
+              placeholder="840003456789123"
+              value={manual}
+              onChange={(e) => setManual(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && enviarManual()}
+              className="h-11 w-full min-w-0 rounded-[14px] border-0 bg-m-bg px-3.5 text-base text-m-ink outline-none focus:ring-2 focus:ring-m-lima"
+            />
+          </label>
+          <Button
+            onClick={enviarManual}
+            disabled={resolve.isPending}
+            className="h-11 rounded-[14px] bg-m-noche text-m-hero hover:bg-m-noche/90"
+          >
+            Buscar
+          </Button>
+        </MCard>
+
+        <h2 className="mx-1 mb-0.5 mt-2 text-lg font-semibold leading-6">Lecturas recientes</h2>
+        {log.length === 0 ? (
+          <p className="rounded-[20px] bg-m-card p-5 text-center text-m-mut">Aún no hay lecturas en esta sesión.</p>
+        ) : (
+          log.map((entry) =>
+            entry.outcome === 'RESOLVED' && entry.animalId ? (
+              <Link
+                key={entry.id}
+                to={`/farms/${farmId}/animals/${entry.animalId}`}
+                className="flex items-center gap-3 rounded-[20px] bg-m-card p-3 text-m-ink shadow-m-chip"
+              >
+                <img src={FOTOS.vacas} alt="" className="h-12 w-12 shrink-0 rounded-[14px] object-cover" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{entry.animalLabel ?? 'Animal'}</span>
+                  <span className="block truncate text-sm tabular-nums text-m-mut">
+                    {entry.at} · {entry.epc}
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 text-m-mut" />
+              </Link>
+            ) : (
+              <div
+                key={entry.id}
+                className={cn(
+                  'flex items-center gap-3 rounded-[20px] p-3 shadow-m-chip',
+                  entry.outcome === 'UNKNOWN_TAG' || entry.outcome === 'UNASSIGNED'
+                    ? 'bg-[#fdf1d6] text-[#3d2a00]'
+                    : 'bg-m-card text-m-ink',
+                )}
+              >
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#fbe3ad] text-[#8a5a00]">
+                  <Tag className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">
+                    {entry.outcome === 'UNKNOWN_TAG' || entry.outcome === 'UNASSIGNED'
+                      ? 'Chapeta sin dueño'
+                      : OUTCOME_BADGE[entry.outcome].label}
+                  </span>
+                  <span className="block truncate text-sm tabular-nums opacity-80">{entry.epc}</span>
+                </span>
+                {(entry.outcome === 'UNKNOWN_TAG' || entry.outcome === 'UNASSIGNED') && (
+                  <Link
+                    to={`/farms/${farmId}/animals/new`}
+                    className="flex h-11 shrink-0 items-center rounded-full bg-m-noche px-3.5 text-sm font-semibold text-m-hero"
+                  >
+                    Dar de alta
+                  </Link>
+                )}
+              </div>
+            ),
+          )
+        )}
+      </div>
+
+    <PageContainer className="max-md:space-y-0">
       <PageHeader
+        className="max-md:hidden"
         icon={ScanLine}
         title="Escaneo RFID"
         description="Escáner USB (HID), Bluetooth o manual — identificación automática de animales"
@@ -87,7 +231,7 @@ export function RfidScanPage() {
         <LoadingCard label="Cargando el hato…" />
       ) : null}
 
-      <Card className="p-6">
+      <Card className="p-6 max-md:hidden">
         <div className="flex flex-col items-center gap-3 py-6 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Usb className="h-8 w-8" />
@@ -124,7 +268,7 @@ export function RfidScanPage() {
         </div>
       </Card>
 
-      <Card className="p-5">
+      <Card className="p-5 max-md:hidden">
         <h3 className="text-base font-semibold mb-3">Lecturas recientes</h3>
         {log.length === 0 ? (
           <p className="text-sm text-muted-foreground">Aún no hay lecturas en esta sesión.</p>
@@ -147,5 +291,6 @@ export function RfidScanPage() {
         )}
       </Card>
     </PageContainer>
+    </>
   );
 }

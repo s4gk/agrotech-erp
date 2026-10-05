@@ -91,7 +91,8 @@ const RUTAS = [
   ['tareas', `/farms/${farmId}/tasks`],
   ['ordeno', `/farms/${farmId}/milk`],
   ['ventas', '/sales'],
-  ['rfid', `/farms/${farmId}/rfid`],
+  ['rfid', `/farms/${farmId}/rfid/scan`],
+  ['rfid-tablero', `/farms/${farmId}/rfid`],
   ['mapa', `/farms/${farmId}/map`],
 ];
 

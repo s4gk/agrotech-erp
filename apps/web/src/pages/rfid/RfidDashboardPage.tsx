@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { useActiveFarm } from '@/components/layout/FarmSwitcher';
+import { GlassCard, GlassStats, HeroBar, MobileHero } from '@/components/mobile/hero';
 
 export function RfidDashboardPage() {
   const { farmId } = useParams<{ farmId: string }>();
@@ -21,10 +23,37 @@ export function RfidDashboardPage() {
   const { data: perDay } = useRfidReadsPerDay(30);
   const { data: mostDetected } = useRfidMostDetected(30);
   const { data: alerts } = useRfidAlerts();
+  const { farm } = useActiveFarm();
 
   return (
+    <>
+      {/* Celular: las tres cifras que importan y el botón grande para escanear,
+          que es a lo que se viene aquí con el lector en la mano. */}
+      <MobileHero>
+        <HeroBar back="/mas" backLabel="Volver al menú" eyebrow={farm?.name} title="RFID" />
+        <GlassCard>
+          <GlassStats
+            items={[
+              { label: 'Lecturas 24 h', value: summary?.reads24h ?? '—' },
+              { label: 'Chapetas', value: summary?.activeTags ?? '—' },
+              { label: 'Alertas', value: summary?.openAlerts ?? '—', tone: summary?.openAlerts ? 'danger' : undefined },
+            ]}
+          />
+        </GlassCard>
+        {farmId && (
+          <Link
+            to={`/farms/${farmId}/rfid/scan`}
+            className="flex h-14 items-center justify-center gap-2 rounded-full bg-m-lima font-semibold text-m-lima-ink"
+          >
+            <ScanLine className="h-5 w-5" />
+            Escanear chapetas
+          </Link>
+        )}
+      </MobileHero>
+
     <PageContainer>
       <PageHeader
+        className="max-md:hidden"
         icon={Radio}
         title="RFID / Identificación"
         description="Lecturas, lectores y analítica de identificación automática"
@@ -41,7 +70,7 @@ export function RfidDashboardPage() {
         <ErrorState onRetry={() => refetchSummary()} />
       ) : (
       <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 max-md:hidden md:grid-cols-5">
         <StatCard label="Lecturas 24h" value={summary?.reads24h ?? '—'} icon={ScanLine} tone="primary" />
         <StatCard label="Tags activos" value={summary?.activeTags ?? '—'} icon={Tag} tone="blue" />
         <StatCard label="Lectores" value={summary?.readers ?? '—'} icon={Radio} tone="violet" />
@@ -120,5 +149,6 @@ export function RfidDashboardPage() {
       </>
       )}
     </PageContainer>
+    </>
   );
 }
