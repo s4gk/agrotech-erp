@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
 export type CounterpartyKind = 'CLIENT' | 'SUPPLIER' | 'BOTH';
@@ -45,7 +45,11 @@ export interface CreateCounterpartyInput {
 }
 
 export function useCounterparties(params: { kind?: CounterpartyKind; search?: string } = {}) {
-  return useQuery({
+  return useQuery(counterpartiesQuery(params));
+}
+
+export function counterpartiesQuery(params: { kind?: CounterpartyKind; search?: string } = {}) {
+  return queryOptions({
     queryKey: ['counterparties', params],
     queryFn: () =>
       apiClient

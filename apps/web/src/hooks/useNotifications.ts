@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, queryOptions } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
 export type NotificationType =
@@ -40,7 +40,11 @@ interface NotificationsResponse {
 }
 
 export function useNotifications(params: { unreadOnly?: boolean; limit?: number } = {}) {
-  return useQuery({
+  return useQuery(notificationsQuery(params));
+}
+
+export function notificationsQuery(params: { unreadOnly?: boolean; limit?: number } = {}) {
+  return queryOptions({
     queryKey: ['notifications', params],
     queryFn: () =>
       apiClient

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { isOnline } from '@/lib/connectivity';
 import { enqueueWrite, nuevoId } from '@/lib/offline-queue';
@@ -91,7 +91,11 @@ export function useAssignTag() {
  * teléfono (main.tsx) para que el lector funcione sin señal en la manga.
  */
 export function useRfidTagIndex(farmId: string | undefined) {
-  return useQuery({
+  return useQuery(rfidTagIndexQuery(farmId));
+}
+
+export function rfidTagIndexQuery(farmId: string | undefined) {
+  return queryOptions({
     queryKey: ['rfid', 'tag-index', farmId],
     queryFn: () => get<TagIndexEntry[]>(`/rfid/tags/index?farmId=${farmId}`),
     enabled: !!farmId,

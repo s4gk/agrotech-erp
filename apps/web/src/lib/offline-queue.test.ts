@@ -18,6 +18,7 @@ import { useAuthStore } from '@/store/auth.store';
 import {
   MAX_RETRIES,
   clearAuthRequired,
+  describirCola,
   discardEntry,
   enqueueWrite,
   flushQueue,
@@ -308,5 +309,33 @@ describe('cuentas', () => {
     ]);
     api.post.mockImplementation(() => ok());
     expect((await flushQueue()).synced).toBe(1);
+  });
+});
+
+describe('describirCola (pantalla de Pendientes)', () => {
+  it('distingue pendiente, fallido y en espera de otra entrada', async () => {
+    const animalId = nuevoId();
+    await enqueueWrite({ endpoint: '/farms/f1/animals', payload: { id: animalId }, label: 'Alta', invalidate: [], provisionalId: animalId });
+    await enqueueWrite({ endpoint: '/weights', payload: { animalId }, label: 'Pesaje', invalidate: [] });
+    await enqueueWrite({ endpoint: '/tasks/t1', payload: {}, label: 'Tarea', invalidate: [] });
+    api.post.mockRejectedValueOnce(httpError(400, 'chapeta repetida'));
+    api.post.mockImplementation(() => ok());
+    await flushQueue();
+    const q = await readQueue();
+    const d = describirCola(q);
+    expect(q.map((w) => d.get(w.id)?.tipo)).toEqual(['fallo', 'bloqueado']);
+    expect(d.get(q[1]!.id)).toEqual({ tipo: 'bloqueado', esperaA: 'Alta' });
+  });
+});
+
+describe('API anterior a la idempotencia', () => {
+  it('si el API rechaza clientRequestId, se reintenta sin él en vez de fallar', async () => {
+    await enqueueWrite({ endpoint: '/weights', payload: { kg: 300 }, label: 'P', invalidate: [] });
+    api.post
+      .mockRejectedValueOnce(httpError(400, ['property clientRequestId should not exist'] as unknown as string))
+      .mockImplementationOnce(() => ok());
+    const r = await flushQueue();
+    expect(r.synced).toBe(1);
+    expect(api.post.mock.calls[1]?.[1]).toEqual({ kg: 300 });
   });
 });

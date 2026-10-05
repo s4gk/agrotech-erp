@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
 export type PaddockStatus = 'AVAILABLE' | 'OCCUPIED' | 'RESTING' | 'CLOSED';
@@ -85,7 +85,11 @@ export interface StartOccupationInput {
 }
 
 export function usePaddocks(farmId: string | null | undefined) {
-  return useQuery({
+  return useQuery(paddocksQuery(farmId));
+}
+
+export function paddocksQuery(farmId: string | null | undefined) {
+  return queryOptions({
     queryKey: ['paddocks', farmId],
     queryFn: () =>
       apiClient

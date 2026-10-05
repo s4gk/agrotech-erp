@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { isQueued, offlineCapablePatch } from '@/lib/offline-queue';
 
@@ -142,7 +142,11 @@ export function usePayroll(year: number, month: number) {
 
 // tasks
 export function useTasks(farmId: string | null | undefined) {
-  return useQuery({
+  return useQuery(tasksQuery(farmId));
+}
+
+export function tasksQuery(farmId: string | null | undefined) {
+  return queryOptions({
     queryKey: ['tasks', farmId],
     queryFn: () =>
       apiClient

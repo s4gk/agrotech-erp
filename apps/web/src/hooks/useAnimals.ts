@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { isQueued, nuevoId, offlineCapablePatch, offlineCapablePost } from '@/lib/offline-queue';
 import type { Animal, AnimalDetail, AnimalFormData } from '@/types/animal.types';
@@ -79,7 +79,12 @@ export function useAnimals(farmId: string, filters: AnimalsFilters = {}) {
 // La API limita limit<=200, así que recorre páginas y acumula. gcTime largo
 // para que el snapshot persistido en IndexedDB sobreviva entre sesiones offline.
 export function useHerd(farmId: string) {
-  return useQuery({
+  return useQuery(herdQuery(farmId));
+}
+
+/** Opciones de la consulta del hato (las usa también «Descargar finca»). */
+export function herdQuery(farmId: string) {
+  return queryOptions({
     queryKey: ['animals', farmId, { all: true }],
     queryFn: async () => {
       const all: Animal[] = [];

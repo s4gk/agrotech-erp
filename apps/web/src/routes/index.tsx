@@ -74,6 +74,9 @@ const SecurityPage = lazy(() =>
 const WhatsappConfigPage = lazy(() =>
   import('@/pages/settings/WhatsappConfigPage').then((m) => ({ default: m.WhatsappConfigPage })),
 );
+const PendientesPage = lazy(() =>
+  import('@/pages/offline/PendientesPage').then((m) => ({ default: m.PendientesPage })),
+);
 const ProfilePage = lazy(() =>
   import('@/pages/settings/ProfilePage').then((m) => ({ default: m.ProfilePage })),
 );
@@ -199,6 +202,7 @@ export const router = createBrowserRouter([
           },
           { path: 'workers', element: <WorkersPage /> },
           { path: 'perfil', element: <ProfilePage /> },
+          { path: 'pendientes', element: <PendientesPage /> },
           // Personas se absorbió dentro de Personal (el teléfono de WhatsApp es
           // ahora un campo de la ficha). La ruta se queda redirigiendo porque
           // hay enlaces viejos circulando por WhatsApp.

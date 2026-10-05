@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { isQueued, nuevoId, offlineCapablePost, offlineCapablePatch } from '@/lib/offline-queue';
 
@@ -75,7 +75,11 @@ const get = <T,>(url: string) => apiClient.get<{ data: T }>(url).then((r) => r.d
 const getList = <T,>(url: string) => apiClient.get<{ data: { data: T[]; meta: unknown } }>(url).then((r) => r.data.data.data);
 
 export function useLactationStatus(farmId?: string) {
-  return useQuery({
+  return useQuery(lactationStatusQuery(farmId));
+}
+
+export function lactationStatusQuery(farmId?: string) {
+  return queryOptions({
     queryKey: ['milk', 'lactation-status', farmId],
     queryFn: () => get<LactationStatus>(`/milk/farms/${farmId}/lactation-status`),
     enabled: !!farmId,
@@ -83,7 +87,11 @@ export function useLactationStatus(farmId?: string) {
 }
 
 export function useFarmProduction(farmId?: string, period: 'daily' | 'monthly' | 'annual' = 'daily') {
-  return useQuery({
+  return useQuery(farmProductionQuery(farmId, period));
+}
+
+export function farmProductionQuery(farmId?: string, period: 'daily' | 'monthly' | 'annual' = 'daily') {
+  return queryOptions({
     queryKey: ['milk', 'production', farmId, period],
     queryFn: () => get<FarmProductionRow[]>(`/milk/farms/${farmId}/production?period=${period}`),
     enabled: !!farmId,
@@ -91,7 +99,11 @@ export function useFarmProduction(farmId?: string, period: 'daily' | 'monthly' |
 }
 
 export function useSessions(farmId?: string) {
-  return useQuery({
+  return useQuery(sessionsQuery(farmId));
+}
+
+export function sessionsQuery(farmId?: string) {
+  return queryOptions({
     queryKey: ['milk', 'sessions', farmId],
     queryFn: () => getList<MilkingSession>(`/milk/farms/${farmId}/sessions`),
     enabled: !!farmId,

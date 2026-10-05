@@ -8,7 +8,13 @@ import { ThemeProvider } from './components/theme/ThemeProvider';
 import { ToastProvider } from './components/ui/toast';
 import { ConfirmProvider } from './components/ui/confirm-dialog';
 import { SyncManager } from './components/pwa/SyncManager';
-import { queryPersister, PERSIST_BUSTER, PERSIST_MAX_AGE } from './lib/query-persister';
+import {
+  queryPersister,
+  PERSIST_BUSTER,
+  PERSIST_MAX_AGE,
+  conservarLoPersistido,
+  debePersistirse,
+} from './lib/query-persister';
 import { router } from './routes';
 import '@fontsource-variable/onest';
 import './index.css';
@@ -47,6 +53,8 @@ const queryClient = new QueryClient({
   },
 });
 
+conservarLoPersistido(queryClient);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
@@ -56,12 +64,10 @@ createRoot(document.getElementById('root')!).render(
           persister: queryPersister,
           maxAge: PERSIST_MAX_AGE,
           buster: PERSIST_BUSTER,
-          // Solo persistir el inventario (animals/animal) y solo queries exitosas.
-          // Nunca se persiste auth ni otros módulos.
+          // Solo las consultas de campo y de consulta del dueño (ver
+          // debePersistirse) y solo las exitosas. Nunca auth.
           dehydrateOptions: {
-            shouldDehydrateQuery: (q) =>
-              q.state.status === 'success' &&
-              ['animal', 'weights'].some((p) => String(q.queryKey[0]).startsWith(p)),
+            shouldDehydrateQuery: (q) => q.state.status === 'success' && debePersistirse(q.queryKey),
           },
         }}
       >

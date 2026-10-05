@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { LogOut, Moon, Sun, User } from 'lucide-react';
+import { CloudOff, LogOut, Moon, Sun, User } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { useLogout } from '@/hooks/useLogout';
@@ -68,6 +68,12 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
           <Link to="/perfil">
             <User className="h-4 w-4 text-muted-foreground" />
             Perfil
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/pendientes">
+            <CloudOff className="h-4 w-4 text-muted-foreground" />
+            Trabajo sin señal
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={(e) => { e.preventDefault(); toggleTheme(); }}>

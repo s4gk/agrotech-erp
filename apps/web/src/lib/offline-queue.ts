@@ -352,17 +352,47 @@ function idDeRespuesta(data: unknown): string | null {
 /** Marca de las peticiones que salen de la cola (ver api-client). */
 export const DESDE_COLA = { _desdeCola: true } as const;
 
+/**
+ * Manda una escritura con su clientRequestId. El id viaja en el cuerpo (el API
+ * lo quita antes de validar); si el cuerpo no es un objeto, va por cabecera.
+ *
+ * Red de seguridad para despliegues desfasados: un API anterior a la
+ * idempotencia rechaza el campo con 400 «property clientRequestId should not
+ * exist». En ese caso se reintenta UNA vez sin él (como funcionaba antes), en
+ * vez de dejar toda la app sin poder guardar hasta que llegue el API nuevo.
+ */
+async function mandarConId<T>(
+  method: QueueMethod,
+  endpoint: string,
+  payload: unknown,
+  id: string,
+  extra: AxiosRequestConfig = {},
+): Promise<{ data: T }> {
+  const enCuerpo = esObjeto(payload);
+  const body = enCuerpo ? { ...payload, clientRequestId: id } : payload;
+  const config: AxiosRequestConfig = enCuerpo ? { ...extra } : { ...extra, headers: { 'X-Client-Request-Id': id } };
+  const send = (b: unknown, c: AxiosRequestConfig) =>
+    method === 'PATCH' ? apiClient.patch<T>(endpoint, b, c) : apiClient.post<T>(endpoint, b, c);
+  try {
+    return await send(body, config);
+  } catch (err) {
+    if (enCuerpo && apiSinIdempotencia(err)) return send(payload, { ...extra });
+    throw err;
+  }
+}
+
+function apiSinIdempotencia(err: unknown): boolean {
+  const e = err as { response?: { status?: number; data?: { message?: unknown } } };
+  if (e?.response?.status !== 400) return false;
+  const m = e.response.data?.message;
+  const texto = Array.isArray(m) ? m.join(' ') : String(m ?? '');
+  return /clientRequestId should not exist/.test(texto);
+}
+
 async function enviar(item: QueuedWrite): Promise<unknown> {
-  const config: AxiosRequestConfig & { _desdeCola: true } = { ...DESDE_COLA };
-  let body = item.payload;
-  // El id viaja en el cuerpo (el API lo quita antes de validar); si el cuerpo
-  // no es un objeto, va por cabecera.
-  if (esObjeto(body)) body = { ...body, clientRequestId: item.id };
-  else config.headers = { 'X-Client-Request-Id': item.id };
-  const res =
-    (item.method ?? 'POST') === 'PATCH'
-      ? await apiClient.patch(item.endpoint, body, config)
-      : await apiClient.post(item.endpoint, body, config);
+  const res = await mandarConId(item.method ?? 'POST', item.endpoint, item.payload, item.id, {
+    ...DESDE_COLA,
+  } as AxiosRequestConfig);
   return res.data;
 }
 
@@ -549,13 +579,8 @@ export async function offlineCapableWrite<T>(
   // aunque haya señal.
   const debeEsperar = isOnline() && (await debeIrALaCola(endpoint, payload, meta.coalesceKey));
   if (isOnline() && !debeEsperar) {
-    const body = esObjeto(payload) ? { ...payload, clientRequestId: id } : payload;
-    const config: AxiosRequestConfig = esObjeto(payload) ? {} : { headers: { 'X-Client-Request-Id': id } };
     try {
-      const res =
-        method === 'PATCH'
-          ? await apiClient.patch<T>(endpoint, body, config)
-          : await apiClient.post<T>(endpoint, body, config);
+      const res = await mandarConId<T>(method, endpoint, payload, id);
       return res.data;
     } catch (err) {
       if (!seCayoEnElCamino(err)) throw err;
@@ -600,4 +625,35 @@ export function isQueued(result: unknown): result is { queued: true } {
 /** Estado más reciente sin ir a IndexedDB (para pintar al instante). */
 export function peekQueueState(): QueueState {
   return lastState;
+}
+
+// ─── Para la pantalla de Pendientes ─────────────────────────────────────────
+
+export type EstadoEntrada =
+  | { tipo: 'esperando'; reintentos: number; ultimoError?: QueueError }
+  | { tipo: 'fallo'; error: QueueError }
+  | { tipo: 'bloqueado'; esperaA: string };
+
+/**
+ * Qué le pasa a cada entrada, en el orden de la cola. «Bloqueado» es lo que
+ * no puede subir hasta que suba otra (el pesaje del animal cuya alta falló):
+ * decirlo evita que el ganadero lo descarte creyendo que está roto.
+ */
+export function describirCola(q: QueuedWrite[]): Map<string, EstadoEntrada> {
+  const out = new Map<string, EstadoEntrada>();
+  const pendientes = new Map<string, string>(); // provisionalId → label
+  for (const w of q) {
+    let espera: string | null = null;
+    for (const [id, label] of pendientes) {
+      if (mencionaAlguno(w, new Set([id]))) {
+        espera = label;
+        break;
+      }
+    }
+    if (w.failed) out.set(w.id, { tipo: 'fallo', error: w.failed });
+    else if (espera) out.set(w.id, { tipo: 'bloqueado', esperaA: espera });
+    else out.set(w.id, { tipo: 'esperando', reintentos: w.retries, ultimoError: w.lastError });
+    if (w.provisionalId) pendientes.set(w.provisionalId, w.label);
+  }
+  return out;
 }
