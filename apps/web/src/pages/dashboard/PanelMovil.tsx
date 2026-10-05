@@ -15,6 +15,7 @@ import {
   MPill,
   MSectionTitle,
   PhotoCard,
+  diaMes,
   type MPillTone,
 } from '@/components/mobile/surfaces';
 import { cn, formatNumber } from '@/lib/utils';
@@ -51,8 +52,7 @@ const CATEGORIAS: { value: Categoria; label: string }[] = [
   { value: 'rfid', label: 'RFID' },
 ];
 
-const fechaCorta = (iso: string) =>
-  new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+const fechaCorta = (iso: string) => diaMes(iso.length === 10 ? iso : new Date(iso));
 
 function daysUntil(iso: string): number {
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
@@ -94,7 +94,7 @@ export function PanelMovil(p: PanelMovilProps) {
 
   const now = new Date();
   const weekday = now.toLocaleDateString('es-CO', { weekday: 'long' });
-  const fecha = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${now.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}`;
+  const fecha = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${diaMes(now)}`;
   const decisiones = useMemo<Decision[]>(() => {
     const farmLink = (section: string) => (farmId ? `/farms/${farmId}/${section}` : '/farms');
     const list: Decision[] = [];

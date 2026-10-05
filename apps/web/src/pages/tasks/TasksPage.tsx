@@ -46,7 +46,7 @@ import { Loading } from '@/components/ui/loading';
 import { useDeferredDelete } from '@/hooks/useDeferredDelete';
 import { useActiveFarm } from '@/components/layout/FarmSwitcher';
 import { GlassStats, HeroBar, HeroButton, MobileHero } from '@/components/mobile/hero';
-import { FilterChips, MPill, type MPillTone } from '@/components/mobile/surfaces';
+import { FilterChips, MPill, diaMes, type MPillTone } from '@/components/mobile/surfaces';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -355,9 +355,7 @@ function TareasMovil({
     <>
       {tareas.map((t) => {
         const vencida = isOverdue(t);
-        const fecha = t.dueDate
-          ? new Date(t.dueDate).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
-          : null;
+        const fecha = t.dueDate ? diaMes(new Date(t.dueDate)) : null;
         return (
           <div key={t.id} className="flex items-center gap-2 rounded-[20px] bg-m-card py-2 pl-1.5 pr-1 text-m-ink shadow-m-card">
             {t.status === 'DONE' ? (

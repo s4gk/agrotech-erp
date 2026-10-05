@@ -8,7 +8,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { cn, formatNumber } from '@/lib/utils';
 import { useRegisterHero } from '@/components/mobile/mobile-chrome';
 import { HeroLink, heroButtonClass } from '@/components/mobile/hero';
-import { FOTOS, MCard, MPill } from '@/components/mobile/surfaces';
+import { FOTOS, MCard, MPill, diaMes } from '@/components/mobile/surfaces';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,8 +27,7 @@ import {
  * poniendo y cambiando desde «Datos».
  */
 
-const fechaCorta = (iso: string) =>
-  parseLocalDate(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+const fechaCorta = (iso: string) => diaMes(parseLocalDate(iso));
 
 export function FichaHero({
   animal,
@@ -168,7 +167,7 @@ export function FichaResumen({ animal }: { animal: AnimalDetail }) {
   const ultimos = (animal.events ?? []).slice(0, 4);
   const retiro =
     leche || carne
-      ? [leche && `leche hasta ${leche.until.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}`, carne && `carne hasta ${carne.until.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}`]
+      ? [leche && `leche hasta el ${diaMes(leche.until)}`, carne && `carne hasta el ${diaMes(carne.until)}`]
           .filter(Boolean)
           .join(' · ')
       : null;

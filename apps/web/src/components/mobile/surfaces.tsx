@@ -275,3 +275,17 @@ export const FOTOS = {
   casa: '/movil/casa.jpg',
   panorama: '/movil/panorama.jpg',
 } as const;
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/**
+ * «1 oct», sin el «de» que pone es-CO («1 de oct»): en una columna estrecha
+ * del celular ese «de» partía la fecha en dos renglones.
+ */
+export function diaMes(fecha: Date | string): string {
+  const d =
+    typeof fecha === 'string'
+      ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(fecha) ? `${fecha}T00:00` : fecha)
+      : fecha;
+  return `${d.getDate()} ${MESES[d.getMonth()]}`;
+}
