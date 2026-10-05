@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight, FileSpreadsheet, LogOut, Moon, Settings, Sun } from 'lucide-react';
+import { ChevronDown, ChevronRight, CloudOff, FileSpreadsheet, LogOut, Moon, Settings, Sun } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { useLogout } from '@/hooks/useLogout';
+import { useQueueState } from '@/hooks/useOfflineQueue';
 import { ROLE_LABELS } from '@/lib/roles';
 import { cn } from '@/lib/utils';
 import { farmHref, useActiveFarm } from '@/components/layout/FarmSwitcher';
@@ -45,6 +46,7 @@ export function MorePage() {
   const logout = useLogout();
   const { theme, toggle: toggleTheme } = useTheme();
   const [open, setOpen] = useState<string | null>(null);
+  const cola = useQueueState();
 
   // En escritorio el menú está siempre a la vista en la barra lateral.
   if (isDesktop()) return <Navigate to="/dashboard" replace />;
@@ -91,6 +93,29 @@ export function MorePage() {
             <ChevronRight className="h-5 w-5 text-m-mut" />
           </Link>
         ))}
+
+      {/* «Trabajo sin señal» vivía solo en el menú de la cuenta del escritorio.
+          En el celular es justo donde se usa: descargar la finca antes de salir
+          y ver qué falta por subir al volver. */}
+      <Link
+        to="/pendientes"
+        className="flex h-14 items-center gap-3 rounded-[18px] bg-m-card px-3.5 font-medium text-m-ink"
+      >
+        <MIcon size={32}>
+          <CloudOff className="h-4 w-4" />
+        </MIcon>
+        <span className="flex-1">Trabajo sin señal</span>
+        {cola.failed > 0 ? (
+          <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-sm font-semibold text-red-800">
+            {cola.failed} no subieron
+          </span>
+        ) : cola.pending > 0 ? (
+          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-semibold text-amber-900">
+            {cola.pending} por subir
+          </span>
+        ) : null}
+        <ChevronRight className="h-5 w-5 text-m-mut" />
+      </Link>
 
       {NAV_GROUPS.filter((g) => GRID_GROUPS.includes(g.id)).map((group) => {
         const items = visibleItems(group.items, role).filter((i) => !SKIP.has(i.to ?? ''));
