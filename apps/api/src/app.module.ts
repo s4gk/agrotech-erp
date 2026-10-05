@@ -19,6 +19,7 @@ import { HealthModule } from './modules/health/health.module';
 import { WeightsModule } from './modules/weights/weights.module';
 import { ReproductionModule } from './modules/reproduction/reproduction.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { PushModule } from './modules/push/push.module';
 import { PaddocksModule } from './modules/paddocks/paddocks.module';
 import { SuppliesModule } from './modules/supplies/supplies.module';
 import { WorkforceModule } from './modules/workforce/workforce.module';
@@ -64,6 +65,7 @@ import { WhatsappAgentModule } from './modules/whatsapp-agent/whatsapp-agent.mod
     WeightsModule,
     ReproductionModule,
     NotificationsModule,
+    PushModule,
     PaddocksModule,
     SuppliesModule,
     WorkforceModule,

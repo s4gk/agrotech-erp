@@ -75,6 +75,10 @@ const SecurityPage = lazy(() =>
 const WhatsappConfigPage = lazy(() =>
   import('@/pages/settings/WhatsappConfigPage').then((m) => ({ default: m.WhatsappConfigPage })),
 );
+// Lleva el generador de QR (uqr): que solo lo descargue quien abre la pantalla.
+const ServidorQrPage = lazy(() =>
+  import('@/pages/settings/ServidorQrPage').then((m) => ({ default: m.ServidorQrPage })),
+);
 const ServidorPage = lazy(() =>
   import('@/pages/auth/ServidorPage').then((m) => ({ default: m.ServidorPage })),
 );
@@ -211,6 +215,15 @@ export const router = createBrowserRouter([
             element: (
               <RequireRole roles={MANAGEMENT_ROLES}>
                 <WhatsappConfigPage />
+              </RequireRole>
+            ),
+          },
+          {
+            // Solo el dueño reparte la dirección del servidor.
+            path: 'servidor-qr',
+            element: (
+              <RequireRole roles={[UserRole.OWNER]}>
+                <ServidorQrPage />
               </RequireRole>
             ),
           },

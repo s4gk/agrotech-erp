@@ -34,9 +34,18 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Avisos push (FCM): canal propio con nombre en español, creado por
+             la app al activar los avisos (lib/push.ts). Sin esto Android los
+             mete en «Miscellaneous». -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos" />
     </application>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: sin declararlo, el diálogo de permiso de avisos ni aparece. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

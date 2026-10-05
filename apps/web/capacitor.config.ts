@@ -36,6 +36,13 @@ const config: CapacitorConfig = {
     // acompañado de `network_security_config.xml`, que restringe el tráfico sin
     // cifrar a UN host concreto en vez de a todo internet.
     allowMixedContent: true,
+
+    // Android 15 (targetSdk 35) obliga a dibujar de borde a borde: sin esto la
+    // WebView queda debajo de la barra de estado y la de navegación, y el
+    // WebView de muchos teléfonos aún no reporta esas áreas en
+    // env(safe-area-inset-*). Con 'auto' Capacitor deja el margen, y lo que se
+    // ve detrás es el fondo de la ventana: verde (res/values/styles.xml).
+    adjustMarginsForEdgeToEdge: 'auto',
   },
 
   server: {
@@ -52,6 +59,25 @@ const config: CapacitorConfig = {
     // iPhone al guardar. Nunca se compila para TestFlight con esto puesto: la
     // app dependería de un túnel que muere al cerrar la terminal.
     ...(process.env.CAP_SERVER_URL ? { url: process.env.CAP_SERVER_URL, cleartext: false } : {}),
+  },
+
+  plugins: {
+    // Bienvenida con el verde del encabezado móvil. La app la oculta en cuanto
+    // resuelve la sesión (lib/nativo → ocultarBienvenida); los 3 s son la red
+    // de seguridad por si algo falla antes de llegar ahí.
+    SplashScreen: {
+      launchShowDuration: 3000,
+      launchAutoHide: true,
+      backgroundColor: '#22361c',
+      showSpinner: false,
+    },
+    // Texto claro sobre el verde. En iOS la WebView va por debajo de la barra
+    // (por defecto) y el encabezado verde la rellena con las áreas seguras de
+    // index.css. En Android la franja se pinta de verde (lib/nativo).
+    StatusBar: {
+      style: 'DARK',
+      backgroundColor: '#22361c',
+    },
   },
 };
 

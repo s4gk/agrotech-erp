@@ -29,7 +29,14 @@ export default defineConfig({
       },
       workbox: {
         // Precache solo el app shell estático (assets fingerprinted por Vite)
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        // más las fotos del diseño móvil (public/movil, ~180 KB en total): sin
+        // ellas el encabezado del Panel, Entrar y RFID sale con un hueco gris
+        // justo cuando se abre la app sin señal en el potrero.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}', 'movil/*.jpg'],
+        // agro_hero_bg.png (~960 KB) solo se ve en escritorio (Entrar a lo
+        // ancho y la foto del Panel, ambas ocultas en el celular). Precachearla
+        // le costaba casi 1 MB de datos a cada teléfono al instalar la app.
+        globIgnores: ['agro_hero_bg.png'],
         // Navegaciones offline -> sirve el shell SPA, salvo /api (debe ir siempre a red)
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api/, /^\/video/],

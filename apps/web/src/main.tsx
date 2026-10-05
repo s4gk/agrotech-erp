@@ -16,6 +16,7 @@ import {
   debePersistirse,
 } from './lib/query-persister';
 import { router } from './routes';
+import { iniciarNativo } from './lib/nativo';
 import '@fontsource-variable/onest';
 import './index.css';
 
@@ -54,6 +55,9 @@ const queryClient = new QueryClient({
 });
 
 conservarLoPersistido(queryClient);
+
+// Solo en la app nativa: botón atrás, barra de estado, primer plano y red.
+void iniciarNativo(router);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

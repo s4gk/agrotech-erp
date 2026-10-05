@@ -143,6 +143,7 @@ const CRUMB_RULES: CrumbRule[] = [
   { path: '/peritajes', crumbs: () => [{ label: 'Actas' }] },
   { path: '/perfil', crumbs: () => [{ label: 'Perfil' }] },
   { path: '/security', crumbs: () => [{ label: 'Seguridad' }] },
+  { path: '/servidor-qr', crumbs: () => [{ label: 'App del celular' }] },
   { path: '/whatsapp-config', crumbs: () => [{ label: 'WhatsApp' }] },
 ];
 

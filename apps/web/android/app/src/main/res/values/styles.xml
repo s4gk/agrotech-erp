@@ -13,10 +13,18 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Lo que asoma detrás de las barras del sistema en Android 15 (ver
+             adjustMarginsForEdgeToEdge en capacitor.config.ts): el verde del
+             encabezado y no un blanco o negro suelto. -->
+        <item name="android:windowBackground">@color/fondo_bienvenida</item>
     </style>
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <!-- Android 12+ dibuja su propia bienvenida (ícono sobre un color) e
+             ignora el drawable de arriba: sin esto saldría en blanco. -->
+        <item name="windowSplashScreenBackground">@color/fondo_bienvenida</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

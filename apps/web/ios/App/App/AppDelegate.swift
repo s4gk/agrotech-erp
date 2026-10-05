@@ -46,4 +46,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
     }
 
+    // Avisos push (@capacitor/push-notifications): iOS entrega el token de APNs
+    // aquí y el plugin lo recibe por NotificationCenter. Sin estos dos métodos
+    // `register()` nunca contesta. Además hace falta la capacidad «Push
+    // Notifications» en Xcode (docs/APP_MOVIL.md): no se deja puesta en el
+    // proyecto porque una cuenta gratuita de Apple no la permite y rompería la
+    // firma para probar en el propio iPhone.
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
 }

@@ -19,6 +19,7 @@ import axios from 'axios';
 import { API_BASE, apiClient, fijarServidor, servidorPersonalizado } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth.store';
 import { necesitaElegirServidor } from '@/lib/servidor';
+import { guardarRefresh, loginNativoTolerante } from '@/lib/sesion';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
 
@@ -79,6 +80,8 @@ interface LoginData {
   country?: string | null;
   role?: string;
   mfaRequired?: boolean;
+  /** Solo en la app nativa (login con client=native). */
+  refreshToken?: string;
 }
 
 /**
@@ -214,8 +217,14 @@ function LoginForm() {
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   const mutation = useMutation({
-    mutationFn: (data: FormData) =>
-      apiClient.post<{ data: LoginData }>('/auth/login', data),
+    mutationFn: async (data: FormData) => {
+      // En la app nativa se pide el refresh en el cuerpo y se guarda en el
+      // Keychain/Keystore antes de dar el login por hecho (ver lib/sesion).
+      const res = await loginNativoTolerante((url, body) => apiClient.post<{ data: LoginData }>(url, body), data);
+      const rt = res.data.data.refreshToken;
+      if (rt) await guardarRefresh(API_BASE, rt);
+      return res;
+    },
     onSuccess: (res) => {
       const d = res.data.data;
       if (d.mfaRequired) {

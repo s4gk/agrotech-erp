@@ -159,3 +159,45 @@ export function guardarServidor(base: string | null): void {
   }
   window.location.replace('/');
 }
+
+// ─── QR para instalar la app (pantalla Ajustes → App del celular) ───────────
+
+/**
+ * Base absoluta del API de ESTE servidor, para dársela a la app instalada.
+ * En la web la base es relativa (`/api/v1`): se completa con el origen desde
+ * el que se abrió la página, que es justo la dirección del servidor.
+ */
+export function direccionDeEsteServidor(apiBase: string, origen: string): string {
+  const abs = /^https?:\/\//i.test(apiBase) ? apiBase : `${origen.replace(/\/+$/, '')}${apiBase}`;
+  return abs.replace(/\/+$/, '');
+}
+
+/**
+ * Lo que va dentro del QR. Es el formato que /servidor ya sabe leer
+ * (interpretarServidor): `agrotech://servidor?url=…`. Con el esquema propio la
+ * cámara del teléfono no lo abre como una página web cualquiera.
+ */
+export function contenidoQrServidor(base: string): string {
+  return `agrotech://servidor?url=${encodeURIComponent(base)}`;
+}
+
+/** Problemas de la dirección que hay que decirle al dueño antes de imprimir el QR. */
+export function avisosDireccion(base: string): string[] {
+  const avisos: string[] = [];
+  let u: URL;
+  try {
+    u = new URL(base);
+  } catch {
+    return ['La dirección no es válida.'];
+  }
+  if (u.protocol === 'http:') {
+    avisos.push('Es http, sin candado: el iPhone no se conecta a direcciones sin HTTPS. Android sí, con aviso.');
+  }
+  const h = u.hostname;
+  if (h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]') {
+    avisos.push('Es «localhost»: esa dirección solo existe en este computador; el celular no la encuentra.');
+  } else if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) {
+    avisos.push('Es una dirección de la red local: solo funciona con el celular conectado al Wi-Fi de la finca.');
+  }
+  return avisos;
+}

@@ -26,6 +26,7 @@ import {
   Layers,
   Radio,
   MessageCircle,
+  QrCode,
   User,
 } from 'lucide-react';
 import { UserRole } from '@agrotech/shared';
@@ -137,6 +138,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Perfil', icon: User, to: '/perfil' },
       { label: 'Seguridad', icon: ShieldCheck, to: '/security', roles: MANAGEMENT_ROLES },
       { label: 'WhatsApp', icon: MessageCircle, to: '/whatsapp-config', roles: MANAGEMENT_ROLES },
+      { label: 'App del celular', icon: QrCode, to: '/servidor-qr', roles: [UserRole.OWNER] },
     ],
   },
 ];

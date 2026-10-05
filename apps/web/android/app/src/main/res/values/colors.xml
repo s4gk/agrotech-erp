@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verdes del lienzo «AgroTech móvil»: encabezado #22361c, tarjeta #34502b. -->
+<resources>
+    <color name="colorPrimary">#22361C</color>
+    <color name="colorPrimaryDark">#22361C</color>
+    <color name="colorAccent">#34502B</color>
+    <color name="fondo_bienvenida">#22361C</color>
+</resources>
