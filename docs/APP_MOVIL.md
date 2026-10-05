@@ -80,11 +80,8 @@ tercer código que mantener. Lo que añade y la web no alcanza:
 
 ### Lo que hay que decidir antes de empacar
 
-1. **La sesión de refresh es una cookie.** En una webview nativa las cookies de
-   otro origen son poco fiables (iOS las bloquea con ITP). Habrá que mover el
-   refresh token a almacenamiento seguro nativo (Keychain / Keystore) y mandarlo
-   en la cabecera. **Es un cambio con implicaciones de seguridad: se diseña, no
-   se improvisa.**
+1. ~~**La sesión de refresh es una cookie.**~~ **Resuelto** (rama `app/nativo`,
+   ver «Sesión en la app nativa» abajo).
 2. **Firma y cuentas de tienda.** Apple Developer (99 USD/año) y Google Play
    (25 USD una vez). Trámite, no desarrollo, y tarda.
 3. **Qué lectores RFID usa el cliente**, marca y modelo. De eso depende el
@@ -246,3 +243,100 @@ probar en el propio iPhone; sin ella el registro falla con un error controlado.
 
 Las variables están en `.env.example`. Tras ponerlas: reiniciar el API; el log
 de arranque dice `Push: Android FCM, iOS APNs`.
+
+## Sesión en la app nativa (refresh fuera de la cookie)
+
+Dentro de Capacitor la cookie `refresh_token` es de otro origen
+(`capacitor://localhost` → servidor del cliente) y iOS la descarta (ITP). Así
+que la app nativa, y **solo ella**, hace opt-in explícito:
+
+- `POST /auth/login` con `client: 'native'` → el refresh viene en el cuerpo y
+  **no** se pone cookie.
+- `POST /auth/refresh` con `{ refreshToken }` → devuelve el rotado en el cuerpo.
+  Un token que llega por cookie **nunca** se devuelve en el cuerpo (un XSS en la
+  web no puede canjear la cookie httpOnly por un token legible).
+- `POST /auth/logout` con `{ refreshToken }` lo revoca.
+- La rotación con `jti`, la revocación atómica (reuso → 401) y la revalidación
+  de membresía son las de siempre (`AuthService.refresh`): solo cambia el
+  transporte.
+
+En el teléfono el token vive en el **Keychain / Keystore** con
+`@aparajita/capacitor-secure-storage` (`lib/sesion.ts`), con
+`afterFirstUnlockThisDeviceOnly` y sin iCloud: legible en segundo plano tras
+el primer desbloqueo, nunca migra a otro aparato en un respaldo. Se guarda
+junto a la dirección del servidor: tras cambiar de servidor el token viejo no
+se usa. Las renovaciones van de una en una (dos a la vez chocarían con la
+rotación).
+
+Por qué ese plugin: `@capacitor/preferences` guarda en texto plano
+(UserDefaults / SharedPreferences); `capacitor-secure-storage-plugin` 0.13 ya
+exige Capacitor 8 (y Capacitor 8, Node 22) y su 0.12 lleva más de un año sin
+cambios. `@aparajita/capacitor-secure-storage` 7.x es la línea para Capacitor 7,
+mantenida, Keychain en iOS y Keystore (AES) en Android.
+
+La web no cambia: cookie httpOnly, cuerpo vacío en `/auth/refresh` (lo prueba
+`e2e/nativo.spec.ts`).
+
+**Pendiente conocido — fotos protegidas.** Las fotos de animales y peritajes se
+sirven con `FileAccessGuard`, que autentica con la **cookie** de refresh porque
+las pide un `<img>`. En la app nativa no hay cookie: esas fotos no cargan.
+Propuesta: que el guard acepte también un `?t=` con un token de corta vida
+emitido para archivos (o cargar la imagen con `apiClient` como blob). No se
+hizo en esta rama.
+
+## Ciclo de vida en el teléfono (`lib/nativo.ts`)
+
+- **Primer plano** (`@capacitor/app` `resume`) y **red recuperada**
+  (`@capacitor/network`): se confirma contra el servidor y se vacía la cola. Con
+  la app en segundo plano iOS congela la WebView y el evento `online` se pierde.
+- **Botón atrás de Android**: cierra el diálogo u hoja abierta; si no, retrocede;
+  si se entró directo a una pantalla interna, va al Panel; en Panel / Entrar /
+  Elegir servidor, minimiza (no mata: la sesión y la cola siguen en memoria).
+- **Barra de estado** con texto claro sobre `#22361c`; **bienvenida** `#22361c`
+  que se oculta al resolver la sesión (3 s de red de seguridad). Android 15:
+  `adjustMarginsForEdgeToEdge: 'auto'` y fondo de ventana verde.
+- **Íconos y bienvenida** nativos generados desde `apps/web/assets/*.svg` (el
+  mismo ícono de `public/`, en vector):
+
+  ```bash
+  cd apps/web
+  # 1) SVG → PNG (cualquier conversor; sharp ya está en el monorepo)
+  # 2) generar para Android e iOS (NO --pwa: los íconos de la PWA no se tocan)
+  npx @capacitor/assets@3.0.5 generate --ios --android \
+    --iconBackgroundColor '#135f2e' --iconBackgroundColorDark '#135f2e' \
+    --splashBackgroundColor '#22361c' --splashBackgroundColorDark '#22361c'
+  git checkout android/app/src/main/AndroidManifest.xml   # la herramienta lo reformatea
+  ```
+
+## QR del servidor (Ajustes → App del celular)
+
+Solo el dueño (`/servidor-qr`). Muestra el QR con
+`agrotech://servidor?url=<base del API de este servidor>` —el formato que
+`/servidor` ya lee—, generado en el navegador con `uqr` (sin servicios
+externos). Avisa si la dirección es `http` (el iPhone no se conecta),
+`localhost` o de red local. Se puede copiar o imprimir.
+
+## Probar en el iPhone desde la Mac (rama `app/nativo`)
+
+1. En la Mac: `git fetch && git checkout app/nativo && pnpm install`.
+2. `cd apps/web && pnpm build && npx cap sync ios` (ahora sí corre `pod install`;
+   si falla: `cd ios/App && pod install --repo-update`).
+3. `npx cap open ios` → target **App** → *Signing & Capabilities* → Team.
+   Con cuenta **gratuita** no agregues *Push Notifications* (no se puede); con
+   la de pago, **+ Capability → Push Notifications**.
+4. ▶ al iPhone. Comprobar:
+   - «¿A qué finca te conectas?» → *Escanear QR* → foto al QR de
+     *Ajustes → App del celular* abierto en el computador (servidor con HTTPS).
+   - Entrar, cerrar la app del todo (deslizar), abrirla: sigue la sesión (sale
+     del Keychain, no de la cookie). Modo avión, apuntar un pesaje, mandar la
+     app a segundo plano, quitar el modo avión, volver: sube solo.
+   - Barra de estado clara sobre verde; bienvenida verde; ícono nuevo.
+   - Más → «Avisos en este teléfono» → *Activar*: aparece el permiso de iOS en
+     ese momento (no al abrir). Sin la capacidad Push el registro falla en
+     silencio; con ella, el token llega a `POST /devices` (ver log del API).
+5. Para recarga en vivo, `scripts/ios-dev.sh` como antes.
+
+Recordatorio: el API de producción necesita esta rama desplegada (con la
+migración `20261006100000_device_tokens` aplicada) para que el login nativo
+devuelva el refresh en el cuerpo. Con el API viejo, la app nativa entra pero
+la sesión no sobrevive a cerrar la app (no recibe token que guardar).
