@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useAuthStore } from '@/store/auth.store';
 import type { UserRole } from '@agrotech/shared';
 import { API_BASE } from '@/lib/api-client';
+import { necesitaElegirServidor } from '@/lib/servidor';
 
 /** Decodifica el payload de un JWT sin verificar firma (solo lectura en cliente). */
 function decodeJwt(token: string): Record<string, unknown> | null {
@@ -32,6 +33,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     async function bootstrap() {
+      // Sin servidor elegido (app recién instalada) no hay a quién pedirle la
+      // sesión: se pasa directo a la pantalla de elegir servidor.
+      if (necesitaElegirServidor()) {
+        if (!cancelled) setReady(true);
+        return;
+      }
       try {
         const { data } = await axios.post<{ data: { accessToken: string } }>(
           `${API_BASE}/auth/refresh`,

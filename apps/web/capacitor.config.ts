@@ -45,6 +45,13 @@ const config: CapacitorConfig = {
     ...(process.env.CAPACITOR_SERVER_HOSTNAME
       ? { allowNavigation: [process.env.CAPACITOR_SERVER_HOSTNAME] }
       : {}),
+
+    // ⚠️ SOLO DESARROLLO — recarga en vivo desde la Mac (scripts/ios-dev.sh).
+    // Con CAP_SERVER_URL la app NO usa el build empaquetado: carga la web del
+    // Vite de desarrollo a través del túnel https, y cada cambio se ve en el
+    // iPhone al guardar. Nunca se compila para TestFlight con esto puesto: la
+    // app dependería de un túnel que muere al cerrar la terminal.
+    ...(process.env.CAP_SERVER_URL ? { url: process.env.CAP_SERVER_URL, cleartext: false } : {}),
   },
 };
 

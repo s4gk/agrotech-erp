@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useAuthStore } from '@/store/auth.store';
+import { guardarServidor, servidorGuardado } from './servidor';
 
 /**
  * Base del API.
@@ -17,27 +18,20 @@ import { useAuthStore } from '@/store/auth.store';
  * ser la dirección local de la finca. Que se pueda escribir desde la propia
  * app convierte un problema de compilación en un ajuste de treinta segundos.
  */
-const CLAVE_SERVIDOR = 'agrotech.api-base';
 
 /** Dirección por defecto: la horneada al compilar, o la relativa de la web. */
 const BASE_POR_DEFECTO = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 
-/** Dirección que el usuario haya fijado a mano en este dispositivo, si existe. */
-function baseGuardada(): string | null {
-  try {
-    const v = localStorage.getItem(CLAVE_SERVIDOR);
-    return v && v.trim() ? v.trim() : null;
-  } catch {
-    // Modo privado o almacenamiento bloqueado: se sigue con la de por defecto.
-    return null;
-  }
-}
-
-export const API_BASE = baseGuardada() ?? BASE_POR_DEFECTO;
+/**
+ * Base efectiva: la elegida en este dispositivo (pantalla «Elegir servidor»,
+ * ver lib/servidor) o, si no hay, la de fábrica. Se lee UNA vez al arrancar:
+ * cambiar de servidor recarga la app a propósito (ver guardarServidor).
+ */
+export const API_BASE = servidorGuardado() ?? BASE_POR_DEFECTO;
 
 /** ¿La app está usando una dirección distinta a la de fábrica? */
 export function servidorPersonalizado(): boolean {
-  return baseGuardada() !== null;
+  return servidorGuardado() !== null;
 }
 
 /**
@@ -48,16 +42,7 @@ export function servidorPersonalizado(): boolean {
  * rastrear. Empezar limpio es más barato que depurar eso.
  */
 export function fijarServidor(base: string | null): void {
-  try {
-    if (base && base.trim()) {
-      localStorage.setItem(CLAVE_SERVIDOR, base.trim().replace(/\/+$/, ''));
-    } else {
-      localStorage.removeItem(CLAVE_SERVIDOR);
-    }
-  } catch {
-    /* sin almacenamiento no hay nada que guardar */
-  }
-  window.location.reload();
+  guardarServidor(base);
 }
 
 export const apiClient = axios.create({

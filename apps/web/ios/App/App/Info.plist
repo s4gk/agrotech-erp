@@ -45,5 +45,9 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Para escanear el QR del servidor de tu finca y tomar fotos de los animales.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para elegir una foto del QR del servidor o del animal.</string>
 </dict>
 </plist>

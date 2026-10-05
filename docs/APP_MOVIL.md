@@ -8,13 +8,15 @@
 |---|---|---|
 | Manifiesto e íconos, `display: standalone` | ✅ | `vite.config.ts` |
 | Service worker con precache del shell | ✅ | generado por `vite-plugin-pwa` |
-| Cola de escrituras offline (IndexedDB) | ✅ | `lib/offline-queue.ts` |
+| Cola de escrituras offline (IndexedDB) | ✅ sin descartes, idempotente | `lib/offline-queue.ts` |
 | Sincronizador al recuperar señal | ✅ | `components/pwa/SyncManager.tsx` |
-| Captura offline en campo | ✅ pesajes, salud, reproducción | `hooks/use{Weights,Health,Reproduction}.ts` |
-| Cachés de datos persistidas | ✅ | `lib/query-persister.ts` |
+| Captura offline en campo | ✅ las 8 del registro rápido, alta, estado, baja, tareas, ventas, turno de ordeño | ver «Sin señal» abajo |
+| RFID resuelto en el teléfono | ✅ | `lib/rfid-local.ts`, `hooks/useRfid.ts` |
+| Cachés de datos persistidas | ✅ campo + consulta | `lib/query-persister.ts` |
+| «Descargar finca» y Pendientes | ✅ | `/pendientes` |
 | Layout usable a 390px | ✅ 16/16 páginas | `pnpm audit:mobile` |
 | Áreas seguras (notch) | ✅ | `index.css` + `viewport-fit=cover` |
-| Base del API configurable | ✅ | `VITE_API_BASE_URL` |
+| Servidor elegido en el teléfono (código / QR / dirección) | ✅ | `/servidor`, `lib/servidor.ts` |
 
 **Decisión deliberada:** el service worker **no** cachea `/api`. Las peticiones
 van con Bearer y cookie de refresh; cachearlas dejaría tokens y datos en el
@@ -97,3 +99,112 @@ tercer código que mantener. Lo que añade y la web no alcanza:
 
 Empacar antes de tener HTTPS es trabajar dos veces: la envoltura hereda los
 mismos problemas y encima añade el ciclo de revisión de las tiendas.
+
+## Sin señal (Fases 1–3 del plan, rama `app/datos-offline`)
+
+Lo que cambió y por qué importa en el potrero:
+
+- **Nada se descarta solo.** Un 401 al sincronizar (la sesión venció tras días
+  sin señal) pausa la cola y pide entrar de nuevo; antes tiraba el dato. Un
+  rechazo del servidor queda en **Pendientes** con el motivo, y solo una persona
+  lo reintenta o lo descarta.
+- **Idempotencia.** Cada escritura lleva `clientRequestId` (UUID del teléfono);
+  el API guarda la respuesta (`client_requests`) y un reintento devuelve lo ya
+  guardado. Requiere la migración `20261005200000_client_requests`.
+- **Ids del teléfono.** El alta de animal y la apertura del turno de ordeño
+  llevan id generado en el cliente: el pesaje del ternero nuevo o los litros del
+  turno abierto sin señal se encolan detrás y la cola no los adelanta.
+- **Cerrar sesión** avisa si hay pendientes y los conserva marcados con su
+  cuenta; nunca suben con otra cuenta.
+- **Descargar finca** (menú de usuario → *Trabajo sin señal*) baja hato,
+  chapetas RFID, potreros, tareas, ordeño, clientes y alertas, con la fecha.
+
+**Orden de despliegue:** primero el API con la migración, luego el web. El web
+sabe hablar con un API viejo (si rechaza `clientRequestId` reintenta sin él),
+pero el alta de animal con id del teléfono, el turno de ordeño sin señal y el
+índice de chapetas necesitan el API nuevo.
+
+## Elegir servidor (una sola app para todos los clientes)
+
+La app instalada (Capacitor) sin servidor guardado abre **«¿A qué finca te
+conectas?»** (`/servidor`): QR, código de finca o dirección. Antes de guardar
+pregunta `GET /api/v1/servidor` (público, devuelve `{ app: 'agrotech-erp' }`).
+La web servida desde el propio servidor no pregunta nada (ruta relativa).
+
+- **QR:** la dirección tal cual (`https://finca.ejemplo.co`) o
+  `agrotech://servidor?url=https%3A%2F%2Ffinca.ejemplo.co`. Cualquier generador
+  de QR sirve. Se lee de una foto (cámara del teléfono), sin plugin nativo.
+- **Código:** solo si se compila con `VITE_SERVIDOR_PLANTILLA`, p. ej.
+  `https://{codigo}.agrotech.co/api/v1`. Sin dominio todavía, va apagado.
+- El servidor tiene que permitir el origen de la app en CORS (`capacitor://localhost`
+  y `https://localhost` ya están en `main.ts`).
+
+## iPhone: de la Mac a TestFlight
+
+Requisitos en la Mac: Xcode (App Store), CocoaPods (`sudo gem install cocoapods`
+o `brew install cocoapods`), Node 20 + pnpm 9, el repo clonado. Para TestFlight
+además: **cuenta Apple Developer** (99 USD/año) y el servidor con **HTTPS** —
+iOS bloquea `http://` (App Transport Security) y no hay `allowMixedContent`
+como en Android.
+
+### 1. Probar en tu iPhone con recarga en vivo (desarrollo)
+
+En este servidor:
+
+```bash
+./scripts/ios-dev.sh          # Vite + túnel https; imprime la URL y los comandos
+```
+
+En la Mac (con el iPhone conectado por cable y en modo desarrollador:
+Ajustes → Privacidad y seguridad → Modo de desarrollador):
+
+```bash
+cd agrotech/apps/web
+pnpm install
+pnpm build                                        # la primera vez
+CAP_SERVER_URL=https://<url-del-túnel> npx cap sync ios
+CAP_SERVER_URL=https://<url-del-túnel> npx cap run ios   # elige el iPhone
+```
+
+La app carga la web del Vite del servidor: cada cambio guardado se ve en el
+iPhone. La primera vez Xcode pide un *Team* para firmar: en
+`npx cap open ios` → target **App** → *Signing & Capabilities* → elige tu
+Apple ID (sirve una cuenta gratuita para tu propio teléfono, 7 días).
+
+Al terminar: `npx cap sync ios` **sin** `CAP_SERVER_URL`. Nunca subas a
+TestFlight una compilación con `CAP_SERVER_URL`: dependería del túnel.
+
+### 2. Compilación de verdad (la que se instala sin túnel)
+
+```bash
+cd agrotech/apps/web
+pnpm build                    # sin VITE_API_BASE_URL: la app preguntará el servidor
+npx cap sync ios
+npx cap open ios              # Xcode
+```
+
+En Xcode: target **App** → *General*: versión (`1.0.0`) y build (súbelo en
+cada envío) → *Signing*: el Team de la cuenta de desarrollador. Prueba en el
+iPhone con ▶.
+
+### 3. TestFlight
+
+1. En [App Store Connect](https://appstoreconnect.apple.com) crea la app con el
+   Bundle ID `co.agrotech.erp` (el de `capacitor.config.ts`).
+2. En Xcode: destino **Any iOS Device (arm64)** → *Product → Archive*.
+3. En el Organizador: *Distribute App → App Store Connect → Upload*.
+4. En App Store Connect → *TestFlight*: cuando termine el procesamiento
+   (10–30 min), agrega probadores internos (hasta 100, sin revisión de Apple)
+   o un grupo externo (requiere una revisión corta).
+5. Los probadores instalan **TestFlight** desde la App Store y aceptan la
+   invitación. Al abrir AgriTech: «¿A qué finca te conectas?» → QR del servidor.
+
+### Lista de pruebas manuales (iPhone y Android)
+
+- Elegir servidor por QR (foto) y por dirección; dirección mala → mensaje claro.
+- Entrar, «Descargar finca», modo avión.
+- Sin señal: pesaje, vacuna, parto, venta, alta de animal y su pesaje, abrir
+  turno de ordeño y apuntar litros, cerrar turno, marcar tarea hecha.
+- Lector RFID: chapeta conocida (resuelve sin señal) y desconocida (ofrece alta).
+- Quitar modo avión: todo sube en orden; Pendientes queda vacío.
+- Cerrar sesión con pendientes: avisa y conserva; entrar con otra cuenta no los sube.

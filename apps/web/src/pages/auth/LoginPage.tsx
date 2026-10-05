@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
   Beef,
   Eye,
@@ -17,6 +17,7 @@ import {
 import axios from 'axios';
 import { API_BASE, apiClient, fijarServidor, servidorPersonalizado } from '@/lib/api-client';
 import { useAuthStore } from '@/store/auth.store';
+import { necesitaElegirServidor } from '@/lib/servidor';
 import { Button } from '@/components/ui/button';
 import { Input, Field } from '@/components/ui/input';
 
@@ -150,7 +151,10 @@ function AjusteServidor({ visible }: { visible: boolean }) {
             )}
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Cambia esto solo si te lo indicaron. Debe terminar en <code>/api/v1</code>.
+            Cambia esto solo si te lo indicaron. Debe terminar en <code>/api/v1</code>.{' '}
+            <Link to="/servidor" className="text-primary underline-offset-2 hover:underline">
+              Elegir con QR o código
+            </Link>
           </p>
         </div>
       )}
@@ -190,6 +194,12 @@ function useToquesEnElLogo(): { desbloqueado: boolean; tocar: () => void; faltan
 }
 
 export function LoginPage() {
+  // App instalada sin servidor elegido: primero «¿a qué finca te conectas?».
+  if (necesitaElegirServidor()) return <Navigate to="/servidor" replace />;
+  return <LoginForm />;
+}
+
+function LoginForm() {
   const navigate = useNavigate();
   const { setAccessToken, setUser, setOrganization, setCountry, setRole } = useAuthStore();
   const [mfaStep, setMfaStep] = useState(false);

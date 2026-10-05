@@ -49,6 +49,17 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Recarga en vivo en el teléfono a través del túnel https (scripts/ios-dev.sh):
+    // el navegador del teléfono abre el websocket de HMR contra el 443 del túnel,
+    // no contra el puerto local de Vite.
+    ...(process.env.VITE_HMR_CLIENT_PORT
+      ? { hmr: { clientPort: Number(process.env.VITE_HMR_CLIENT_PORT) } }
+      : {}),
+    // El túnel entra con Host *.trycloudflare.com y Vite rechaza los hosts que
+    // no conoce (protección contra DNS rebinding). Solo se abre si se pide.
+    ...(process.env.VITE_ALLOWED_HOSTS
+      ? { allowedHosts: process.env.VITE_ALLOWED_HOSTS.split(',').map((h) => h.trim()) }
+      : {}),
     proxy: {
       '/api': { target: 'http://localhost:3000', changeOrigin: true },
     },

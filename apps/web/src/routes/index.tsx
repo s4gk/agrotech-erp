@@ -74,6 +74,9 @@ const SecurityPage = lazy(() =>
 const WhatsappConfigPage = lazy(() =>
   import('@/pages/settings/WhatsappConfigPage').then((m) => ({ default: m.WhatsappConfigPage })),
 );
+const ServidorPage = lazy(() =>
+  import('@/pages/auth/ServidorPage').then((m) => ({ default: m.ServidorPage })),
+);
 const PendientesPage = lazy(() =>
   import('@/pages/offline/PendientesPage').then((m) => ({ default: m.PendientesPage })),
 );
@@ -145,6 +148,14 @@ function RequireOrganization({ children }: { children: React.ReactNode }) {
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
+  {
+    path: '/servidor',
+    element: (
+      <Suspense fallback={null}>
+        <ServidorPage />
+      </Suspense>
+    ),
+  },
   { path: '/register', element: <RegisterPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
