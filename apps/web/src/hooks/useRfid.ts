@@ -2,7 +2,8 @@ import { useCallback } from 'react';
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { isOnline } from '@/lib/connectivity';
-import { enqueueWrite, nuevoId } from '@/lib/offline-queue';
+import { enqueueWrite, nuevoId, offlineCapablePost } from '@/lib/offline-queue';
+import type { ConteoPayload } from '@/lib/rfid-modos';
 import { normalizarEpc, resolverEpcLocal, type TagIndexEntry } from '@/lib/rfid-local';
 import { useHerd } from '@/hooks/useAnimals';
 import type { Animal } from '@/types/animal.types';
@@ -171,4 +172,19 @@ export function useRfidResolver(farmId: string) {
     },
     [herd, index, resolve],
   );
+}
+
+/**
+ * Guarda el conteo del modo «Inventario». Se hace en el potrero, casi siempre
+ * sin señal: va por la cola, y el `id` del conteo (generado en el teléfono)
+ * hace que un reintento no lo duplique en el servidor.
+ */
+export function useGuardarConteo() {
+  return useMutation({
+    mutationFn: ({ payload, nombre }: { payload: ConteoPayload; nombre: string }) =>
+      offlineCapablePost('/rfid/inventory-counts', payload, {
+        label: `Conteo de ${nombre} (${payload.presentAnimalIds.length}/${payload.expectedCount})`,
+        invalidate: ['rfid'],
+      }),
+  });
 }

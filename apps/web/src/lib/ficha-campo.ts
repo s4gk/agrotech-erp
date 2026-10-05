@@ -38,11 +38,14 @@ export function fechaEvento(s: string): Date {
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : parseLocalDate(s);
 }
 const soloDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
+const num = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0;
 const txt = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 function ordenarDesc(eventos: EventoCampo[]): EventoCampo[] {
-  return [...eventos].sort((a, b) => fechaEvento(b.eventDate).getTime() - fechaEvento(a.eventDate).getTime());
+  return [...eventos].sort(
+    (a, b) => fechaEvento(b.eventDate).getTime() - fechaEvento(a.eventDate).getTime(),
+  );
 }
 
 /** Junta varias fuentes sin repetir eventos (el mismo puede venir en dos). */
@@ -110,13 +113,26 @@ export function tratamientos(eventos: EventoCampo[], hoy = new Date()): Tratamie
 // ─── Reproducción ───────────────────────────────────────────────────────────
 
 const SERVICIOS = new Set(['INSEMINATION', 'NATURAL_MATING']);
-const REPRODUCTIVOS = new Set(['HEAT', 'INSEMINATION', 'NATURAL_MATING', 'PREGNANCY_DIAGNOSIS', 'BIRTH', 'DRYING']);
+const REPRODUCTIVOS = new Set([
+  'HEAT',
+  'INSEMINATION',
+  'NATURAL_MATING',
+  'PREGNANCY_DIAGNOSIS',
+  'BIRTH',
+  'DRYING',
+]);
 
 export type SituacionReproductiva =
   /** Diagnóstico positivo después del último servicio. */
   | { tipo: 'prenada'; servicio: Date; partoEsperado: Date; diasParaParto: number }
   /** Servida y sin diagnóstico todavía. */
-  | { tipo: 'por-confirmar'; servicio: Date; diasDesdeServicio: number; confirmarDesde: Date; yaSePuede: boolean }
+  | {
+      tipo: 'por-confirmar';
+      servicio: Date;
+      diasDesdeServicio: number;
+      confirmarDesde: Date;
+      yaSePuede: boolean;
+    }
   /** Diagnóstico negativo tras el último servicio. */
   | { tipo: 'vacia'; diagnostico: Date }
   /** Parió después del último servicio, o nunca se ha servido. */
@@ -128,7 +144,8 @@ export interface ResumenReproductivo {
   recientes: EventoCampo[];
 }
 
-const diasEntre = (a: Date, b: Date) => Math.round((soloDia(b).getTime() - soloDia(a).getTime()) / DIA_MS);
+const diasEntre = (a: Date, b: Date) =>
+  Math.round((soloDia(b).getTime() - soloDia(a).getTime()) / DIA_MS);
 
 /**
  * Situación de la hembra según sus eventos. `femaleStatus` se usa de respaldo:
@@ -141,7 +158,9 @@ export function resumenReproductivo(
   hoy = new Date(),
 ): ResumenReproductivo {
   const repro = ordenarDesc(eventos).filter((e) => REPRODUCTIVOS.has(e.eventType));
-  const recientes = repro.filter((e) => e.eventType === 'HEAT' || SERVICIOS.has(e.eventType)).slice(0, 5);
+  const recientes = repro
+    .filter((e) => e.eventType === 'HEAT' || SERVICIOS.has(e.eventType))
+    .slice(0, 5);
   const servicio = repro.find((e) => SERVICIOS.has(e.eventType));
   const parto = repro.find((e) => e.eventType === 'BIRTH');
   const fechaServicio = servicio ? fechaEvento(servicio.eventDate) : null;
@@ -154,16 +173,25 @@ export function resumenReproductivo(
   const diagnostico = repro.find(
     (e) => e.eventType === 'PREGNANCY_DIAGNOSIS' && fechaEvento(e.eventDate) >= fechaServicio,
   );
-  const prenadaPorEstado = femaleStatus === 'PRENADA_CONFIRMADA' || femaleStatus === 'GESTANTE_AVANZADA';
+  const prenadaPorEstado =
+    femaleStatus === 'PRENADA_CONFIRMADA' || femaleStatus === 'GESTANTE_AVANZADA';
   const positivo = diagnostico ? diagnostico.data?.pregnancyConfirmed === true : prenadaPorEstado;
 
   if (diagnostico && !positivo) {
-    return { situacion: { tipo: 'vacia', diagnostico: fechaEvento(diagnostico.eventDate) }, recientes };
+    return {
+      situacion: { tipo: 'vacia', diagnostico: fechaEvento(diagnostico.eventDate) },
+      recientes,
+    };
   }
   if (positivo) {
     const partoEsperado = sumarDias(fechaServicio, DIAS_GESTACION);
     return {
-      situacion: { tipo: 'prenada', servicio: fechaServicio, partoEsperado, diasParaParto: diasEntre(hoy, partoEsperado) },
+      situacion: {
+        tipo: 'prenada',
+        servicio: fechaServicio,
+        partoEsperado,
+        diasParaParto: diasEntre(hoy, partoEsperado),
+      },
       recientes,
     };
   }

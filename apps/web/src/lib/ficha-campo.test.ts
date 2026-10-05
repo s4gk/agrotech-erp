@@ -12,7 +12,12 @@ import {
 } from './ficha-campo';
 
 const HOY = new Date(2026, 9, 6); // 6 oct 2026
-const ev = (id: string, eventType: string, eventDate: string, data: Record<string, unknown> = {}): EventoCampo => ({
+const ev = (
+  id: string,
+  eventType: string,
+  eventDate: string,
+  data: Record<string, unknown> = {},
+): EventoCampo => ({
   id,
   eventType,
   eventDate,
@@ -22,7 +27,13 @@ const ev = (id: string, eventType: string, eventDate: string, data: Record<strin
 describe('salud', () => {
   it('un tratamiento sigue activo hasta su último día y el retiro cuenta desde el fin', () => {
     const [t] = tratamientos(
-      [ev('t1', 'TREATMENT', '2026-10-01', { medication: 'Oxitetraciclina', durationDays: 5, milkWithholdDays: 3 })],
+      [
+        ev('t1', 'TREATMENT', '2026-10-01', {
+          medication: 'Oxitetraciclina',
+          durationDays: 5,
+          milkWithholdDays: 3,
+        }),
+      ],
       HOY,
     );
     expect(t).toMatchObject({ medicamento: 'Oxitetraciclina', activo: true });
@@ -32,7 +43,10 @@ describe('salud', () => {
   });
 
   it('un tratamiento terminado ya no es activo', () => {
-    const [t] = tratamientos([ev('t1', 'TREATMENT', '2026-09-01', { medication: 'X', durationDays: 3 })], HOY);
+    const [t] = tratamientos(
+      [ev('t1', 'TREATMENT', '2026-09-01', { medication: 'X', durationDays: 3 })],
+      HOY,
+    );
     expect(t!.activo).toBe(false);
   });
 
@@ -48,14 +62,25 @@ describe('salud', () => {
 
   it('une el historial con los eventos de la ficha sin repetir', () => {
     const a = ev('v1', 'VACCINATION', '2026-03-01');
-    expect(unirEventos([a], [a, ev('v2', 'VACCINATION', '2026-04-01')]).map((e) => e.id)).toEqual(['v2', 'v1']);
+    expect(unirEventos([a], [a, ev('v2', 'VACCINATION', '2026-04-01')]).map((e) => e.id)).toEqual([
+      'v2',
+      'v1',
+    ]);
   });
 });
 
 describe('reproducción', () => {
   it('servida sin diagnóstico: preñez por confirmar, con fecha desde cuándo palpar', () => {
-    const r = resumenReproductivo([ev('i', 'INSEMINATION', '2026-09-20'), ev('c', 'HEAT', '2026-09-19')], 'SERVIDA', HOY);
-    expect(r.situacion).toMatchObject({ tipo: 'por-confirmar', diasDesdeServicio: 16, yaSePuede: false });
+    const r = resumenReproductivo(
+      [ev('i', 'INSEMINATION', '2026-09-20'), ev('c', 'HEAT', '2026-09-19')],
+      'SERVIDA',
+      HOY,
+    );
+    expect(r.situacion).toMatchObject({
+      tipo: 'por-confirmar',
+      diasDesdeServicio: 16,
+      yaSePuede: false,
+    });
     expect(r.recientes.map((e) => e.id)).toEqual(['i', 'c']);
   });
 
@@ -77,7 +102,10 @@ describe('reproducción', () => {
 
   it('diagnóstico negativo después del servicio: vacía', () => {
     const r = resumenReproductivo(
-      [ev('i', 'NATURAL_MATING', '2026-07-01'), ev('d', 'PREGNANCY_DIAGNOSIS', '2026-08-10', { pregnancyConfirmed: false })],
+      [
+        ev('i', 'NATURAL_MATING', '2026-07-01'),
+        ev('d', 'PREGNANCY_DIAGNOSIS', '2026-08-10', { pregnancyConfirmed: false }),
+      ],
       'VACIA',
       HOY,
     );
@@ -85,12 +113,20 @@ describe('reproducción', () => {
   });
 
   it('parto después del último servicio: sin servicio desde el parto', () => {
-    const r = resumenReproductivo([ev('i', 'INSEMINATION', '2025-10-01'), ev('p', 'BIRTH', '2026-07-10')], 'LACTANTE', HOY);
+    const r = resumenReproductivo(
+      [ev('i', 'INSEMINATION', '2025-10-01'), ev('p', 'BIRTH', '2026-07-10')],
+      'LACTANTE',
+      HOY,
+    );
     expect(r.situacion).toMatchObject({ tipo: 'sin-servicio' });
   });
 
   it('sin el diagnóstico en el teléfono, el estado «preñada» de la ficha basta para el parto esperado', () => {
-    const r = resumenReproductivo([ev('i', 'INSEMINATION', '2026-05-01')], 'PRENADA_CONFIRMADA', HOY);
+    const r = resumenReproductivo(
+      [ev('i', 'INSEMINATION', '2026-05-01')],
+      'PRENADA_CONFIRMADA',
+      HOY,
+    );
     expect(r.situacion.tipo).toBe('prenada');
   });
 });
