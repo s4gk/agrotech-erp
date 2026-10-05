@@ -21,8 +21,9 @@ model Organization {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  users OrganizationUser[]
-  farms Farm[]
+  users        OrganizationUser[]
+  farms        Farm[]
+  deviceTokens DeviceToken[]
 
   @@map("organizations")
 }
@@ -58,6 +59,7 @@ model User {
 
   organizations OrganizationUser[]
   refreshTokens RefreshToken[]
+  deviceTokens  DeviceToken[]
 
   @@map("users")
 }
@@ -75,6 +77,29 @@ model RefreshToken {
   @@index([userId])
   @@index([tokenHash])
   @@map("refresh_tokens")
+}
+
+/// Token de notificaciones push de un teléfono con la app nativa.
+/// Android: token de FCM. iOS: token de APNs (la app no lleva el SDK de
+/// Firebase). Un token es UN aparato: si otra persona entra en ese teléfono,
+/// la fila pasa a su usuario (unique en token) y el anterior deja de recibir
+/// ahí avisos que ya no son para él.
+model DeviceToken {
+  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  token          String   @unique
+  /// 'ios' | 'android'
+  platform       String
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([organizationId])
+  @@map("device_tokens")
 }
 
 // ─── FARMS ──────────────────────────────────────────────────────────────────

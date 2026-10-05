@@ -11,6 +11,7 @@ import { farmHref, useActiveFarm } from '@/components/layout/FarmSwitcher';
 import { NAV_GROUPS, visibleItems, type NavItem } from '@/components/layout/nav-groups';
 import { HeroButton, MobileHero, heroMuted } from '@/components/mobile/hero';
 import { MIcon } from '@/components/mobile/surfaces';
+import { AvisosPush } from '@/components/mobile/AvisosPush';
 
 /**
  * «Más»: todo el menú en cuadrícula, la cuarta pestaña de la barra del celular.
@@ -116,6 +117,9 @@ export function MorePage() {
         ) : null}
         <ChevronRight className="h-5 w-5 text-m-mut" />
       </Link>
+
+      {/* Solo en la app nativa y mientras no estén activos (ver AvisosPush). */}
+      <AvisosPush />
 
       {NAV_GROUPS.filter((g) => GRID_GROUPS.includes(g.id)).map((group) => {
         const items = visibleItems(group.items, role).filter((i) => !SKIP.has(i.to ?? ''));

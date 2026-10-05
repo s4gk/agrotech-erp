@@ -208,3 +208,41 @@ iPhone con ▶.
 - Lector RFID: chapeta conocida (resuelve sin señal) y desconocida (ofrece alta).
 - Quitar modo avión: todo sube en orden; Pendientes queda vacío.
 - Cerrar sesión con pendientes: avisa y conserva; entrar con otra cuenta no los sube.
+
+## Notificaciones push (andamiaje listo, faltan credenciales)
+
+Qué hay:
+
+- **API** — tabla `device_tokens` (migración `20261006100000_device_tokens`,
+  **sin aplicar**), `POST /api/v1/devices` `{ token, platform }` y
+  `DELETE /api/v1/devices/:token` (cada usuario los suyos), y `PushService`
+  (`modules/push`) con `enviarAUsuarios` / `enviarAOrganizacion`. Android va
+  por **FCM HTTP v1**; iOS **directo a APNs** (la app no lleva el SDK de
+  Firebase: en iPhone el plugin entrega el token de APNs). **Sin credenciales
+  no falla**: cada envío queda en el log (`[push sin credenciales] …`) y se
+  cuenta como omitido. Un token que el servicio da por muerto se borra solo.
+  Todavía ningún módulo llama a `PushService`: el primer candidato son las
+  alertas (`notifications/alerts.generator.ts`) y los retiros ICA.
+- **App** — `lib/push.ts`. El permiso **no** se pide al abrir: se pide desde la
+  tarjeta «Avisos en este teléfono» de la pantalla **Más**, cuando la persona
+  toca *Activar* (en iOS un "no" es para siempre). Si el permiso ya estaba
+  dado, el token se registra en silencio al entrar. Al cerrar sesión se borra.
+  Tocar un aviso con `datos.ruta` (solo rutas internas) abre esa pantalla.
+
+### Credenciales que faltan y dónde van
+
+| Plataforma | Qué | Dónde se saca | Dónde va |
+|---|---|---|---|
+| Android | `google-services.json` | Consola de Firebase → proyecto → app Android `co.agrotech.erp` | `apps/web/android/app/google-services.json` (el Gradle ya lo detecta) y compilar la web con `VITE_PUSH_ANDROID=1` |
+| Android (servidor) | JSON de cuenta de servicio | Firebase → Configuración del proyecto → Cuentas de servicio → *Generar nueva clave privada* | Fuera del repo (p. ej. `/home/dev/secrets/firebase.json`) y `FCM_SERVICE_ACCOUNT_FILE=` en `apps/api/.env` |
+| iOS | Capacidad *Push Notifications* | Xcode → target **App** → *Signing & Capabilities* → **+ Capability** (requiere cuenta Apple Developer de pago) | Xcode crea `App.entitlements` con `aps-environment` |
+| iOS (servidor) | Clave `.p8` de APNs + Key ID + Team ID | developer.apple.com → *Certificates, IDs & Profiles* → *Keys* → **+** con *Apple Push Notifications service* | Fuera del repo y `APNS_KEY_FILE=`, `APNS_KEY_ID=`, `APNS_TEAM_ID=` (y `APNS_PRODUCTION=false` solo para compilaciones de depuración de Xcode) |
+
+Por qué Android va apagado sin `VITE_PUSH_ANDROID=1`: sin
+`google-services.json` el `register()` del plugin **cierra la app** ("Default
+FirebaseApp is not initialized"). Por qué la capacidad Push de iOS no viene
+puesta: una cuenta gratuita de Apple no la permite y rompería la firma para
+probar en el propio iPhone; sin ella el registro falla con un error controlado.
+
+Las variables están en `.env.example`. Tras ponerlas: reiniciar el API; el log
+de arranque dice `Push: Android FCM, iOS APNs`.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Outlet, NavLink, useLocation } from 'react-router-dom';
+import { Link, Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   House,
   Beef,
@@ -9,6 +9,7 @@ import {
   Receipt,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
+import { registrarSiYaPermitido } from '@/lib/push';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { TopBar } from '@/components/layout/TopBar';
@@ -48,6 +49,14 @@ export function AppLayout() {
     }
   });
   const [openGroups, setOpenGroups] = useState<string[]>(readOpenGroups);
+  const navigate = useNavigate();
+
+  // App nativa con el permiso de avisos YA dado: registra el token (puede haber
+  // rotado) y abre la pantalla del aviso que se toque. Nunca pregunta aquí:
+  // el permiso se pide desde la tarjeta de avisos en «Más».
+  useEffect(() => {
+    void registrarSiYaPermitido((ruta) => navigate(ruta)).catch(() => undefined);
+  }, [navigate]);
 
   // El plegado se recuerda: quien no usa Plata no quiere volver a cerrarla cada
   // vez que abre la aplicación.

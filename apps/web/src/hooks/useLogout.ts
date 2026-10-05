@@ -7,6 +7,7 @@ import { flushQueue, getQueueState } from '@/lib/offline-queue';
 import { isOnline } from '@/lib/connectivity';
 import { apiClient, API_BASE } from '@/lib/api-client';
 import { cerrarSesionRemota } from '@/lib/sesion';
+import { olvidarDispositivo } from '@/lib/push';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 
 /**
@@ -55,6 +56,8 @@ export function useLogout() {
       if (!ok) return false;
     }
 
+    // Antes del logout: borrar el token push necesita el access token aún vivo.
+    await olvidarDispositivo();
     try {
       // En la app nativa manda (y borra) el token del almacén seguro.
       await cerrarSesionRemota((url, body) => apiClient.post(url, body), API_BASE);
