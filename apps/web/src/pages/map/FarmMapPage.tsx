@@ -17,6 +17,17 @@ import { cn, formatNumber } from '@/lib/utils';
 import { Loading } from '@/components/ui/loading';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { FarmSwitcher } from '@/components/layout/FarmSwitcher';
+import { useRegisterHero } from '@/components/mobile/mobile-chrome';
+
+/**
+ * En el celular el mapa ocupa la pantalla entera (maqueta Mapa.dc.html): los
+ * controles flotan encima en píldoras verde noche translúcidas y la barra de
+ * navegación pasa por encima del satélite. Esta es la clase de esas píldoras.
+ */
+const PILDORA_MAPA =
+  'max-md:h-11 max-md:w-11 max-md:rounded-full max-md:border-white/20 max-md:bg-[rgba(36,56,30,.82)] max-md:text-m-hero max-md:backdrop-blur-sm';
+const EN_CELULAR = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
 
 const STATUS_LABELS: Record<string, string> = {
   AVAILABLE: 'Disponible',
@@ -74,6 +85,8 @@ export function FarmMapPage() {
   const setBoundary = useSetFarmBoundary(farmId);
   const clearBoundary = useClearFarmBoundary(farmId);
   const confirm = useConfirm();
+  // El mapa va de borde a borde: sin el encabezado verde genérico encima.
+  useRegisterHero();
 
   const hasLocation = !!(data?.farm.latitude && data?.farm.longitude);
   const weather = useFarmWeather(farmId, hasLocation);
@@ -240,7 +253,8 @@ export function FarmMapPage() {
     <div className="-m-4 grid grid-cols-1 bg-muted/60 md:-m-6 md:h-[calc(100dvh-3.5rem)] md:grid-cols-[400px_1fr] md:overflow-hidden">
       {/* ── Panel izquierdo ─────────────────────────────────────────────── */}
       <aside className="order-2 space-y-3 p-3 md:order-1 md:overflow-y-auto">
-        <div className="flex items-center justify-between gap-2">
+        {/* En el celular volver y la finca van flotando sobre el mapa. */}
+        <div className="flex items-center justify-between gap-2 max-md:hidden">
           <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-4 w-4" /> Volver
           </Button>
@@ -372,7 +386,7 @@ export function FarmMapPage() {
       </aside>
 
       {/* ── Mapa ─────────────────────────────────────────────────────────── */}
-      <div ref={mapBoxRef} className="relative order-1 h-[70vh] overflow-hidden bg-neutral-800 md:order-2 md:h-auto">
+      <div ref={mapBoxRef} className="relative order-1 h-[70vh] overflow-hidden bg-neutral-800 max-md:h-[100dvh] md:order-2 md:h-auto">
         <SatelliteMap
           ref={mapRef}
           center={center}
@@ -389,10 +403,28 @@ export function FarmMapPage() {
           onMoveEnd={setViewCenter}
         />
 
+        {/* Celular: volver y la finca con su superficie, arriba. */}
+        <div className="absolute inset-x-4 top-4 z-10 flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            aria-label="Volver"
+            className={cn('flex shrink-0 items-center justify-center border', PILDORA_MAPA)}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div className="flex h-11 min-w-0 flex-1 items-center gap-1 rounded-full border border-white/20 bg-[rgba(36,56,30,.82)] pl-1.5 pr-4 text-m-hero backdrop-blur-sm">
+            <FarmSwitcher tone="hero" className="min-w-0 flex-1" />
+            <span className="shrink-0 text-[15px] font-semibold tabular-nums">
+              {formatNumber(boundaryHa ?? registeredHa ?? summary?.totals.hectares ?? 0, 1)} ha
+            </span>
+          </div>
+        </div>
+
         {/* Buscador */}
-        <div className="absolute left-3 top-3 w-[min(320px,calc(100%-1.5rem))]">
-          <label className="flex h-10 items-center gap-2 rounded-md border border-border bg-background/95 px-3 text-sm text-foreground shadow-md backdrop-blur">
-            <Search className="h-4 w-4 text-muted-foreground" />
+        <div className="absolute left-3 top-3 w-[min(320px,calc(100%-1.5rem))] max-md:left-4 max-md:top-[72px] max-md:w-[calc(100%-5.5rem)]">
+          <label className="flex h-10 items-center gap-2 rounded-md border border-border bg-background/95 px-3 text-sm text-foreground shadow-md backdrop-blur max-md:h-11 max-md:rounded-full max-md:border-white/20 max-md:bg-[rgba(36,56,30,.82)] max-md:text-base max-md:text-m-hero">
+            <Search className="h-4 w-4 text-muted-foreground max-md:text-m-hero/70" />
             <input
               ref={searchRef}
               value={query}
@@ -401,8 +433,8 @@ export function FarmMapPage() {
                 if (e.key === 'Enter') runSearch();
                 if (e.key === 'Escape') { setQuery(''); searchRef.current?.blur(); }
               }}
-              placeholder="Escribe «/» para buscar un potrero"
-              className="w-full bg-transparent outline-none placeholder:text-muted-foreground"
+              placeholder={EN_CELULAR ? 'Buscar potrero' : 'Escribe «/» para buscar un potrero'}
+              className="w-full bg-transparent outline-none placeholder:text-muted-foreground max-md:placeholder:text-m-hero/60"
             />
           </label>
           {suggestions.length > 0 && (
@@ -418,8 +450,9 @@ export function FarmMapPage() {
           )}
         </div>
 
-        {/* Acciones arriba a la derecha */}
-        <div className="absolute right-3 top-3 flex items-start gap-2">
+        {/* Acciones arriba a la derecha. En el celular no: dibujar contornos es
+            trabajo de escritorio y ahí arriba van los controles del mapa. */}
+        <div className="absolute right-3 top-3 flex items-start gap-2 max-md:hidden">
           {paddocksWithout.length > 0 && mode === 'view' && (
             <div className="relative">
               <button onClick={() => setDrawMenu((v) => !v)} className="flex h-10 items-center gap-2 rounded-lg bg-orange-500 px-3 text-sm font-medium text-white shadow-md hover:bg-orange-600">
@@ -508,10 +541,14 @@ export function FarmMapPage() {
         </div>
 
         {/* Controles */}
-        {/* bottom-24: deja libre la burbuja flotante del asistente, que va encima */}
-        <div className="absolute bottom-24 right-3 flex flex-col items-end gap-2">
-          <MapBtn onClick={toggleFullscreen} label="Pantalla completa"><Expand className="h-4 w-4" /></MapBtn>
-          <div className="flex flex-col overflow-hidden rounded-md border border-border bg-background/95 shadow-md">
+        {/* bottom-24: deja libre la burbuja flotante del asistente, que va encima.
+            En el celular suben a la derecha, bajo la finca; pantalla completa y
+            zoom sobran (se pellizca). */}
+        <div className="absolute bottom-24 right-3 flex flex-col items-end gap-2 max-md:bottom-auto max-md:right-4 max-md:top-[72px]">
+          <span className="max-md:hidden">
+            <MapBtn onClick={toggleFullscreen} label="Pantalla completa"><Expand className="h-4 w-4" /></MapBtn>
+          </span>
+          <div className="flex flex-col overflow-hidden rounded-md border border-border bg-background/95 shadow-md max-md:hidden">
             <button onClick={() => mapRef.current?.zoomIn()} aria-label="Acercar" className="flex h-10 w-10 items-center justify-center text-foreground hover:bg-accent"><Plus className="h-4 w-4" /></button>
             <span className="mx-2 h-px bg-border" />
             <button onClick={() => mapRef.current?.zoomOut()} aria-label="Alejar" className="flex h-10 w-10 items-center justify-center text-foreground hover:bg-accent"><Minus className="h-4 w-4" /></button>
@@ -797,7 +834,8 @@ function PaddockCard({ farmId, geo, paddock, onClose, onRedraw, onClear }: {
         : 'Potrero cerrado: no entra en la rotación.';
 
   return (
-    <div className="absolute inset-x-3 bottom-3 max-h-[70%] overflow-y-auto rounded-xl border border-border bg-card p-4 text-card-foreground shadow-2xl sm:inset-x-auto sm:bottom-auto sm:right-16 sm:top-16 sm:max-h-[calc(100%-5rem)] sm:w-[280px]">
+    // En el celular, tarjeta blanca de radio 24 encima de la barra flotante.
+    <div className="absolute inset-x-3 bottom-3 max-h-[70%] overflow-y-auto rounded-xl border border-border bg-card p-4 text-card-foreground shadow-2xl max-sm:inset-x-4 max-sm:bottom-[calc(98px+env(safe-area-inset-bottom))] max-sm:z-10 max-sm:max-h-[55%] max-sm:rounded-3xl max-sm:border-0 sm:inset-x-auto sm:bottom-auto sm:right-16 sm:top-16 sm:max-h-[calc(100%-5rem)] sm:w-[280px]">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className={cn(TITLE, 'flex flex-wrap items-center gap-x-1.5')}>
@@ -904,7 +942,7 @@ function ToolbarBtn({ onClick, label, disabled, children }: { onClick: () => voi
 
 function MapBtn({ onClick, label, children }: { onClick: () => void; label: string; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} aria-label={label} title={label} className="flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-background/95 text-foreground shadow-md hover:bg-accent">
+    <button onClick={onClick} aria-label={label} title={label} className={cn('flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-background/95 text-foreground shadow-md hover:bg-accent', PILDORA_MAPA)}>
       {children}
     </button>
   );

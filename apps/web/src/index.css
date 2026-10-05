@@ -308,3 +308,9 @@
 .agro-map .maplibregl-ctrl-bottom-left { left: 172px; bottom: 6px; }
 .agro-map .maplibregl-ctrl-attrib { font-size: 0.6875rem; }
 @media (max-width: 640px) { .agro-map .maplibregl-ctrl-bottom-left { left: 0; } }
+/* Celular: el mapa llega hasta abajo y la barra flotante lo tapa; los créditos
+   y la escala suben por encima de ella. */
+@media (max-width: 767px) {
+  .agro-map .maplibregl-ctrl-bottom-left,
+  .agro-map .maplibregl-ctrl-bottom-right { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}

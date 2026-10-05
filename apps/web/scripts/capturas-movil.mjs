@@ -112,6 +112,18 @@ if (quiere('ficha')) {
   await foto('ficha');
 }
 
+if (quiere('mapa-potrero')) {
+  // El mapa con la ficha de un potrero abierta (toca el primer rótulo).
+  await ir(`/farms/${farmId}/map`);
+  await page.waitForTimeout(1500);
+  const rotulo = page.locator('.agro-paddock-label').first();
+  if (await rotulo.count()) {
+    await rotulo.click();
+    await page.waitForTimeout(1800);
+    await foto('mapa-potrero');
+  }
+}
+
 if (ANCHO < 768 && quiere('mas')) {
   await ir('/mas');
   await foto('mas');
