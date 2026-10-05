@@ -46,6 +46,14 @@ function solve3x3(A: number[][], y: number[]): number[] | null {
 }
 
 /**
+ * Rangos holgados para una vaca real: a es litros (nivel inicial), b el ascenso
+ * y c el descenso diario. Fuera de aquí el ajuste es ruido numérico.
+ */
+function isPlausibleWood(a: number, b: number, c: number): boolean {
+  return a >= 0.1 && a <= 200 && b >= -1 && b <= 3 && c >= -0.05 && c <= 0.1;
+}
+
+/**
  * Ajusta la curva de Wood a una serie de puntos (dim, litros).
  * Requiere ≥ 4 puntos válidos (dim ≥ 1, litros > 0). Devuelve null si no se puede ajustar.
  */
@@ -92,6 +100,11 @@ export function fitWoodCurve(points: DailyPoint[]): WoodFit | null {
   const a = Math.exp(lnA);
   const c = -negC;
   if (!isFinite(a) || !isFinite(b) || !isFinite(c)) return null;
+  // Con pocos días seguidos (los primeros ordeños de una finca nueva) ln(t) y t
+  // son casi colineales y el sistema devuelve cualquier cosa: a≈0, c≈1e-40.
+  // Eso no es una curva de lactancia, y el índice de persistencia que sale de
+  // ahí desbordaba el Decimal(8,4) y tumbaba el cierre del ordeño con un 500.
+  if (!isPlausibleWood(a, b, c)) return null;
 
   // R² sobre la escala log
   const meanY = sY / n;

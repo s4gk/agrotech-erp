@@ -5,6 +5,17 @@ import { RfidAlertType, RfidAlertSeverity } from '@agrotech/shared';
 import { NotificationType, NotificationSeverity } from '@prisma/client';
 import { NotificationsService } from '../../notifications/notifications.service';
 
+
+const RFID_ALERT_TITLES: Record<string, string> = {
+  READER_OFFLINE: 'Lector RFID sin conexión',
+  UNKNOWN_TAG: 'Chapeta RFID desconocida',
+  DUPLICATE: 'Lectura RFID duplicada',
+  CLONE_SUSPECTED: 'Posible chapeta clonada',
+  LOW_BATTERY: 'Lector RFID con batería baja',
+  MISSING_ANIMAL: 'Animal sin lecturas RFID',
+  ANOMALOUS_MOVEMENT: 'Movimiento anómalo de un animal',
+};
+
 @Injectable()
 export class RfidAlertService {
   constructor(
@@ -40,7 +51,8 @@ export class RfidAlertService {
       update: { message: input.message, severity, resolvedAt: null },
     });
 
-    // Mapear a notificación del ERP
+    // Mapear a notificación del ERP. El título va en palabras: antes salía el
+    // código del enum («RFID: MISSING_ANIMAL») tal cual en la campana y el Panel.
     const notifType: Record<string, NotificationType> = {
       READER_OFFLINE: NotificationType.SYSTEM,
       UNKNOWN_TAG: NotificationType.SYSTEM,
@@ -59,7 +71,7 @@ export class RfidAlertService {
           : severity === RfidAlertSeverity.INFO
           ? NotificationSeverity.INFO
           : NotificationSeverity.WARNING,
-      title: `RFID: ${input.type}`,
+      title: RFID_ALERT_TITLES[input.type] ?? `RFID: ${input.type}`,
       message: input.message,
       animalId: input.animalId,
       dedupeKey: `rfid:${input.dedupeKey}`,

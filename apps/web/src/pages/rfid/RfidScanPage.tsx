@@ -125,7 +125,7 @@ export function RfidScanPage() {
       </Card>
 
       <Card className="p-5">
-        <h3 className="mb-3 text-sm font-semibold">Lecturas recientes</h3>
+        <h3 className="text-base font-semibold mb-3">Lecturas recientes</h3>
         {log.length === 0 ? (
           <p className="text-sm text-muted-foreground">Aún no hay lecturas en esta sesión.</p>
         ) : (

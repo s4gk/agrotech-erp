@@ -66,6 +66,7 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { todayLocalISO } from '@/lib/dates';
+import { TabBar, TabButton } from '@/components/ui/tabs';
 
 type Tab = 'dashboard' | 'capture' | 'curve' | 'quality';
 
@@ -92,7 +93,7 @@ export function MilkProductionPage() {
         description="Ordeño, lactancias, curva de Wood y calidad de leche"
       />
 
-      <div className="flex flex-wrap gap-2">
+      <TabBar>
         {(
           [
             ['dashboard', 'Tablero'],
@@ -101,16 +102,9 @@ export function MilkProductionPage() {
             ['quality', 'Calidad'],
           ] as [Tab, string][]
         ).map(([key, label]) => (
-          <Button
-            key={key}
-            variant={tab === key ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setTab(key)}
-          >
-            {label}
-          </Button>
+          <TabButton key={key} active={tab === key} onClick={() => setTab(key)} label={label} />
         ))}
-      </div>
+      </TabBar>
 
       {tab === 'dashboard' && statusError && !status ? (
         <ErrorState onRetry={() => refetchStatus()} />
@@ -124,7 +118,7 @@ export function MilkProductionPage() {
           </div>
 
           <Card className="p-5">
-            <h3 className="mb-4 text-sm font-semibold">Producción mensual (litros)</h3>
+            <h3 className="text-base font-semibold mb-4">Producción mensual (litros)</h3>
             {monthly?.length ? (
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={monthly}>
@@ -156,7 +150,7 @@ function MilkerRanking({ farmId }: { farmId?: string }) {
   if (!data?.length) return null;
   return (
     <Card className="p-5">
-      <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold">
+      <h3 className="text-base font-semibold mb-4 flex items-center gap-2">
         <Users className="h-4 w-4" /> Ranking por ordeñador
       </h3>
       <div className="space-y-2">
@@ -464,7 +458,7 @@ function CapturePanel({ farmId }: { farmId: string }) {
   if (!sessionId) {
     return (
       <Card className="p-5">
-        <h3 className="mb-3 font-semibold text-foreground">Abrir turno de ordeño</h3>
+        <h3 className="text-base font-semibold mb-3 text-foreground">Abrir turno de ordeño</h3>
         <div className="flex flex-wrap items-end gap-3">
           <Field label="Fecha">
             <Input type="date" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} />
@@ -607,7 +601,7 @@ function FilaVaca({
       )}
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-medium text-foreground">
+        <p className="truncate text-sm font-medium text-foreground">
           {tag}
           {animal.name && <span className="ml-2 font-normal text-muted-foreground">{animal.name}</span>}
         </p>
@@ -690,7 +684,7 @@ function PartoDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <Card className="w-full max-w-sm p-5">
-        <h3 className="font-semibold text-foreground">Apuntar parto de {animalTag(animal)}</h3>
+        <h3 className="text-base font-semibold text-foreground">Apuntar parto de {animalTag(animal)}</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Se abre una lactancia nueva desde la fecha del parto. Si la vaca ya tenía una abierta, se
           cierra sola.
@@ -837,7 +831,7 @@ function QualityPanel({ farmId }: { farmId: string }) {
 
   return (
     <Card className="p-5 space-y-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <h3 className="text-base font-semibold flex items-center gap-2">
         <FlaskConical className="h-4 w-4" /> Simulador de liquidación de calidad
       </h3>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">

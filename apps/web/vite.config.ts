@@ -32,7 +32,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
         // Navegaciones offline -> sirve el shell SPA, salvo /api (debe ir siempre a red)
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/api/],
+        navigateFallbackDenylist: [/^\/api/, /^\/video/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         // SIN runtimeCaching de /api: las peticiones autenticadas (Bearer + refresh

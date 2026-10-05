@@ -48,11 +48,14 @@ const CSP = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "object-src 'none'",
-  "img-src 'self' data: blob:",
+  // Teselas del mapa de la finca: satélite y rótulos de Esri (arcgisonline) y
+  // relieve de AWS (elevation-tiles-prod). MapLibre las baja con fetch, por eso
+  // van también en connect-src; sin ellas el mapa se pinta gris.
+  "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' ws: wss:",
+  "connect-src 'self' ws: wss: https://server.arcgisonline.com https://s3.amazonaws.com",
   "manifest-src 'self'",
   "worker-src 'self' blob:",
 ].join('; ');
@@ -190,9 +193,76 @@ function serveApk(req, res) {
     .pipe(res);
 }
 
+/**
+ * Video de presentación del sistema, para mandar el enlace a un cliente.
+ *
+ * Como el APK, vive fuera de `dist/` (en `media/`) para que un deploy no lo
+ * borre. `/video` es una página con el reproductor; el .mp4 se sirve con
+ * soporte de rangos porque Safari en iPhone no reproduce un video sin ellos.
+ */
+const MEDIA = path.join(__dirname, 'media');
+const VIDEO = 'AgriTech_ERP_demo.mp4';
+
+function serveVideoPage(req, res, base = '/video') {
+  setSecurityHeaders(res, req);
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgriTech ERP — video de presentación</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    background:#0b1f14;color:#d1fae5;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;box-sizing:border-box}
+  h1{margin:0;color:#fff;font-size:22px;font-weight:700;text-align:center}
+  video{width:100%;max-width:1200px;border-radius:12px;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  a{color:#4ade80}
+</style></head><body>
+<h1>AgriTech ERP · Gestión ganadera</h1>
+<video src="${base}/${VIDEO}" controls playsinline preload="metadata"></video>
+<p><a href="${base}/${VIDEO}">Abrir el video solo</a></p>
+</body></html>`);
+}
+
+function serveVideo(req, res) {
+  const ruta = path.join(MEDIA, VIDEO);
+  let size;
+  try {
+    size = fs.statSync(ruta).size;
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('El video no está publicado.');
+  }
+  setSecurityHeaders(res, req);
+  res.setHeader('Content-Type', 'video/mp4');
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? parseInt(m[1], 10) : size - parseInt(m[2], 10);
+    let end = m[1] && m[2] ? parseInt(m[2], 10) : size - 1;
+    start = Math.max(0, start);
+    end = Math.min(end, size - 1);
+    if (start > end) {
+      res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+      return res.end();
+    }
+    res.writeHead(206, { 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+    return fs.createReadStream(ruta, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { 'Content-Length': size });
+  fs.createReadStream(ruta).pipe(res);
+}
+
 http.createServer((req, res) => {
+  // El video también cuelga de /api/video: el service worker de la PWA solo deja
+  // pasar /api al servidor, y a quien ya usó la app `/video` le abre la app.
+  if (req.url === '/api/video' || req.url === '/api/video/') return serveVideoPage(req, res, '/api/video');
+  if (req.url === `/api/video/${VIDEO}`) return serveVideo(req, res);
   if (req.url.startsWith('/api') || req.url.startsWith('/uploads')) return proxy(req, res);
   if (req.url === '/app.apk' || req.url === '/descargar') return serveApk(req, res);
+  if (req.url === '/video' || req.url === '/video/') return serveVideoPage(req, res);
+  if (req.url === `/video/${VIDEO}`) return serveVideo(req, res);
   return serveStatic(req, res);
 }).listen(WEB_PORT, BIND, () => {
   console.log(`[web] serving ${DIST} on http://${BIND}:${WEB_PORT}`);

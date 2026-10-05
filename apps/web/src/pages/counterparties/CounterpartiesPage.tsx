@@ -160,7 +160,7 @@ export function CounterpartiesPage() {
       {showCreate && (
         <Card>
           <form onSubmit={handleSubmit(handleCreate)} className="space-y-3 p-5">
-            <h2 className="font-semibold text-foreground">Nueva contraparte</h2>
+            <h2 className="text-base font-semibold text-foreground">Nueva contraparte</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Tipo *">
                 <Select {...register('kind')}>
@@ -295,7 +295,7 @@ export function CounterpartiesPage() {
           >
             <div className="mb-4 flex items-start justify-between">
               <div>
-                <h2 className="text-lg font-bold text-foreground">{detail.legalName}</h2>
+                <h2 className="text-lg font-semibold text-foreground">{detail.legalName}</h2>
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {KIND_LABELS[detail.kind]} {detail.taxId ? `· ${profile.taxIdLabel} ${detail.taxId}` : ''}
                 </p>
@@ -317,7 +317,7 @@ export function CounterpartiesPage() {
               <InfoRow label="Dirección" value={detail.address} />
             </div>
 
-            <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
+            <h3 className="text-base font-semibold mb-2 flex items-center gap-2 text-foreground">
               <Receipt className="h-4 w-4 text-primary" />
               Historial de ventas
               <span className="text-sm font-normal text-muted-foreground">

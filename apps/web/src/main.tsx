@@ -10,6 +10,7 @@ import { ConfirmProvider } from './components/ui/confirm-dialog';
 import { SyncManager } from './components/pwa/SyncManager';
 import { queryPersister, PERSIST_BUSTER, PERSIST_MAX_AGE } from './lib/query-persister';
 import { router } from './routes';
+import '@fontsource-variable/onest';
 import './index.css';
 
 // Las React Query Devtools solo se cargan en desarrollo: el import diferido tras

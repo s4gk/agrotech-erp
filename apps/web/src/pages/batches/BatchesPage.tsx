@@ -148,7 +148,7 @@ function CreateBatchForm({ farmId, onDone }: { farmId: string; onDone: () => voi
         </Field>
         <Field label="Tipo">
           <select
-            className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base"
+            className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base md:h-9 md:text-sm"
             value={form.batchType}
             onChange={(e) => setForm((s) => ({ ...s, batchType: e.target.value as BatchType }))}
           >
@@ -203,7 +203,7 @@ function BatchDetailView({ batchId, farmId, onBack }: { batchId: string; farmId:
 
       {metrics?.fattening && (
         <Card className="p-5">
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Target className="h-4 w-4" /> Proyección de faena</h3>
+          <h3 className="text-base font-semibold mb-2 flex items-center gap-2"><Target className="h-4 w-4" /> Proyección de faena</h3>
           <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-3">
             <div><span className="text-muted-foreground">Objetivo:</span> {fmt(metrics.fattening.targetWeightKg)} kg</div>
             <div><span className="text-muted-foreground">Días a faena:</span> {fmt(metrics.fattening.projectedFinishDays)}</div>
@@ -215,7 +215,7 @@ function BatchDetailView({ batchId, farmId, onBack }: { batchId: string; farmId:
 
       {metrics?.quarantine && (
         <Card className="p-5">
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><ShieldAlert className="h-4 w-4" /> Cuarentena</h3>
+          <h3 className="text-base font-semibold mb-2 flex items-center gap-2"><ShieldAlert className="h-4 w-4" /> Cuarentena</h3>
           <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-3">
             <div><span className="text-muted-foreground">Días transcurridos:</span> {fmt(metrics.quarantine.daysElapsed)}</div>
             <div><span className="text-muted-foreground">Días restantes:</span> {fmt(metrics.quarantine.daysRemaining)}</div>
@@ -235,7 +235,7 @@ function BatchDetailView({ batchId, farmId, onBack }: { batchId: string; farmId:
       {panel === 'transfer' && <TransferPanel batchId={batchId} farmId={farmId} members={batch.memberships} onDone={() => setPanel('none')} />}
 
       <Card className="p-5">
-        <h3 className="mb-3 text-sm font-semibold">Miembros activos ({batch.memberships.length})</h3>
+        <h3 className="text-base font-semibold mb-3">Miembros activos ({batch.memberships.length})</h3>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {batch.memberships.map((m) => (
             <div key={m.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm">
@@ -267,7 +267,7 @@ function WeighPanel({ batchId, onDone }: { batchId: string; onDone: () => void }
 
   return (
     <Card className="p-5 space-y-3">
-      <h3 className="text-sm font-semibold">Pesaje grupal (báscula de corral)</h3>
+      <h3 className="text-base font-semibold">Pesaje grupal (báscula de corral)</h3>
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Peso total (kg)"><Input type="number" value={totalWeightKg} onChange={(e) => setTotal(e.target.value)} /></Field>
         <Field label="Nº cabezas"><Input type="number" value={headCount} onChange={(e) => setHead(e.target.value)} /></Field>
@@ -302,7 +302,7 @@ function VaccinatePanel({ batchId, onDone }: { batchId: string; onDone: () => vo
 
   return (
     <Card className="p-5 space-y-3">
-      <h3 className="text-sm font-semibold">Vacunación masiva del lote</h3>
+      <h3 className="text-base font-semibold">Vacunación masiva del lote</h3>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Field label="Vacuna"><Input value={form.vaccine} onChange={(e) => setForm((s) => ({ ...s, vaccine: e.target.value }))} placeholder="Fiebre Aftosa" /></Field>
         <Field label="Dosis (mL)"><Input type="number" value={form.doseMl} onChange={(e) => setForm((s) => ({ ...s, doseMl: e.target.value }))} /></Field>
@@ -345,9 +345,9 @@ function TransferPanel({
 
   return (
     <Card className="p-5 space-y-3">
-      <h3 className="text-sm font-semibold">Pasar animales a otro lote</h3>
+      <h3 className="text-base font-semibold">Pasar animales a otro lote</h3>
       <Field label="Lote destino">
-        <select className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base" value={toBatchId} onChange={(e) => setTo(e.target.value)}>
+        <select className="h-11 w-full rounded-lg border border-input bg-background px-3 text-base md:h-9 md:text-sm" value={toBatchId} onChange={(e) => setTo(e.target.value)}>
           <option value="">Seleccionar…</option>
           {targets.map((b) => (
             <option key={b.id} value={b.id}>{b.code}</option>

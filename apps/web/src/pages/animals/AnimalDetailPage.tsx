@@ -241,7 +241,7 @@ export function AnimalDetailPage() {
 
       {/* Info grid */}
       <Card className="p-5">
-        <h2 className="mb-4 font-semibold text-foreground">Datos del animal</h2>
+        <h2 className="text-base font-semibold mb-4 text-foreground">Datos del animal</h2>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <InfoRow label="Chapeta oficial" value={animal.officialTag} />
           <InfoRow label="Chapeta particular" value={animal.privateTag} />
@@ -290,7 +290,7 @@ export function AnimalDetailPage() {
       {/* Events timeline */}
       <Card className="p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold text-foreground">
+          <h2 className="text-base font-semibold text-foreground">
             Historial de eventos
             <span className="ml-2 text-sm font-normal text-muted-foreground">
               ({animal.events?.length ?? 0} registros)

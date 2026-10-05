@@ -282,7 +282,7 @@ export function LoginPage() {
                     {...register('email')}
                     type="email"
                     placeholder="juan@finca.co"
-                    className="h-11 px-4 border-border rounded-xl focus-visible:ring-primary-500"
+                    className="h-11 px-4 border-border rounded-lg focus-visible:ring-primary-500"
                   />
                 </Field>
 
@@ -292,7 +292,7 @@ export function LoginPage() {
                       {...register('password')}
                       type={showPassword ? 'text' : 'password'}
                       placeholder="••••••••"
-                      className="h-11 pl-4 pr-11 border-border rounded-xl focus-visible:ring-primary-500"
+                      className="h-11 pl-4 pr-11 border-border rounded-lg focus-visible:ring-primary-500"
                     />
                     <button
                       type="button"
@@ -323,7 +323,7 @@ export function LoginPage() {
                     autoComplete="one-time-code"
                     placeholder="123456"
                     autoFocus
-                    className="h-12 text-center tracking-[0.35em] text-lg font-bold border-border rounded-xl focus-visible:ring-primary-500 pl-4 pr-4"
+                    className="h-12 text-center tracking-[0.35em] text-lg font-bold border-border rounded-lg focus-visible:ring-primary-500 pl-4 pr-4"
                   />
                   <div className="absolute top-1/2 right-3.5 -translate-y-1/2 text-primary-600 dark:text-primary-400">
                     <ShieldCheck className="h-5 w-5 animate-pulse" />
@@ -347,7 +347,7 @@ export function LoginPage() {
             <Button
               type="submit"
               disabled={mutation.isPending}
-              className="w-full h-11 rounded-xl bg-primary-600 hover:bg-primary-700 font-bold tracking-wide shadow-md hover:shadow-lg hover:shadow-primary-950/10 transition-all text-sm mt-2 text-white"
+              className="w-full bg-primary-600 hover:bg-primary-700 shadow-md hover:shadow-lg hover:shadow-primary-950/10 transition-all text-sm mt-2 text-white"
             >
               {mutation.isPending ? (
                 <span className="flex items-center justify-center gap-1.5">

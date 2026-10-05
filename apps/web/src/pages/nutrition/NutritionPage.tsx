@@ -94,7 +94,7 @@ export function NutritionPage() {
         {/* Formulador */}
         <div className="space-y-4">
           <Card className="space-y-3 p-5">
-            <h2 className="flex items-center gap-2 font-semibold text-foreground">
+            <h2 className="text-base font-semibold flex items-center gap-2 text-foreground">
               <Calculator className="h-4 w-4 text-primary" />
               Requerimiento objetivo
             </h2>
@@ -140,7 +140,7 @@ export function NutritionPage() {
               ) : (
                 <>
                   <div className="mb-3 flex items-center justify-between">
-                    <h3 className="font-semibold text-foreground">Ración óptima</h3>
+                    <h3 className="text-base font-semibold text-foreground">Ración óptima</h3>
                     <div className="text-right">
                       <p className="text-sm text-muted-foreground">Costo por animal/día</p>
                       <p className="text-lg font-bold text-primary">{formatCurrency(result.totalCostPerDay)}</p>
@@ -199,7 +199,7 @@ export function NutritionPage() {
 
         {/* Ingredientes */}
         <Card className="p-5">
-          <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
+          <h2 className="text-base font-semibold mb-3 flex items-center gap-2 text-foreground">
             <Wheat className="h-4 w-4 text-primary" />
             Ingredientes disponibles
           </h2>
@@ -245,7 +245,7 @@ export function NutritionPage() {
           </div>
 
           <form onSubmit={addIngredient} className="space-y-2.5 border-t border-border pt-3">
-            <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <h3 className="text-base font-semibold flex items-center gap-1.5 text-foreground">
               <Plus className="h-3.5 w-3.5" /> Agregar ingrediente
             </h3>
             <Input required placeholder="Nombre (ej. Maíz molido)" value={form.name} onChange={set('name')} />

@@ -107,7 +107,7 @@ export function WhatsappConfigPage() {
       {/* ── Conexión con Twilio ────────────────────────────────────────── */}
       {s && (
         <Card className="p-5">
-          <h3 className="mb-1 font-semibold text-foreground">Conectar con Twilio</h3>
+          <h3 className="text-base font-semibold mb-1 text-foreground">Conectar con Twilio</h3>
           <p className="mb-4 text-sm text-muted-foreground">
             En la consola de Twilio → WhatsApp → “When a message comes in”, pega esta URL como
             webhook (método POST):
@@ -226,7 +226,7 @@ function TestSendCard() {
       <div className="mb-4 flex items-center gap-3">
         <Send className="h-6 w-6 text-primary" />
         <div>
-          <h3 className="font-semibold text-foreground">Enviar mensaje de prueba</h3>
+          <h3 className="text-base font-semibold text-foreground">Enviar mensaje de prueba</h3>
           <p className="text-sm text-muted-foreground">
             Verifica el canal sin esperar a que alguien escriba.
           </p>

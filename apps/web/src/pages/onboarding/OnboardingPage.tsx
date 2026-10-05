@@ -109,7 +109,7 @@ export function OnboardingPage() {
             <form onSubmit={orgForm.handleSubmit(onSubmitOrg)} className="space-y-5">
               <div className="mb-1 flex items-center gap-3">
                 <Building2 className="h-5 w-5 text-primary" />
-                <h1 className="text-xl font-bold text-foreground">Crea tu organización</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-foreground">Crea tu organización</h1>
               </div>
               <p className="text-sm text-muted-foreground">
                 Una organización agrupa tus fincas, usuarios y registros. Puede ser una empresa
@@ -151,7 +151,7 @@ export function OnboardingPage() {
             <form onSubmit={farmForm.handleSubmit(onSubmitFarm)} className="space-y-5">
               <div className="mb-1 flex items-center gap-3">
                 <MapPin className="h-5 w-5 text-primary" />
-                <h1 className="text-xl font-bold text-foreground">Registra tu primera finca</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-foreground">Registra tu primera finca</h1>
               </div>
               <p className="text-sm text-muted-foreground">
                 Ya luego podrás agregar más. Solo necesitamos lo básico para arrancar.

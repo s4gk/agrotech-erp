@@ -31,6 +31,12 @@ export class GeoMapFarmDto {
 
   @ApiProperty({ required: false, nullable: true, type: Number, description: 'Hectáreas (decimal)' })
   hectares?: number | null;
+
+  @ApiProperty({ required: false, nullable: true, type: Object, description: 'Lindero GeoJSON Polygon [lng,lat]' })
+  boundary?: Record<string, unknown> | null;
+
+  @ApiProperty({ required: false, nullable: true, type: Number, description: 'Área medida del lindero (ha)' })
+  boundaryAreaHa?: number | null;
 }
 
 export class GeoMapPaddockDto {
@@ -104,6 +110,12 @@ export class FarmLocationResponseDto {
 
   @ApiProperty({ required: false, nullable: true, type: Number })
   longitude?: number | null;
+
+  @ApiProperty({ required: false, nullable: true, type: Object })
+  boundary?: Record<string, unknown> | null;
+
+  @ApiProperty({ required: false, nullable: true, type: Number })
+  boundaryAreaHa?: number | null;
 
   @ApiProperty()
   isActive!: boolean;

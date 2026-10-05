@@ -64,7 +64,7 @@ export function TransferDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <Card className="w-full max-w-md p-5">
-        <h3 className="font-semibold text-foreground">
+        <h3 className="text-base font-semibold text-foreground">
           {titulo ?? `Trasladar ${cuantos} ${cuantos === 1 ? 'animal' : 'animales'}`}
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">

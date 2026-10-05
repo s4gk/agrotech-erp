@@ -162,7 +162,7 @@ export function WorkersPage() {
       {showCreate && (
         <Card>
           <form onSubmit={workerForm.handleSubmit(handleCreateWorker)} className="space-y-3 p-5">
-            <h2 className="font-semibold text-foreground">Nuevo trabajador</h2>
+            <h2 className="text-base font-semibold text-foreground">Nuevo trabajador</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Nombre completo *" error={workerForm.formState.errors.fullName?.message}>
                 <Input {...workerForm.register('fullName')} placeholder="Juan Pérez" />
@@ -311,7 +311,7 @@ export function WorkersPage() {
           <Card className="w-full max-w-md shadow-xl">
             <form onSubmit={logForm.handleSubmit(handleCreateLog)} className="space-y-3 p-5">
               <input type="hidden" {...logForm.register('workerId')} value={logTarget.id} />
-              <h2 className="font-semibold text-foreground">
+              <h2 className="text-base font-semibold text-foreground">
                 Registrar jornal — <span className="text-primary">{logTarget.name}</span>
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -371,7 +371,7 @@ function PhoneDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <Card className="w-full max-w-md shadow-xl">
         <div className="space-y-3 p-5">
-          <h2 className="font-semibold text-foreground">
+          <h2 className="text-base font-semibold text-foreground">
             Teléfono WhatsApp — <span className="text-primary">{target.name}</span>
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -428,7 +428,7 @@ function SystemUsersSection() {
     <section className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <UserCog className="h-5 w-5 text-muted-foreground" />
-        <h2 className="font-semibold text-foreground">
+        <h2 className="text-base font-semibold text-foreground">
           Usuarios del sistema <span className="text-muted-foreground">({users.length})</span>
         </h2>
         {sinVincular > 0 && (

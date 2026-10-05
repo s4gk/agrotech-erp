@@ -201,16 +201,21 @@ export class LactationService {
       persistencyPct = persistency(points, peakLiters);
     }
 
+    // Un número que no cabe en su columna se guarda como "sin dato": la métrica
+    // es un adorno del cierre del ordeño, no una razón para tumbarlo.
+    const fits = (v: number | null, max: number) =>
+      v !== null && Number.isFinite(v) && Math.abs(v) < max ? v : null;
+
     return this.prisma.lactation.update({
       where: { id: lactationId },
       data: {
         totalLiters,
         daysInMilk,
-        peakLiters,
-        peakDim,
-        persistencyPct,
-        woodPersistencyIndex: woodPersistency,
-        proj305Liters: proj305,
+        peakLiters: fits(peakLiters, 1e6),
+        peakDim: fits(peakDim, 1e5),
+        persistencyPct: fits(persistencyPct, 1e3),
+        woodPersistencyIndex: fits(woodPersistency, 1e4),
+        proj305Liters: fits(proj305, 1e8),
         woodA: fit?.a ?? null,
         woodB: fit?.b ?? null,
         woodC: fit?.c ?? null,

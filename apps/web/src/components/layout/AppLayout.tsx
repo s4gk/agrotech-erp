@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   MapPin,
@@ -7,8 +7,6 @@ import {
   Syringe,
   Scale,
   Heart,
-  ChevronLeft,
-  ChevronRight,
   ChevronDown,
   Menu,
   X,
@@ -40,10 +38,13 @@ import {
 import { UserRole } from '@agrotech/shared';
 import { useAuthStore } from '@/store/auth.store';
 import { cn } from '@/lib/utils';
+import { iconActionClass } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { TopBar } from '@/components/layout/TopBar';
 import { FarmSwitcher, farmHref, useActiveFarm } from '@/components/layout/FarmSwitcher';
 import { QuickRecordSheet } from '@/components/quick/QuickRecordSheet';
+import { NotificationsMenu } from '@/components/layout/NotificationsMenu';
+import { UserMenu } from '@/components/layout/UserMenu';
 
 interface NavItem {
   label: string;
@@ -150,6 +151,7 @@ const NAV_GROUPS: NavGroup[] = [
 /** Grupos abiertos la primera vez: lo del día y el hato. El resto se despliega. */
 const DEFAULT_OPEN_GROUPS = ['hoy', 'hato'];
 const OPEN_GROUPS_KEY = 'agrotech-nav-groups';
+const COLLAPSED_KEY = 'agrotech-nav-collapsed';
 
 function readOpenGroups(): string[] {
   try {
@@ -168,9 +170,16 @@ function visibleItems(items: NavItem[], role: UserRole | null): NavItem[] {
 }
 
 export function AppLayout() {
-  const { user, role } = useAuthStore();
+  const { role } = useAuthStore();
   const { farmId } = useActiveFarm();
-  const [collapsed, setCollapsed] = useState(false);
+  // Plegado del menú lateral: se recuerda igual que los grupos abiertos.
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(COLLAPSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<string[]>(readOpenGroups);
   const { pathname } = useLocation();
@@ -185,6 +194,14 @@ export function AppLayout() {
     }
   }, [openGroups]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0');
+    } catch {
+      /* sin almacenamiento: vuelve a abrir desplegado */
+    }
+  }, [collapsed]);
+
   // Al navegar en móvil el cajón se cierra solo; si no, tapa la pantalla a la
   // que acabas de llegar.
   useEffect(() => setMobileOpen(false), [pathname]);
@@ -193,9 +210,10 @@ export function AppLayout() {
     setOpenGroups((prev) => (prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]));
   }
 
-  const initials = [user?.firstName?.[0], user?.lastName?.[0]].filter(Boolean).join('').toUpperCase() || '?';
-
-  const SidebarContent = () => (
+  // Se llama como función, no como {renderSidebar()}: definido aquí dentro sería
+  // un componente nuevo en cada render, React lo remontaría al navegar y el menú
+  // volvería a saltar hasta arriba.
+  const renderSidebar = () => (
     <div className="flex flex-col h-full select-none">
       {/* Logo */}
       <div className={cn(
@@ -207,10 +225,10 @@ export function AppLayout() {
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="text-sm md:text-[13px] font-extrabold text-zinc-900 dark:text-zinc-50 leading-none tracking-wider uppercase">
+            <p className="text-sm font-bold text-zinc-900 dark:text-zinc-50 leading-none tracking-wider uppercase">
               AgriTech ERP
             </p>
-            <p className="text-xs md:text-[9px] text-zinc-400 dark:text-sidebar-foreground/60 mt-1.5 font-bold tracking-widest uppercase">
+            <p className="text-xs text-zinc-400 dark:text-sidebar-foreground/60 mt-1.5 font-bold tracking-widest uppercase">
               Gestión ganadera
             </p>
           </div>
@@ -254,45 +272,18 @@ export function AppLayout() {
         })}
       </nav>
 
-      {/* User card */}
-      <div className="border-t border-sidebar-border p-3.5 shrink-0">
-        <Link
-          to="/perfil"
-          className={cn(
-            'flex items-center gap-2.5 p-2 rounded-xl bg-sidebar-accent/20 border border-sidebar-border/40 shadow-sm transition-all duration-300 hover:bg-sidebar-accent/60 hover:border-sidebar-border relative group',
-            collapsed && 'justify-center p-1 bg-transparent border-transparent shadow-none',
-          )}
-        >
-          <div className="relative shrink-0">
-            <div className="w-8 h-8 rounded-full bg-sidebar-accent border border-sidebar-border/50 flex items-center justify-center shadow-inner">
-              <span className="text-sm md:text-[11px] font-extrabold text-sidebar-foreground">{initials}</span>
-            </div>
-            {/* Elegant online status indicator */}
-            <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white dark:border-[#0d1527] shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
-          </div>
-          {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <p className="text-sm md:text-[12px] font-semibold text-zinc-900 dark:text-zinc-50 truncate leading-none group-hover:text-zinc-950 dark:group-hover:text-zinc-100 transition-colors">
-                {user?.firstName} {user?.lastName}
-              </p>
-              <p className="text-sm md:text-[10px] text-zinc-400 dark:text-sidebar-foreground/60 truncate mt-1.5">{user?.email}</p>
-            </div>
-          )}
-        </Link>
+      {/* Pie: usuario y notificaciones en una sola fila (plegado, uno sobre otro). */}
+      <div
+        className={cn(
+          'flex shrink-0 items-center gap-1 border-t border-sidebar-border p-2',
+          collapsed && 'flex-col-reverse gap-2 py-3',
+        )}
+      >
+        <UserMenu collapsed={collapsed} />
+        <NotificationsMenu />
       </div>
 
-      {/* Collapse toggle */}
-      <button
-        onClick={() => setCollapsed((c) => !c)}
-        aria-label={collapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
-        aria-expanded={!collapsed}
-        className="hidden md:flex items-center justify-center w-full h-9 border-t border-sidebar-border text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all duration-200"
-      >
-        {collapsed
-          ? <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 hover:scale-110" />
-          : <ChevronLeft className="w-3.5 h-3.5 transition-transform duration-200 hover:scale-110" />
-        }
-      </button>
+
     </div>
   );
 
@@ -306,7 +297,7 @@ export function AppLayout() {
             collapsed ? 'w-[64px]' : 'w-[240px]',
           )}
         >
-          <SidebarContent />
+          {renderSidebar()}
         </aside>
 
         {/* Mobile overlay */}
@@ -323,7 +314,7 @@ export function AppLayout() {
               >
                 <X className="w-5 h-5" />
               </button>
-              <SidebarContent />
+              {renderSidebar()}
             </aside>
           </div>
         )}
@@ -335,7 +326,7 @@ export function AppLayout() {
             <button
               onClick={() => setMobileOpen(true)}
               aria-label="Abrir menú"
-              className="p-1.5 rounded-lg hover:bg-secondary transition-colors"
+              className={cn(iconActionClass, 'hover:bg-secondary')}
             >
               <Menu className="w-5 h-5 text-foreground" />
             </button>
@@ -344,7 +335,7 @@ export function AppLayout() {
 
           {/* Top bar */}
           <div className="hidden md:block shrink-0">
-            <TopBar />
+            <TopBar sidebarCollapsed={collapsed} onToggleSidebar={() => setCollapsed((c) => !c)} />
           </div>
 
           {/* Page content. El padding de abajo en móvil deja sitio a la barra
@@ -435,7 +426,7 @@ function NavSection({ label, collapsed, isOpen, onToggle, className }: NavSectio
       onClick={onToggle}
       aria-expanded={isOpen}
       className={cn(
-        'w-full flex items-center gap-2 px-3 pb-1.5 pt-4 text-xs md:text-[10px] font-extrabold uppercase tracking-[0.15em] text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors group text-left outline-none focus:outline-none select-none',
+        'w-full flex items-center gap-2 px-3 pb-1.5 pt-4 text-xs font-bold uppercase tracking-[0.15em] text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors group text-left outline-none focus:outline-none select-none',
         className
       )}
     >
@@ -468,7 +459,7 @@ function SideNavItem({
 
   const content = (active: boolean) => (
     <div className={cn(
-      'group flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm md:text-[13px] font-medium transition-all duration-200 relative',
+      'group flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 relative',
       active
         ? 'bg-sidebar-accent text-sidebar-accent-foreground border border-sidebar-border shadow-sm'
         : 'text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground hover:translate-x-0.5',

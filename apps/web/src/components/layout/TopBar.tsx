@@ -1,27 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { iconActionClass } from '@/components/ui/button';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Search, Bell, ChevronRight, LogOut, Plus, User, X, Sun, Moon } from 'lucide-react';
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { del } from 'idb-keyval';
-import { useAuthStore } from '@/store/auth.store';
-import { PERSIST_CACHE_KEY } from '@/lib/query-persister';
-import { QUEUE_KEY } from '@/lib/offline-queue';
+import { Search, ChevronRight, X, Sun, Moon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTheme } from '@/components/theme/ThemeProvider';
+import { useQueries } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { crumbsFor } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { FarmSwitcher, useActiveFarm } from '@/components/layout/FarmSwitcher';
-import { QuickRecordSheet } from '@/components/quick/QuickRecordSheet';
 import type { Farm } from '@/hooks/useFarms';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 
 interface Animal {
   id: string;
@@ -229,154 +216,28 @@ function GlobalSearch() {
   );
 }
 
-function AlertsBell() {
-  const [open, setOpen] = useState(false);
-  const { data } = useQuery({
-    queryKey: ['notifications', { limit: 12 }],
-    queryFn: () =>
-      apiClient
-        .get<{ data: { data: NotificationSummary[]; meta: { unreadCount: number } } }>(
-          '/notifications',
-          { params: { limit: 12 } },
-        )
-        .then((r) => r.data.data),
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-  });
-  const unread = data?.meta.unreadCount ?? 0;
-  const items = data?.data ?? [];
-
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        onBlur={() => setTimeout(() => setOpen(false), 200)}
-        className="relative p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors"
-      >
-        <Bell className="w-5 h-5 text-gray-500 dark:text-muted-foreground" />
-        {unread > 0 && (
-          <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-red-500 rounded-full text-xs text-white font-bold flex items-center justify-center">
-            {unread > 9 ? '9+' : unread}
-          </span>
-        )}
-      </button>
-
-      {open && (
-        <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] bg-white dark:bg-card border border-gray-200 dark:border-border rounded-xl shadow-lg z-50 overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-gray-100 dark:border-border flex items-center justify-between">
-            <span className="text-sm font-semibold text-gray-900 dark:text-foreground">Notificaciones</span>
-            {unread > 0 && (
-              <span className="text-sm text-primary-600 dark:text-primary font-medium">
-                {unread} sin leer
-              </span>
-            )}
-          </div>
-          <div className="max-h-80 overflow-auto">
-            {items.length === 0 ? (
-              <p className="text-sm text-gray-400 dark:text-muted-foreground text-center py-6 px-4">
-                No tienes notificaciones todavía.
-              </p>
-            ) : (
-              items.map((n) => (
-                <Link
-                  key={n.id}
-                  to={n.link ?? '#'}
-                  onMouseDown={() => setOpen(false)}
-                  className={cn(
-                    'block px-4 py-2.5 text-sm border-b border-gray-50 dark:border-border last:border-0 hover:bg-gray-50 dark:hover:bg-secondary',
-                    !n.isRead && 'bg-primary-50/40',
-                  )}
-                >
-                  <div className="flex items-start gap-2">
-                    {!n.isRead && <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary-500 shrink-0" />}
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={cn(
-                          'font-medium truncate',
-                          n.severity === 'WARNING' || n.severity === 'CRITICAL'
-                            ? 'text-amber-700'
-                            : 'text-gray-900 dark:text-foreground',
-                        )}
-                      >
-                        {n.title}
-                      </p>
-                      <p className="text-sm md:text-xs text-gray-500 dark:text-muted-foreground truncate">{n.message}</p>
-                    </div>
-                  </div>
-                </Link>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+interface TopBarProps {
+  /** Estado del menú lateral; el botón para plegarlo vive aquí, primero a la izquierda. */
+  sidebarCollapsed: boolean;
+  onToggleSidebar: () => void;
 }
 
-interface NotificationSummary {
-  id: string;
-  title: string;
-  message: string;
-  link: string | null;
-  isRead: boolean;
-  severity: 'INFO' | 'WARNING' | 'CRITICAL';
-}
-
-/**
- * El mismo botón + de la barra inferior del celular, aquí arriba.
- *
- * En escritorio no hay barra inferior, y sin este botón el registro rápido solo
- * existiría en el teléfono. La hoja es la misma: cambia dónde se toca.
- */
-function QuickRecordButton() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Registrar algo"
-        title="Registrar pesaje, vacuna, ordeño…"
-        className="flex h-11 md:h-9 items-center gap-2 rounded-xl bg-primary px-3 text-base md:text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-      >
-        <Plus className="h-5 w-5" />
-        <span className="hidden lg:inline">Registrar</span>
-      </button>
-      <QuickRecordSheet open={open} onOpenChange={setOpen} />
-    </>
-  );
-}
-
-export function TopBar() {
-  const { user, clearAuth } = useAuthStore();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+export function TopBar({ sidebarCollapsed, onToggleSidebar }: TopBarProps) {
   const { theme, toggle: toggleTheme } = useTheme();
-  const initials = [user?.firstName?.[0], user?.lastName?.[0]].filter(Boolean).join('').toUpperCase() || '?';
-
-  async function handleLogout() {
-    try { await apiClient.post('/auth/logout'); } finally {
-      clearAuth();
-      // Limpiar el cache en memoria de react-query (evita fuga de datos entre
-      // usuarios en el mismo dispositivo).
-      try {
-        queryClient.clear();
-      } catch {
-        /* noop */
-      }
-      // Borrar el cache persistido en IndexedDB y la cola offline.
-      try {
-        await del(PERSIST_CACHE_KEY);
-        await del(QUEUE_KEY);
-      } catch {
-        /* noop */
-      }
-      navigate('/login');
-    }
-  }
+  const SidebarIcon = sidebarCollapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
-    <header className="h-14 bg-white dark:bg-card border-b border-gray-200 dark:border-border flex items-center gap-3 px-6 shrink-0">
+    <header className="h-14 bg-white dark:bg-card border-b border-gray-200 dark:border-border flex items-center gap-3 pl-3 pr-6 shrink-0">
+      <button
+        onClick={onToggleSidebar}
+        aria-label={sidebarCollapsed ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+        aria-expanded={!sidebarCollapsed}
+        title={sidebarCollapsed ? 'Mostrar menú' : 'Ocultar menú'}
+        className={cn(iconActionClass, 'shrink-0 hover:bg-gray-100 dark:hover:bg-secondary')}
+      >
+        <SidebarIcon className="w-5 h-5 text-gray-500 dark:text-muted-foreground" />
+      </button>
+
       <FarmSwitcher />
 
       <div className="flex-1 min-w-0">
@@ -386,10 +247,9 @@ export function TopBar() {
       <GlobalSearch />
 
       <div className="flex items-center gap-1">
-        <QuickRecordButton />
         <button
           onClick={toggleTheme}
-          className="p-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors"
+          className={cn(iconActionClass, 'hover:bg-gray-100 dark:hover:bg-secondary')}
           title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
         >
           {theme === 'dark'
@@ -397,37 +257,6 @@ export function TopBar() {
             : <Moon className="w-5 h-5 text-gray-500" />
           }
         </button>
-        <AlertsBell />
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-2 ml-1 p-1 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
-                <span className="text-sm md:text-xs font-bold text-white">{initials}</span>
-              </div>
-              <span className="hidden sm:block text-sm font-semibold text-gray-700 dark:text-foreground">
-                {user?.firstName}
-              </span>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuLabel>Mi cuenta</DropdownMenuLabel>
-            <div className="px-3 py-1.5 mb-1">
-              <p className="text-sm font-semibold text-gray-900 dark:text-foreground">{user?.firstName} {user?.lastName}</p>
-              <p className="text-sm md:text-xs text-gray-500 dark:text-muted-foreground truncate">{user?.email}</p>
-            </div>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigate('/perfil')}>
-              <User className="w-4 h-4 text-gray-400" />
-              Perfil
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="text-red-600 hover:!bg-red-50 dark:hover:!bg-red-950/20 dark:hover:!text-red-400">
-              <LogOut className="w-4 h-4" />
-              Cerrar sesión
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
     </header>
   );

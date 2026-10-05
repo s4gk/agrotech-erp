@@ -1,3 +1,4 @@
+import { isOnline } from '@/lib/connectivity';
 import { useEffect, useMemo, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Link } from 'react-router-dom';
@@ -331,7 +332,7 @@ function AnimalPicker({
       setQuery('');
       return;
     }
-    if (!navigator.onLine) {
+    if (!isOnline()) {
       toast.error('Sin señal no puedo buscar esa chapeta electrónica. Escribe el número.');
       return;
     }
@@ -737,7 +738,7 @@ function MilkForm({ farmId, animal, onDone, onBack }: FormProps) {
       let sessionId = open?.id ?? null;
 
       if (!sessionId) {
-        if (!navigator.onLine) {
+        if (!isOnline()) {
           toast.error(
             'Sin señal solo puedo apuntar litros en un turno ya abierto. Abre el ordeño cuando tengas cobertura.',
           );

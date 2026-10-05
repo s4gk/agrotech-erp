@@ -170,7 +170,7 @@ export function TasksPage() {
       {showForm && (
         <Card>
           <form onSubmit={handleSubmit(handleCreate)} className="space-y-3 p-5">
-            <h2 className="font-semibold text-foreground">Crear tarea</h2>
+            <h2 className="text-base font-semibold text-foreground">Crear tarea</h2>
             <Field label="Título *" error={errors.title?.message}>
               <Input {...register('title')} placeholder="Vacunar lote norte" />
             </Field>
@@ -256,7 +256,7 @@ function KanbanColumn({
       )}
     >
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+        <h3 className="text-base font-semibold inline-flex items-center gap-2 text-foreground">
           <info.icon className="h-4 w-4" />
           {info.label}
         </h3>

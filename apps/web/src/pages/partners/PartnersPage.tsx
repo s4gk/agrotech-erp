@@ -117,7 +117,7 @@ export function PartnersPage() {
       {/* Resumen participación */}
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+          <h3 className="text-base font-semibold flex items-center gap-1.5 text-foreground">
             <PieChart className="h-4 w-4 text-primary" />
             Estructura societaria
           </h3>
@@ -187,7 +187,7 @@ export function PartnersPage() {
       {/* Distribuciones */}
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+          <h3 className="text-base font-semibold flex items-center gap-1.5 text-foreground">
             <Banknote className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             Distribución de utilidades
           </h3>

@@ -27,6 +27,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea, Field } from '@/components/ui/input';
 import { todayLocalISO } from '@/lib/dates';
+import { TabBar, TabButton } from '@/components/ui/tabs';
 
 type Tab = 'register' | 'calendar' | 'kpis';
 
@@ -71,7 +72,7 @@ export function ReproductionPage() {
         description="Registro de eventos, calendario y KPIs reproductivos del hato."
       />
 
-      <div className="flex gap-1 border-b border-border">
+      <TabBar>
         <TabButton active={tab === 'kpis'} onClick={() => setTab('kpis')} icon={ChartLine} label="KPIs" />
         <TabButton
           active={tab === 'calendar'}
@@ -85,7 +86,7 @@ export function ReproductionPage() {
           icon={PlusCircle}
           label="Registrar evento"
         />
-      </div>
+      </TabBar>
 
       {tab === 'kpis' && <KpisPanel farmId={farmId!} />}
       {tab === 'calendar' && <CalendarPanel farmId={farmId!} />}
@@ -94,32 +95,6 @@ export function ReproductionPage() {
   );
 }
 
-function TabButton({
-  active,
-  onClick,
-  icon: Icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors -mb-px',
-        active
-          ? 'border-primary text-primary'
-          : 'border-transparent text-muted-foreground hover:text-foreground',
-      )}
-    >
-      <Icon className="h-4 w-4" />
-      {label}
-    </button>
-  );
-}
 
 // ─── KPIs ────────────────────────────────────────────────────────────────────
 
@@ -261,7 +236,7 @@ function CalendarPanel({ farmId }: { farmId: string }) {
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <h2 className="font-semibold capitalize text-foreground">{monthLabel}</h2>
+        <h2 className="text-base font-semibold capitalize text-foreground">{monthLabel}</h2>
         <Button
           variant="ghost"
           size="icon"
@@ -404,7 +379,7 @@ function EventForm({ farmId }: { farmId: string }) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <Card className="p-5">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
+        <h2 className="text-base font-semibold mb-3 flex items-center gap-2 text-foreground">
           <Heart className="h-4 w-4 text-primary" />
           Hembra del evento *
         </h2>
@@ -461,7 +436,7 @@ function EventForm({ farmId }: { farmId: string }) {
       </Card>
 
       <Card className="space-y-4 p-5">
-        <h2 className="font-semibold text-foreground">Detalles del evento</h2>
+        <h2 className="text-base font-semibold text-foreground">Detalles del evento</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Tipo de evento *">
             <Select {...register('eventType')}>

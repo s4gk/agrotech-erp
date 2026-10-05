@@ -59,7 +59,7 @@ export function ExitDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <Card className="w-full max-w-md p-5">
-        <h3 className="font-semibold text-foreground">Dar de baja a {nombre}</h3>
+        <h3 className="text-base font-semibold text-foreground">Dar de baja a {nombre}</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Sale del inventario y de los potreros. Su historia se conserva entera.
         </p>

@@ -39,6 +39,20 @@ const COP = new Intl.NumberFormat('es-CO', {
 });
 const NUM = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
 
+// Los PDF salen con Onest, la misma fuente de la app. Si los archivos no están
+// (instalación incompleta) se cae a la Helvetica que pdfkit trae de serie, para
+// que el reporte salga igual.
+function fontFile(weight: 400 | 700): string | null {
+  try {
+    return require.resolve(`@fontsource/onest/files/onest-latin-${weight}-normal.woff`);
+  } catch {
+    return null;
+  }
+}
+const ONEST = { regular: fontFile(400), bold: fontFile(700) };
+const FONT = ONEST.regular && ONEST.bold ? 'Onest' : 'Helvetica';
+const FONT_BOLD = ONEST.regular && ONEST.bold ? 'Onest-Bold' : 'Helvetica-Bold';
+
 function asText(value: unknown, format: ExportColumn['format']): string {
   if (value === null || value === undefined || value === '') return '—';
   switch (format) {
@@ -167,11 +181,17 @@ export class ExportService {
       pdf.on('data', (c: Buffer) => chunks.push(c));
       pdf.on('end', () => resolve(Buffer.concat(chunks)));
       pdf.on('error', reject);
+      if (FONT === 'Onest') {
+        pdf.registerFont('Onest', ONEST.regular!);
+        pdf.registerFont('Onest-Bold', ONEST.bold!);
+      }
+      pdf.font(FONT);
 
       const left = pdf.page.margins.left;
       const usable = pdf.page.width - left - pdf.page.margins.right;
 
-      pdf.fontSize(16).fillColor('#111').text(doc.title, { continued: false });
+      pdf.font(FONT_BOLD).fontSize(16).fillColor('#111').text(doc.title, { continued: false });
+      pdf.font(FONT);
       if (doc.subtitle) pdf.fontSize(9).fillColor('#666').text(doc.subtitle);
       pdf.moveDown(0.4);
 
@@ -184,9 +204,10 @@ export class ExportService {
         const top = pdf.y;
         doc.highlights.forEach(([k, v], i) => {
           const x = left + i * boxW;
-          pdf.fontSize(7).fillColor('#888').text(k.toUpperCase(), x, top, { width: boxW - 8 });
-          pdf.fontSize(12).fillColor('#111').text(v, x, top + 10, { width: boxW - 8 });
+          pdf.font(FONT).fontSize(7).fillColor('#888').text(k.toUpperCase(), x, top, { width: boxW - 8 });
+          pdf.font(FONT_BOLD).fontSize(12).fillColor('#111').text(v, x, top + 10, { width: boxW - 8 });
         });
+        pdf.font(FONT);
         pdf.y = top + 30;
         pdf.x = left;
       }
@@ -194,7 +215,8 @@ export class ExportService {
       for (const section of doc.sections) {
         pdf.moveDown(0.6);
         if (section.title) {
-          pdf.fontSize(11).fillColor('#111').text(section.title, left, pdf.y);
+          pdf.font(FONT_BOLD).fontSize(11).fillColor('#111').text(section.title, left, pdf.y);
+          pdf.font(FONT);
           pdf.moveDown(0.2);
         }
 
@@ -219,7 +241,7 @@ export class ExportService {
             pdf
               .fontSize(opts.header ? 7.5 : 7.5)
               .fillColor(opts.header ? '#fff' : '#222')
-              .font(opts.header || opts.bold ? 'Helvetica-Bold' : 'Helvetica')
+              .font(opts.header || opts.bold ? FONT_BOLD : FONT)
               .text(v, x + 3, y + 1, {
                 width: widths[i] - 6,
                 align: section.columns[i].align ?? 'left',
@@ -228,7 +250,7 @@ export class ExportService {
               });
             x += widths[i];
           });
-          pdf.font('Helvetica').fillColor('#222');
+          pdf.font(FONT).fillColor('#222');
           pdf.y = y + h;
           pdf.x = left;
           if (opts.bold) {
@@ -251,12 +273,12 @@ export class ExportService {
 
       if (doc.footnote) {
         pdf.moveDown(0.8);
-        pdf.fontSize(7).fillColor('#888').font('Helvetica-Oblique').text(doc.footnote, left, pdf.y, {
+        pdf.fontSize(7).fillColor('#888').font(FONT).text(doc.footnote, left, pdf.y, {
           width: usable,
         });
       }
 
-      pdf.fontSize(7).fillColor('#aaa').font('Helvetica').text(
+      pdf.fontSize(7).fillColor('#aaa').font(FONT).text(
         `Generado por AgriTech ERP · ${new Date().toLocaleString('es-CO')}`,
         left,
         pdf.page.height - pdf.page.margins.bottom - 10,

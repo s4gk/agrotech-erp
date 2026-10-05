@@ -35,6 +35,18 @@ describe('lactation-curve · curva de Wood', () => {
     expect(fitWoodCurve([])).toBeNull();
   });
 
+  it('devuelve null cuando unos pocos días seguidos dan un ajuste sin sentido', () => {
+    // Los primeros cuatro ordeños de una vaca a mitad de lactancia: el sistema
+    // es casi singular y antes salía a≈0 con un índice de persistencia enorme.
+    const series = [
+      { dim: 74, liters: 20.1 },
+      { dim: 75, liters: 17.9 },
+      { dim: 76, liters: 20.4 },
+      { dim: 77, liters: 18.2 },
+    ];
+    expect(fitWoodCurve(series)).toBeNull();
+  });
+
   it('ignora puntos con dim < 1 o litros <= 0', () => {
     const series = [
       ...syntheticSeries(18, 0.2, 0.003, 100, 10),

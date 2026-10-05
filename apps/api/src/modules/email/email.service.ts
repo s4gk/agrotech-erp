@@ -88,7 +88,7 @@ export class EmailService implements OnModuleInit {
         ? '#d97706'
         : '#16a34a';
     return `<!doctype html>
-<html><body style="margin:0;padding:24px;background:#f9fafb;font-family:Inter,system-ui,Helvetica,sans-serif;color:#1f2937;">
+<html><head><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700&display=swap" rel="stylesheet"></head><body style="margin:0;padding:24px;background:#f9fafb;font-family:Onest,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#1f2937;">
   <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
     <div style="padding:18px 24px;background:${accent};color:#fff;font-weight:600;font-size:14px;">
       AgriTech ERP · ${opts.severity === 'CRITICAL' ? 'Alerta crítica' : opts.severity === 'WARNING' ? 'Advertencia' : 'Notificación'}

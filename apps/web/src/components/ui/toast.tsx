@@ -153,7 +153,7 @@ function ToastRow({ item }: { item: ToastItem }) {
       )}
     >
       <Icon className={cn('mt-0.5 h-5 w-5 shrink-0', tint)} />
-      <p className="flex-1 text-base leading-snug text-card-foreground">{item.message}</p>
+      <p className="flex-1 text-base md:text-sm leading-snug text-card-foreground">{item.message}</p>
       {item.action && (
         <button
           type="button"
@@ -161,7 +161,7 @@ function ToastRow({ item }: { item: ToastItem }) {
             dismiss(item.id);
             item.action?.onClick();
           }}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-base font-semibold text-primary transition-colors hover:bg-primary/10"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold md:h-9 text-primary transition-colors hover:bg-primary/10"
         >
           <Undo2 className="h-5 w-5" />
           {item.action.label}

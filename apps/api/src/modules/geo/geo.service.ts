@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 type Position = [number, number]; // [lng, lat]
@@ -99,7 +100,41 @@ export class GeoService {
     if (!paddock) throw new NotFoundException('Potrero no encontrado');
     return this.prisma.paddock.update({
       where: { id: paddockId },
-      data: { geometry: undefined, areaHa: null, centroidLat: null, centroidLng: null },
+      // `undefined` en Prisma es «no tocar»: el polígono quedaba guardado. DbNull lo borra.
+      data: { geometry: Prisma.DbNull, areaHa: null, centroidLat: null, centroidLng: null },
+    });
+  }
+
+  /**
+   * Guarda el lindero de la finca y su área medida. Si la finca aún no tenía
+   * ubicación, toma el centro del lindero: así el clima funciona sin pedir
+   * además que se marque la casa.
+   */
+  async setFarmBoundary(organizationId: string, farmId: string, geometry: unknown) {
+    const farm = await this.prisma.farm.findFirst({ where: { id: farmId, organizationId } });
+    if (!farm) throw new NotFoundException('Finca no encontrada');
+
+    const polygon = this.validatePolygon(geometry);
+    const ring = polygon.coordinates[0]!;
+    const areaHa = this.ringAreaSqMeters(ring) / 10_000;
+    const c = !farm.latitude || !farm.longitude ? this.centroid(ring) : null;
+
+    return this.prisma.farm.update({
+      where: { id: farmId },
+      data: {
+        boundary: polygon as any,
+        boundaryAreaHa: +areaHa.toFixed(4),
+        ...(c ? { latitude: +c.lat.toFixed(7), longitude: +c.lng.toFixed(7) } : {}),
+      },
+    });
+  }
+
+  async clearFarmBoundary(organizationId: string, farmId: string) {
+    const farm = await this.prisma.farm.findFirst({ where: { id: farmId, organizationId } });
+    if (!farm) throw new NotFoundException('Finca no encontrada');
+    return this.prisma.farm.update({
+      where: { id: farmId },
+      data: { boundary: Prisma.DbNull, boundaryAreaHa: null },
     });
   }
 
@@ -119,7 +154,7 @@ export class GeoService {
   async farmMap(organizationId: string, farmId: string) {
     const farm = await this.prisma.farm.findFirst({
       where: { id: farmId, organizationId },
-      select: { id: true, name: true, latitude: true, longitude: true, hectares: true },
+      select: { id: true, name: true, latitude: true, longitude: true, hectares: true, boundary: true, boundaryAreaHa: true },
     });
     if (!farm) throw new NotFoundException('Finca no encontrada');
 
@@ -162,6 +197,8 @@ export class GeoService {
         latitude: farm.latitude ? Number(farm.latitude) : null,
         longitude: farm.longitude ? Number(farm.longitude) : null,
         hectares: farm.hectares ? Number(farm.hectares) : null,
+        boundary: farm.boundary ?? null,
+        boundaryAreaHa: farm.boundaryAreaHa ? Number(farm.boundaryAreaHa) : null,
       },
       center,
       paddocks: paddocks.map((p) => ({

@@ -1,5 +1,6 @@
 import { get, set } from 'idb-keyval';
 import { apiClient } from './api-client';
+import { isOnline } from './connectivity';
 
 export const QUEUE_KEY = 'agrotech-sync-queue';
 const MAX_RETRIES = 10;
@@ -94,7 +95,7 @@ let flushing = false;
 // - 4xx (payload inválido/duplicado): se descarta (nunca va a pasar) salvo 408/429.
 // - red/5xx: se conserva para el próximo intento (incrementa retries; cap MAX_RETRIES).
 export async function flushQueue(): Promise<FlushResult> {
-  if (flushing || !navigator.onLine)
+  if (flushing || !isOnline())
     return { synced: 0, dropped: 0, droppedLabels: [], invalidate: [] };
   flushing = true;
   const invalidate = new Set<string>();
@@ -139,7 +140,7 @@ export async function offlineCapableWrite<T>(
   payload: unknown,
   meta: { label: string; invalidate: string[]; coalesceKey?: string },
 ): Promise<T | { queued: true }> {
-  if (navigator.onLine) {
+  if (isOnline()) {
     const res =
       method === 'PATCH'
         ? await apiClient.patch<T>(endpoint, payload)

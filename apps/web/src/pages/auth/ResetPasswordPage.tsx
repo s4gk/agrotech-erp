@@ -122,7 +122,7 @@ export function ResetPasswordPage() {
                     type={show ? 'text' : 'password'}
                     placeholder="••••••••"
                     autoFocus
-                    className="h-11 rounded-xl border-border pl-4 pr-11 focus-visible:ring-primary-500"
+                    className="h-11 rounded-lg border-border pl-4 pr-11 focus-visible:ring-primary-500"
                   />
                   <button
                     type="button"
@@ -140,7 +140,7 @@ export function ResetPasswordPage() {
                   {...register('confirm')}
                   type={show ? 'text' : 'password'}
                   placeholder="••••••••"
-                  className="h-11 rounded-xl border-border px-4 focus-visible:ring-primary-500"
+                  className="h-11 rounded-lg border-border px-4 focus-visible:ring-primary-500"
                 />
               </Field>
 
@@ -154,7 +154,7 @@ export function ResetPasswordPage() {
               <Button
                 type="submit"
                 disabled={mutation.isPending}
-                className="mt-2 h-11 w-full rounded-xl bg-primary-600 text-sm font-bold tracking-wide text-white shadow-md transition-all hover:bg-primary-700 hover:shadow-lg"
+                className="mt-2 w-full bg-primary-600 text-white shadow-md transition-all hover:bg-primary-700 hover:shadow-lg"
               >
                 {mutation.isPending ? (
                   <span className="flex items-center justify-center gap-1.5">

@@ -35,6 +35,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Field } from '@/components/ui/input';
 import { todayLocalISO } from '@/lib/dates';
+import { TabBar, TabButton } from '@/components/ui/tabs';
 
 type Tab = 'income' | 'tax' | 'kardex' | 'hato';
 
@@ -139,7 +140,7 @@ export function ReportsPage() {
       />
 
       <div className="flex flex-wrap items-end gap-2">
-        <div className="inline-flex rounded-lg border border-border p-0.5">
+        <TabBar className="mb-2 w-full">
           {(
             [
               ['income', 'Estado de resultados'],
@@ -148,20 +149,9 @@ export function ReportsPage() {
               ['hato', 'Cómo va el hato'],
             ] as const
           ).map(([val, label]) => (
-            <button
-              key={val}
-              onClick={() => setTab(val)}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                tab === val
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {label}
-            </button>
+            <TabButton key={val} active={tab === val} onClick={() => setTab(val)} label={label} />
           ))}
-        </div>
+        </TabBar>
         {tab !== 'hato' && (
           <>
             <Field label="Desde">
@@ -200,7 +190,7 @@ export function ReportsPage() {
       {tab === 'hato' && (
         <Suspense
           fallback={
-            <Card className="p-6 text-center text-base text-muted-foreground">
+            <Card className="p-6 text-center text-sm text-muted-foreground">
               <BarChart3 className="mx-auto mb-2 h-6 w-6 animate-pulse" />
               Cargando los números del hato…
             </Card>
@@ -250,7 +240,7 @@ export function ReportsPage() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Estado de resultados</h2>
+                <h2 className="text-base font-semibold text-foreground">Estado de resultados</h2>
                 {statement && (
                   <p className="text-sm text-muted-foreground">
                     {statement.period.from} → {statement.period.to} · comparado con{' '}
@@ -402,7 +392,7 @@ export function ReportsPage() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Resumen de IVA</h2>
+                <h2 className="text-base font-semibold text-foreground">Resumen de IVA</h2>
                 {taxes && (
                   <p className="text-sm text-muted-foreground">
                     {taxes.period.from} → {taxes.period.to} · desglosado por tarifa
@@ -527,7 +517,7 @@ export function ReportsPage() {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="text-base font-semibold text-foreground">
                 {kardex ? `Kardex — ${kardex.supply.name}` : 'Kardex de inventario'}
               </h2>
               {kardex && (

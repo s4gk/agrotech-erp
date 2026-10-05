@@ -1,10 +1,11 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-// 44 px de alto y 16 px de texto: menos de 16 px hace que iOS acerque la
-// pantalla al enfocar el campo y el formulario se descoloque.
+// En el celular, 44 px de alto y 16 px de texto: menos de 16 px hace que iOS
+// acerque la pantalla al enfocar el campo y el formulario se descoloque. En
+// escritorio baja a 36 px y 14 px, igual que los botones.
 const fieldClass =
-  'flex h-11 w-full rounded-md border border-input bg-background px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
+  'flex h-11 w-full rounded-lg border border-input bg-background px-3 py-1 text-base md:h-9 md:text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50';
 
 // Un campo numérico abre el teclado del celular en letras si no se le dice
 // otra cosa: en el corral eso obliga a cambiar de teclado en cada peso, cada
@@ -46,7 +47,7 @@ const Label = React.forwardRef<HTMLLabelElement, React.LabelHTMLAttributes<HTMLL
   ({ className, ...props }, ref) => (
     <label
       ref={ref}
-      className={cn('mb-1 block text-base font-medium text-foreground', className)}
+      className={cn('mb-1.5 block text-base font-medium text-foreground md:text-sm', className)}
       {...props}
     />
   ),

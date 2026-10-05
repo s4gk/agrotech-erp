@@ -79,7 +79,7 @@ export function FarmsPage() {
       />
 
       {elegir && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-base text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
           Elige una finca para entrar a <strong>{SECTION_LABELS[destino]}</strong>.
         </div>
       )}
@@ -119,7 +119,7 @@ export function FarmsPage() {
             >
               <div className="flex items-start justify-between">
                 <div className="min-w-0">
-                  <h3 className="truncate text-base font-semibold text-foreground">{farm.name}</h3>
+                  <h3 className="text-base font-semibold truncate text-foreground">{farm.name}</h3>
                   {(farm.municipality || farm.department) && (
                     <div className="mt-1 flex items-center gap-1">
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />

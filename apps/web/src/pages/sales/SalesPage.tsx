@@ -240,7 +240,7 @@ export function SalesPage() {
       {showForm && (
         <Card>
           <form onSubmit={handleSubmit(handleCreate)} className="space-y-3 p-5">
-            <h2 className="font-semibold text-foreground">Registrar venta</h2>
+            <h2 className="text-base font-semibold text-foreground">Registrar venta</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Finca *" error={errors.farmId?.message}>
                 <Select {...register('farmId')}>

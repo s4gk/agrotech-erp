@@ -1,3 +1,4 @@
+import { isOnline } from '@/lib/connectivity';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -205,7 +206,7 @@ function CapturaEnFila({ farmId }: { farmId: string }) {
       elegir(local);
       return;
     }
-    if (!navigator.onLine) {
+    if (!isOnline()) {
       setAviso('Sin señal no puedo buscar esa chapeta electrónica. Escribe el número.');
       return;
     }
@@ -344,7 +345,7 @@ function CapturaEnFila({ farmId }: { farmId: string }) {
                 key={a.id}
                 type="button"
                 onClick={() => elegir(a)}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-base hover:bg-muted"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-base md:text-sm hover:bg-muted"
               >
                 <span className="font-medium text-foreground">{animalTag(a)}</span>
                 {a.name && <span className="truncate text-muted-foreground">· {a.name}</span>}
@@ -358,7 +359,7 @@ function CapturaEnFila({ farmId }: { farmId: string }) {
       </Card>
 
       <Card className="p-5">
-        <h3 className="mb-3 flex flex-wrap items-center justify-between gap-2 font-semibold text-foreground">
+        <h3 className="text-base font-semibold mb-3 flex flex-wrap items-center justify-between gap-2 text-foreground">
           <span>Pesados en esta corrida</span>
           <span className="text-sm font-normal text-muted-foreground">
             {apuntes.length} animal{apuntes.length === 1 ? '' : 'es'}
@@ -502,7 +503,7 @@ function HistorialPorAnimal({ farmId }: { farmId: string }) {
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
       {/* Lista de animales */}
       <Card className="p-4">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
+        <h2 className="text-base font-semibold mb-3 flex items-center gap-2 text-foreground">
           <Scale className="h-4 w-4 text-primary" />
           Selecciona animal
         </h2>
@@ -556,7 +557,7 @@ function HistorialPorAnimal({ farmId }: { farmId: string }) {
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     Animal seleccionado
                   </p>
-                  <h2 className="mt-0.5 text-lg font-bold text-foreground">
+                  <h2 className="text-lg font-semibold mt-0.5 text-foreground">
                     {animalTag(selected)}
                     {selected.name && (
                       <span className="ml-2 font-normal text-muted-foreground">{selected.name}</span>
@@ -636,7 +637,7 @@ function HistorialPorAnimal({ farmId }: { farmId: string }) {
             {/* Form registrar pesaje */}
             <Card>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-3 p-5">
-                <h3 className="font-semibold text-foreground">Registrar nuevo pesaje</h3>
+                <h3 className="text-base font-semibold text-foreground">Registrar nuevo pesaje</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <Field label="Peso (kg) *" error={errors.weightKg?.message}>
                     <Input type="number" inputMode="decimal" step="0.1" min="0" {...register('weightKg')} />

@@ -106,12 +106,12 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <DialogPrimitive.Title className="text-lg font-semibold leading-tight text-foreground">
+                <DialogPrimitive.Title className="text-base font-semibold leading-tight text-foreground">
                   {opts?.title ?? ''}
                 </DialogPrimitive.Title>
                 {opts?.description && (
                   <DialogPrimitive.Description asChild>
-                    <div className="mt-2 text-base leading-snug text-muted-foreground">
+                    <div className="mt-2 text-base leading-snug text-muted-foreground md:text-sm">
                       {opts.description}
                     </div>
                   </DialogPrimitive.Description>

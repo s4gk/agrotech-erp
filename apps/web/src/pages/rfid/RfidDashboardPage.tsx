@@ -50,7 +50,7 @@ export function RfidDashboardPage() {
       </div>
 
       <Card className="p-5">
-        <h3 className="mb-4 text-sm font-semibold">Lecturas por día (30 días)</h3>
+        <h3 className="text-base font-semibold mb-4">Lecturas por día (30 días)</h3>
         {perDay?.length ? (
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={perDay}>
@@ -68,7 +68,7 @@ export function RfidDashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-5">
-          <h3 className="mb-3 text-sm font-semibold">Lectores</h3>
+          <h3 className="text-base font-semibold mb-3">Lectores</h3>
           {readers?.length ? (
             <div className="space-y-2">
               {readers.map((r) => (
@@ -86,7 +86,7 @@ export function RfidDashboardPage() {
         </Card>
 
         <Card className="p-5">
-          <h3 className="mb-3 text-sm font-semibold">Animales más detectados</h3>
+          <h3 className="text-base font-semibold mb-3">Animales más detectados</h3>
           {mostDetected?.length ? (
             <div className="space-y-2">
               {mostDetected.slice(0, 10).map((m) => (
@@ -104,7 +104,7 @@ export function RfidDashboardPage() {
 
       {alerts && alerts.length > 0 && (
         <Card className="border-amber-500/40 bg-amber-500/5 p-5">
-          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-700">
+          <h3 className="text-base font-semibold mb-3 flex items-center gap-2 text-amber-700">
             <AlertTriangle className="h-4 w-4" /> Alertas abiertas ({alerts.length})
           </h3>
           <div className="space-y-1 text-sm">

@@ -105,7 +105,7 @@ export function AnimalFormPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="w-full space-y-5">
         {/* Identificación */}
         <Card className="space-y-4 p-5">
-          <h2 className="font-semibold text-foreground">Identificación</h2>
+          <h2 className="text-base font-semibold text-foreground">Identificación</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Chapeta oficial (ICA/SINIGÁN)" error={errors.officialTag?.message}>
               <Input {...register('officialTag')} placeholder="CO-123456789" />
@@ -121,7 +121,7 @@ export function AnimalFormPage() {
 
         {/* Datos básicos */}
         <Card className="space-y-4 p-5">
-          <h2 className="font-semibold text-foreground">Datos básicos</h2>
+          <h2 className="text-base font-semibold text-foreground">Datos básicos</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Sexo *" error={errors.sex?.message}>
               <Select {...register('sex')}>
@@ -151,7 +151,7 @@ export function AnimalFormPage() {
 
         {/* Estado productivo */}
         <Card className="space-y-4 p-5">
-          <h2 className="font-semibold text-foreground">Estado productivo</h2>
+          <h2 className="text-base font-semibold text-foreground">Estado productivo</h2>
           {sex === 'FEMALE' ? (
             <Field label="Estado de la hembra" error={errors.femaleStatus?.message}>
               <Select {...register('femaleStatus')}>

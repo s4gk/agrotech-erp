@@ -49,7 +49,7 @@ export function SecurityPage() {
             <ShieldAlert className="h-6 w-6 text-amber-500 dark:text-amber-400" />
           )}
           <div>
-            <h2 className="font-semibold text-foreground">Autenticación en dos pasos (TOTP)</h2>
+            <h2 className="text-base font-semibold text-foreground">Autenticación en dos pasos (TOTP)</h2>
             <p className="text-sm text-muted-foreground">
               {status.isLoading
                 ? 'Cargando…'
@@ -146,7 +146,7 @@ export function SecurityPage() {
         <div className="mb-4 flex items-center gap-3">
           <Globe className="h-6 w-6 text-primary" />
           <div>
-            <h2 className="font-semibold text-foreground">Localización — {profile.name}</h2>
+            <h2 className="text-base font-semibold text-foreground">Localización — {profile.name}</h2>
             <p className="text-sm text-muted-foreground">
               Configuración regional derivada del país de la organización.
             </p>

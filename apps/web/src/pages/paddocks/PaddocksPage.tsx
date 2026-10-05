@@ -185,7 +185,7 @@ export function PaddocksPage() {
       {showForm && (
         <Card>
           <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-3 p-5">
-            <h2 className="font-semibold text-foreground">Nuevo potrero</h2>
+            <h2 className="text-base font-semibold text-foreground">Nuevo potrero</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Nombre *" error={createForm.formState.errors.name?.message}>
                 <Input {...createForm.register('name')} placeholder="Potrero El Roble" />
@@ -233,7 +233,7 @@ export function PaddocksPage() {
               <Card key={p.id} className="p-4 transition-shadow hover:shadow-md">
                 <div className="mb-3 flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="font-semibold text-foreground">{p.name}</h3>
+                    <h3 className="text-base font-semibold text-foreground">{p.name}</h3>
                     <p className="text-sm text-muted-foreground">
                       {p.hectares ? `${p.hectares} ha · ` : ''}
                       {p.mainForage ?? 'Sin forraje definido'}
@@ -469,7 +469,7 @@ function OcuparDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <Card className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden">
         <div className="border-b border-border p-5">
-          <h2 className="font-semibold text-foreground">
+          <h2 className="text-base font-semibold text-foreground">
             Meter animales en <span className="text-primary">{paddock.name}</span>
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">

@@ -4,7 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -15,14 +15,15 @@ const buttonVariants = cva(
         ghost: 'hover:bg-accent hover:text-accent-foreground',
         link: 'text-primary underline-offset-4 hover:underline',
       },
-      // Alturas mínimas de 44 px (recomendación táctil) y 16 px de texto en las
-      // variantes principales: por debajo de eso iOS hace zoom solo y el dedo
-      // enguantado del ordeño falla el objetivo.
+      // En el celular, 44 px de alto y 16 px de texto: por debajo de eso iOS
+      // hace zoom solo y el dedo enguantado del ordeño falla el objetivo. De
+      // `md` para arriba se usa el mouse y ese tamaño se veía gigante, así que
+      // baja a 36 px y 14 px, el mismo cuerpo de texto del resto de la app.
       size: {
-        default: 'h-11 px-4 py-2 text-base',
-        sm: 'h-10 rounded-md px-3 text-sm',
-        lg: 'h-12 rounded-md px-8 text-base',
-        icon: 'h-11 w-11',
+        default: 'h-11 px-4 py-2 text-base md:h-9 md:text-sm',
+        sm: 'h-10 px-3 text-sm md:h-8',
+        lg: 'h-12 px-8 text-base md:h-10',
+        icon: 'h-11 w-11 md:h-9 md:w-9',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },
@@ -50,6 +51,6 @@ Button.displayName = 'Button';
  * El ícono que va dentro debe ser `h-5 w-5`.
  */
 const iconActionClass =
-  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg p-2.5 transition-colors';
+  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg p-2.5 transition-colors md:h-9 md:w-9 md:p-2';
 
 export { Button, buttonVariants, iconActionClass };

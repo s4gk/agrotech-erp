@@ -45,7 +45,7 @@ export function PageHeader({ icon: Icon, title, description, actions, className 
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold tracking-tight text-foreground">{title}</h1>
           {description && (
-            <p className="mt-0.5 text-base text-muted-foreground">{description}</p>
+            <p className="mt-1 text-base text-muted-foreground md:text-sm">{description}</p>
           )}
         </div>
       </div>

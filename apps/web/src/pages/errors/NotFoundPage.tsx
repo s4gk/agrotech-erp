@@ -24,7 +24,7 @@ export function NotFoundPage() {
         </span>
         <div>
           <h1 className="text-2xl font-bold text-foreground">Esta página no existe</h1>
-          <p className="mt-1 text-base text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             No encontramos nada en <span className="font-mono text-sm">{pathname}</span>. Puede que
             el enlace esté viejo o que la dirección tenga un error.
           </p>

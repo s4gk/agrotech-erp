@@ -89,6 +89,10 @@ model Farm {
   hectares       Decimal? @db.Decimal(10, 2)
   latitude       Decimal? @db.Decimal(10, 7)
   longitude      Decimal? @db.Decimal(10, 7)
+  /// Lindero de la finca: GeoJSON { type: "Polygon", coordinates: [[[lng,lat], ...]] }.
+  boundary       Json?
+  /// Área medida del lindero (calculada en el servidor al guardarlo).
+  boundaryAreaHa Decimal? @map("boundary_area_ha") @db.Decimal(12, 4)
   farmType       FarmType @default(DUAL_PURPOSE) @map("farm_type")
   isActive       Boolean  @default(true) @map("is_active")
   createdAt      DateTime @default(now()) @map("created_at")

@@ -47,12 +47,13 @@ import type { ClaveGlosario } from '@/lib/glosario';
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/input';
+import { TabBar, TabButton } from '@/components/ui/tabs';
 
 function Panel({ title, help, children, action }: { title: string; help?: ClaveGlosario; children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <Card className="p-5 flex flex-col hover:shadow-md transition-shadow duration-200">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="flex items-center gap-0.5 text-xs font-bold uppercase tracking-wider text-foreground">
+        <h3 className="text-base font-semibold flex items-center gap-0.5 text-foreground">
           {title}
           {help && <HelpTip term={help} />}
         </h3>
@@ -187,57 +188,12 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
         />
       )}
 
-      {/* Tabs por área estilo premium */}
-      <div className="flex border-b border-border overflow-x-auto gap-1 pb-px scrollbar-none">
-        <button
-          onClick={() => setActiveTab('exec')}
-          className={cn(
-            "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
-            activeTab === 'exec'
-              ? "border-primary-500 text-primary-600 dark:text-primary-400"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
-          )}
-        >
-          <Layers className="h-4 w-4" />
-          Resumen
-        </button>
-        <button
-          onClick={() => setActiveTab('repro')}
-          className={cn(
-            "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
-            activeTab === 'repro'
-              ? "border-primary-500 text-primary-600 dark:text-primary-400"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
-          )}
-        >
-          <Heart className="h-4 w-4" />
-          Preñez y partos
-        </button>
-        <button
-          onClick={() => setActiveTab('prod')}
-          className={cn(
-            "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
-            activeTab === 'prod'
-              ? "border-primary-500 text-primary-600 dark:text-primary-400"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
-          )}
-        >
-          <TrendingUp className="h-4 w-4" />
-          Engorde y leche
-        </button>
-        <button
-          onClick={() => setActiveTab('comp')}
-          className={cn(
-            "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
-            activeTab === 'comp'
-              ? "border-primary-500 text-primary-600 dark:text-primary-400"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
-          )}
-        >
-          <Beef className="h-4 w-4" />
-          Comparar fincas
-        </button>
-      </div>
+      <TabBar>
+        <TabButton active={activeTab === 'exec'} onClick={() => setActiveTab('exec')} icon={Layers} label="Resumen" />
+        <TabButton active={activeTab === 'repro'} onClick={() => setActiveTab('repro')} icon={Heart} label="Preñez y partos" />
+        <TabButton active={activeTab === 'prod'} onClick={() => setActiveTab('prod')} icon={TrendingUp} label="Engorde y leche" />
+        <TabButton active={activeTab === 'comp'} onClick={() => setActiveTab('comp')} icon={Beef} label="Comparar fincas" />
+      </TabBar>
 
       <div className="space-y-6 mt-4">
         {/* TAB EJECUTIVO */}
@@ -301,7 +257,7 @@ export function AnalyticsPage({ embedded = false }: { embedded?: boolean } = {})
                   <BarChart3 className="h-8 w-8" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-foreground">Qué estás viendo</h3>
+                  <h3 className="text-base font-semibold text-foreground">Qué estás viendo</h3>
                   <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                     Los números de todas tus fincas juntos: cuánto ganado hay, cómo va la preñez,
                     cuánto engorda y cuánto queda de plata. Con el selector de arriba miras una

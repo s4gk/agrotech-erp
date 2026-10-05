@@ -29,15 +29,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { toast } from '@/components/ui/toast';
 import { usePerfil, useActualizarPerfil, useCambiarContrasena } from '@/hooks/useProfile';
 
-/** Cómo se llama cada rol fuera del código. */
-const ROLE_LABELS: Record<UserRole, string> = {
-  [UserRole.OWNER]: 'Dueño',
-  [UserRole.VETERINARIAN]: 'Veterinario',
-  [UserRole.FOREMAN]: 'Mayordomo',
-  [UserRole.WORKER]: 'Trabajador',
-  [UserRole.ACCOUNTANT]: 'Contador',
-  [UserRole.READ_ONLY]: 'Solo consulta',
-};
+import { ROLE_LABELS } from '@/lib/roles';
 
 const COUNTRY_LABELS: Record<string, string> = {
   CO: 'Colombia',
@@ -116,7 +108,7 @@ export function ProfilePage() {
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-semibold text-foreground">{fullName}</p>
-          <p className="truncate text-base text-muted-foreground">{user?.email}</p>
+          <p className="truncate text-sm text-muted-foreground">{user?.email}</p>
         </div>
       </Card>
 
@@ -391,7 +383,7 @@ function CambioDeContrasena() {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-      <span className="text-base text-muted-foreground">{label}</span>
+      <span className="text-sm text-muted-foreground">{label}</span>
       <span className="truncate text-base font-semibold text-foreground">{value}</span>
     </div>
   );

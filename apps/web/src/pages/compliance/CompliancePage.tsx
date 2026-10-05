@@ -35,6 +35,7 @@ import { Button, iconActionClass } from '@/components/ui/button';
 import { Input, Textarea, Select, Field } from '@/components/ui/input';
 import { LoadingCard } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
+import { TabBar, TabButton } from '@/components/ui/tabs';
 
 type Tab = 'sinigan' | 'vaccinations' | 'gsmi';
 
@@ -49,7 +50,7 @@ export function CompliancePage() {
         description="Reportes regulatorios para SINIGÁN/SISTRACE, vacunación y guías de movilización (GSMI)."
       />
 
-      <div className="flex gap-1 border-b border-border">
+      <TabBar>
         <TabButton
           active={tab === 'sinigan'}
           onClick={() => setTab('sinigan')}
@@ -68,7 +69,7 @@ export function CompliancePage() {
           icon={Truck}
           label="Guías de movilización"
         />
-      </div>
+      </TabBar>
 
       {tab === 'sinigan' && <SiniganTab />}
       {tab === 'vaccinations' && <VaccinationTab />}
@@ -77,32 +78,6 @@ export function CompliancePage() {
   );
 }
 
-function TabButton({
-  active,
-  onClick,
-  icon: Icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        '-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
-        active
-          ? 'border-primary text-primary'
-          : 'border-transparent text-muted-foreground hover:text-foreground',
-      )}
-    >
-      <Icon className="h-4 w-4" />
-      {label}
-    </button>
-  );
-}
 
 // ─── SINIGAN tab ─────────────────────────────────────────────────────────────
 
@@ -130,7 +105,7 @@ function SiniganTab() {
   return (
     <div className="space-y-4">
       <Card className="space-y-3 p-5">
-        <h2 className="inline-flex items-center gap-2 font-semibold text-foreground">
+        <h2 className="text-base font-semibold inline-flex items-center gap-2 text-foreground">
           <FileSpreadsheet className="h-4 w-4 text-primary" />
           Inventario para SINIGÁN/SISTRACE
         </h2>
@@ -236,7 +211,7 @@ function VaccinationTab() {
   return (
     <div className="space-y-4">
       <Card className="space-y-3 p-5">
-        <h2 className="inline-flex items-center gap-2 font-semibold text-foreground">
+        <h2 className="text-base font-semibold inline-flex items-center gap-2 text-foreground">
           <Syringe className="h-4 w-4 text-primary" />
           Reporte de vacunación ICA
         </h2>
@@ -408,7 +383,7 @@ function GsmiTab() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Truck className="h-5 w-5 text-primary" />
-          <h2 className="font-semibold text-foreground">Guías Sanitarias de Movilización (GSMI)</h2>
+          <h2 className="text-base font-semibold text-foreground">Guías Sanitarias de Movilización (GSMI)</h2>
         </div>
         <div className="flex gap-2">
           <Select
@@ -431,7 +406,7 @@ function GsmiTab() {
       {showForm && (
         <Card>
           <form onSubmit={handleSubmit(handleCreate)} className="space-y-3 p-5">
-            <h3 className="font-semibold text-foreground">Generar GSMI</h3>
+            <h3 className="text-base font-semibold text-foreground">Generar GSMI</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Finca origen *" error={errors.originFarmId?.message}>
                 <Select {...register('originFarmId')}>
@@ -604,7 +579,7 @@ function GsmiTab() {
           >
             <div className="mb-4 flex items-start justify-between">
               <div>
-                <h3 className="text-lg font-bold text-foreground">Guía {detail.guideNumber}</h3>
+                <h3 className="text-lg font-semibold text-foreground">Guía {detail.guideNumber}</h3>
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   Fecha {new Date(detail.guideDate).toLocaleDateString('es-CO')} · {detail.headCount} cabezas
                 </p>

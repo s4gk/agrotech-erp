@@ -14,7 +14,16 @@ export interface PaddockGeo {
 }
 
 export interface FarmMap {
-  farm: { id: string; name: string; latitude: number | null; longitude: number | null; hectares: number | null };
+  farm: {
+    id: string;
+    name: string;
+    latitude: number | null;
+    longitude: number | null;
+    hectares: number | null;
+    /** Lindero de la finca (GeoJSON, anillo [lng, lat] cerrado). */
+    boundary: { type: 'Polygon'; coordinates: number[][][] } | null;
+    boundaryAreaHa: number | null;
+  };
   center: { lat: number; lng: number };
   paddocks: PaddockGeo[];
 }
@@ -66,6 +75,22 @@ export function useSetPaddockGeometry(farmId?: string) {
   return useMutation({
     mutationFn: ({ paddockId, geometry }: { paddockId: string; geometry: unknown }) =>
       apiClient.put(`/geo/paddocks/${paddockId}/geometry`, { geometry }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['farm-map', farmId] }),
+  });
+}
+
+export function useSetFarmBoundary(farmId?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (geometry: unknown) => apiClient.put(`/geo/farms/${farmId}/boundary`, { geometry }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['farm-map', farmId] }),
+  });
+}
+
+export function useClearFarmBoundary(farmId?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiClient.delete(`/geo/farms/${farmId}/boundary`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['farm-map', farmId] }),
   });
 }

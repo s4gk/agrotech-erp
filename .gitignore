@@ -46,3 +46,6 @@ dist-movil/
 apps/web/ios/App/Pods/
 apps/web/ios/App/build/
 apps/web/ios/App/App/public/
+
+# Video de presentación (se sirve en /video, no se versiona)
+media/

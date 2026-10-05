@@ -326,7 +326,7 @@ function CreatePeritajeForm({
   return (
     <Card className="space-y-5 p-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-foreground">Nueva acta</h2>
+        <h2 className="text-base font-semibold text-foreground">Nueva acta</h2>
         <button
           onClick={onClose}
           aria-label="Cerrar"
@@ -401,7 +401,7 @@ function CreatePeritajeForm({
           {/* Render dinámico de secciones */}
           {schema.sections.map((section, sIdx) => (
             <div key={sIdx} className="rounded-lg border border-border bg-muted/50 p-4">
-              <h3 className="mb-3 text-sm font-semibold text-foreground">{section.title}</h3>
+              <h3 className="text-base font-semibold mb-3 text-foreground">{section.title}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {section.fields.map((field) => (
                   <DynamicField

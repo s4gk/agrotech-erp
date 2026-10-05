@@ -186,7 +186,7 @@ export function FinancePage() {
       {/* Gráfica */}
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold text-foreground">Flujo de caja {year}</h2>
+          <h2 className="text-base font-semibold text-foreground">Flujo de caja {year}</h2>
           <Select
             value={year}
             onChange={(e) => setYear(+e.target.value)}
@@ -224,7 +224,7 @@ export function FinancePage() {
       {showForm && (
         <Card>
           <form onSubmit={handleSubmit(handleCreate)} className="space-y-3 p-5">
-            <h2 className="font-semibold text-foreground">Nuevo movimiento</h2>
+            <h2 className="text-base font-semibold text-foreground">Nuevo movimiento</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Tipo *">
                 <Select {...register('type')}>

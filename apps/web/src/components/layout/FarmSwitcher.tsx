@@ -101,7 +101,7 @@ export function FarmSwitcher({ className }: { className?: string }) {
         <button
           type="button"
           className={cn(
-            'flex h-11 md:h-9 max-w-[15rem] items-center gap-2 rounded-xl border border-border bg-card px-3 text-base md:text-sm font-semibold text-foreground transition-colors hover:bg-secondary',
+            'flex h-11 md:h-9 max-w-[15rem] items-center gap-2 rounded-lg border border-border bg-card px-3 text-base md:text-sm font-semibold text-foreground transition-colors hover:bg-secondary',
             !farm && 'text-muted-foreground',
             className,
           )}

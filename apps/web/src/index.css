@@ -3,27 +3,28 @@
 @tailwind utilities;
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Escala tipográfica — piso de legibilidad
+   Escala tipográfica — una sola fuente (Onest) y dos ritmos
    ─────────────────────────────────────────────────────────────────────────────
-   Quien usa esto lo usa de pie, con sol encima, con el teléfono a un brazo de
-   distancia y a veces con guantes. La letra pequeña de un panel de escritorio
-   ahí no se lee. La escala permitida es:
+   En el celular la app se usa de pie, con sol encima, a un brazo de distancia
+   y a veces con guantes: ahí manda el piso de legibilidad. En escritorio
+   (de `md` para arriba) se usa con mouse y a 50 cm, y ese mismo tamaño se veía
+   gigante, así que cuerpo, botones, campos e insignias bajan un escalón.
 
-     text-sm    14 px  piso del contenido corrido: filas de tabla, descripciones,
-                       ayudas bajo un campo, mensajes de error.
-     text-base  16 px  cuerpo por defecto, controles de formulario y botones.
-                       16 px es además el mínimo que evita que iOS haga zoom
-                       automático al enfocar un input.
-     text-lg    18 px  subtítulos.
-     text-xl    20 px  título de página.
-     text-2xl+  24 px  cifras grandes (KPI, totales).
+                       celular          escritorio (md+)
+     cuerpo / campos   16 px            14 px   (16 px evita el zoom de iOS)
+     botones / campos  44 px de alto    36 px de alto
+     insignias         14 px            12 px
+     tablas, ayudas    14 px (text-sm)  14 px
 
-   text-xs (12 px) es el SUELO ABSOLUTO y queda reservado a etiquetas de una o
-   dos palabras: mayúsculas con `tracking`, iniciales de avatar, contadores de
-   notificación. Nunca para algo que haya que leer de corrido. Las pastillas de
-   estado (Badge) van en text-sm: dicen «Preñada» o «Vendido» y eso se lee.
+   Títulos, iguales en todas las pantallas:
+     text-2xl bold   24 px  título de página (PageHeader). Uno solo.
+     text-base semi  16 px  título de sección o tarjeta (h2/h3, CardTitle).
+     text-lg semi    18 px  nombre en una ficha o diálogo de detalle.
+     text-2xl/3xl    24–30  cifras KPI (StatCard 24; la cifra estrella 30).
 
-   Prohibido bajar de 12 px: nada de `text-[11px]`, `text-[10px]`, `text-[9px]`.
+   text-xs (12 px) es el SUELO ABSOLUTO y queda reservado a etiquetas cortas:
+   mayúsculas con `tracking`, iniciales de avatar, contadores. Nada de
+   `text-[11px]`, `text-[10px]`, `text-[9px]` ni `font-extrabold`.
    ────────────────────────────────────────────────────────────────────────── */
 
 @layer base {
@@ -100,15 +101,22 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* Cuerpo: 16 px en el celular, 14 px en escritorio (ver la escala arriba). */
   body {
     margin: 0;
     font-size: 1rem;
     line-height: 1.5;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Onest Variable', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
+  }
+
+  @media (min-width: 768px) {
+    body {
+      font-size: 0.875rem;
+    }
   }
 
   #root {
@@ -226,3 +234,44 @@
     padding-right: env(safe-area-inset-right);
   }
 }
+
+/* ─── Mapa satelital de la finca (MapLibre) ───────────────────────────────── */
+/* MapLibre trae su propia fuente (Helvetica 12px); se vuelve a la del sistema. */
+.agro-map.maplibregl-map { font-family: inherit; font-size: 0.875rem; line-height: 1.25rem; }
+.agro-paddock-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  color: #fff;
+  cursor: pointer;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.agro-paddock-label strong { font-size: 0.8125rem; font-weight: 600; line-height: 1.1rem; letter-spacing: -0.01em; }
+.agro-paddock-label span { font-size: 0.6875rem; font-weight: 500; opacity: 0.92; line-height: 1rem; }
+.agro-paddock-label svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+.agro-paddock-label.is-selected strong { font-size: 0.875rem; }
+.agro-farm-pin {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #166534;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 6px rgba(22, 101, 52, 0.35), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+/* Escala estilo regla, sobre el satélite */
+.agro-map .maplibregl-ctrl-scale {
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-top: none;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.agro-map .maplibregl-ctrl-bottom-left { left: 172px; bottom: 6px; }
+.agro-map .maplibregl-ctrl-attrib { font-size: 0.6875rem; }
+@media (max-width: 640px) { .agro-map .maplibregl-ctrl-bottom-left { left: 0; } }

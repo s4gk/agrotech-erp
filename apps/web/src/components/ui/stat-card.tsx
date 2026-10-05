@@ -38,7 +38,7 @@ export function StatCard({ label, value, icon: Icon, hint, tone = 'primary', cla
           nueve dígitos en pesos se salía de la tarjeta y se veía «$ 318.733.0»,
           que es un número distinto y nadie lo nota. Se baja un escalón en
           móvil y, por si acaso, se deja que parta antes que recortarse. */}
-      <p className="mt-2 text-2xl font-bold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-3xl">
+      <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums text-foreground [overflow-wrap:anywhere]">
         {value}
       </p>
       {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}

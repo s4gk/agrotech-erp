@@ -165,7 +165,7 @@ export function ReceivablesPage() {
       {/* Totales por tramo */}
       {totals && totals.total > 0 && (
         <Card className="p-5">
-          <h2 className="mb-4 text-sm font-semibold text-foreground">
+          <h2 className="text-base font-semibold mb-4 text-foreground">
             Antigüedad de saldos — {isInbound ? 'clientes' : 'proveedores'}
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -179,7 +179,7 @@ export function ReceivablesPage() {
                   </p>
                   {/* Nueve dígitos en pesos no caben a 18 px en media pantalla
                       de 360 px: se salían de la casilla. */}
-                  <p className="mt-1 text-base font-bold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-lg">
+                  <p className="mt-1 text-lg font-bold tracking-tight tabular-nums text-foreground [overflow-wrap:anywhere]">
                     {formatCurrency(value)}
                   </p>
                   <p className="mt-0.5 text-sm text-muted-foreground">
@@ -470,7 +470,7 @@ function StatementPanel({
 
         {/* Registrar abono */}
         <div className="rounded-lg border border-border p-4">
-          <h3 className="mb-3 text-sm font-semibold text-foreground">
+          <h3 className="text-base font-semibold mb-3 text-foreground">
             {isInbound ? 'Registrar abono' : 'Registrar pago'}
           </h3>
           <div className="space-y-3">

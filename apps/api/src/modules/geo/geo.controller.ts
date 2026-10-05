@@ -42,6 +42,24 @@ export class GeoController {
     return this.service.setFarmLocation(user.organizationId, farmId, dto.latitude, dto.longitude);
   }
 
+  @Put('farms/:farmId/boundary')
+  @ApiOperation({ summary: 'Guardar el lindero (polígono GeoJSON) de la finca; calcula su área' })
+  @ApiOkResponse({ type: FarmLocationResponseDto })
+  setFarmBoundary(
+    @Param('farmId') farmId: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: SetPaddockGeometryDto,
+  ) {
+    return this.service.setFarmBoundary(user.organizationId, farmId, dto.geometry);
+  }
+
+  @Delete('farms/:farmId/boundary')
+  @ApiOperation({ summary: 'Borrar el lindero de la finca' })
+  @ApiOkResponse({ type: FarmLocationResponseDto })
+  clearFarmBoundary(@Param('farmId') farmId: string, @CurrentUser() user: JwtPayload) {
+    return this.service.clearFarmBoundary(user.organizationId, farmId);
+  }
+
   @Put('paddocks/:paddockId/geometry')
   @ApiOperation({ summary: 'Guardar polígono GeoJSON del potrero (calcula área y centroide)' })
   @ApiOkResponse({ type: PaddockResponseDto })

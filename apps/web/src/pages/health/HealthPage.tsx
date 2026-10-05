@@ -32,6 +32,7 @@ import { Input, Select, Textarea, Field } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { Loading } from '@/components/ui/loading';
 import { parseLocalDate, todayLocalISO } from '@/lib/dates';
+import { TabBar, TabButton } from '@/components/ui/tabs';
 
 type Tab = 'alerts' | 'vaccinate' | 'treat';
 
@@ -100,7 +101,7 @@ export function HealthPage() {
         description="Vacunaciones, tratamientos y alertas sanitarias"
       />
 
-      <div className="flex gap-1 border-b border-border">
+      <TabBar>
         <TabButton
           active={tab === 'alerts'}
           onClick={() => setTab('alerts')}
@@ -119,7 +120,7 @@ export function HealthPage() {
           icon={Stethoscope}
           label="Tratar"
         />
-      </div>
+      </TabBar>
 
       {tab === 'alerts' && <AlertsPanel farmId={farmId!} />}
       {tab === 'vaccinate' && <VaccinationForm farmId={farmId!} />}
@@ -128,32 +129,6 @@ export function HealthPage() {
   );
 }
 
-function TabButton({
-  active,
-  onClick,
-  icon: Icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        'flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors -mb-px',
-        active
-          ? 'border-primary text-primary'
-          : 'border-transparent text-muted-foreground hover:text-foreground',
-      )}
-    >
-      <Icon className="h-4 w-4" />
-      {label}
-    </button>
-  );
-}
 
 // ─── ALERTS PANEL ────────────────────────────────────────────────────────────
 
@@ -190,7 +165,7 @@ function AlertsPanel({ farmId }: { farmId: string }) {
 
       {/* Carencias activas */}
       <Card className="p-5">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
+        <h2 className="text-base font-semibold mb-3 flex items-center gap-2 text-foreground">
           <Droplet className="h-4 w-4 text-amber-500" />
           Períodos de retiro activos
           {withhold.data && (
@@ -242,7 +217,7 @@ function AlertsPanel({ farmId }: { farmId: string }) {
 
       {/* Alertas del sistema (sanitarias) */}
       <Card className="p-5">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
+        <h2 className="text-base font-semibold mb-3 flex items-center gap-2 text-foreground">
           <AlertTriangle className="h-4 w-4 text-amber-500" />
           Alertas sanitarias del sistema
           <span className="text-sm font-normal text-muted-foreground">({sanitaryAlerts.length})</span>
@@ -420,7 +395,7 @@ function VaccinationForm({ farmId }: { farmId: string }) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <Card className="p-5">
-        <h2 className="mb-3 flex items-center justify-between font-semibold text-foreground">
+        <h2 className="text-base font-semibold mb-3 flex items-center justify-between text-foreground">
           <span className="flex items-center gap-2">
             <BeefIcon className="h-4 w-4 text-primary" />
             Animales a vacunar
@@ -536,7 +511,7 @@ function VaccinationForm({ farmId }: { farmId: string }) {
       </Card>
 
       <Card className="space-y-4 p-5">
-        <h2 className="font-semibold text-foreground">Datos de la vacunación</h2>
+        <h2 className="text-base font-semibold text-foreground">Datos de la vacunación</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Vacuna *" error={errors.vaccine?.message}>
             <Input {...register('vaccine')} placeholder="Ej: Fiebre Aftosa" />
@@ -659,7 +634,7 @@ function TreatmentForm({ farmId }: { farmId: string }) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <Card className="p-5">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold text-foreground">
+        <h2 className="text-base font-semibold mb-3 flex items-center gap-2 text-foreground">
           <BeefIcon className="h-4 w-4 text-primary" />
           Animal a tratar *
         </h2>
@@ -715,7 +690,7 @@ function TreatmentForm({ farmId }: { farmId: string }) {
       </Card>
 
       <Card className="space-y-4 p-5">
-        <h2 className="font-semibold text-foreground">Diagnóstico y medicación</h2>
+        <h2 className="text-base font-semibold text-foreground">Diagnóstico y medicación</h2>
         <Field label="Diagnóstico *" error={errors.diagnosis?.message}>
           <Input {...register('diagnosis')} placeholder="Mastitis aguda" />
         </Field>

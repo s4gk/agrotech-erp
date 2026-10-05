@@ -208,7 +208,7 @@ export function SuppliesPage() {
       {showCreate && (
         <Card>
           <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-3 p-5">
-            <h2 className="font-semibold text-foreground">Nuevo insumo</h2>
+            <h2 className="text-base font-semibold text-foreground">Nuevo insumo</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Field label="Nombre *" error={createForm.formState.errors.name?.message} className="col-span-2">
                 <Input {...createForm.register('name')} />
@@ -336,7 +336,7 @@ export function SuppliesPage() {
               <input type="hidden" {...txForm.register('supplyId')} value={txTarget.supply.id} />
               <input type="hidden" {...txForm.register('type')} value={txTarget.type} />
               <div className="mb-1 flex items-center justify-between">
-                <h2 className="inline-flex items-center gap-2 font-semibold text-foreground">
+                <h2 className="text-base font-semibold inline-flex items-center gap-2 text-foreground">
                   {txTarget.type === 'IN' ? (
                     <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   ) : (
