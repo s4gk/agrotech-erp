@@ -42,7 +42,13 @@ async function esperar() {
 
 async function foto(nombre) {
   await page.screenshot({ path: path.join(SALIDA, `${nombre}.png`), fullPage: PAGINA_COMPLETA });
-  console.log('✓', nombre);
+  // De paso se mide si algo se sale de lado (lo que se desplaza a propósito,
+  // como las pastillas, tiene overflow-x propio y no cuenta).
+  const desborda = await page.evaluate(() => {
+    const m = document.querySelector('main') ?? document.documentElement;
+    return m.scrollWidth > m.clientWidth + 1 || document.documentElement.scrollWidth > window.innerWidth + 1;
+  });
+  console.log(desborda ? '✗ desborda de lado:' : '✓', nombre);
   // El <main> es el que se desplaza (no la página): SCROLL=1 saca una segunda
   // captura más abajo para ver el resto de la pantalla.
   if (process.env.SCROLL === '1') {
