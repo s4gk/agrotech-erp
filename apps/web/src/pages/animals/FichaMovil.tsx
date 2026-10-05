@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useArchivoProtegido } from '@/lib/archivos';
 
 /**
  * Ficha del animal en el celular (maqueta Ficha.dc.html): foto arriba a todo
@@ -50,6 +51,7 @@ export function FichaHero({
   useRegisterHero();
   const tag = animalTag(animal);
   const foto = animal.photos?.find((p) => p.isPrimary) ?? animal.photos?.[0];
+  const fotoUrl = useArchivoProtegido(foto?.url);
   const peso = animalWeightKg(animal);
   const gmd = animalGmd(animal);
   const hembra = animal.sex === 'FEMALE';
@@ -71,8 +73,8 @@ export function FichaHero({
     <div className="mb-4 flex flex-col gap-3.5 md:hidden">
       <header className="relative -mx-4 -mt-4 h-[290px] overflow-hidden rounded-b-[28px] bg-m-noche">
         <img
-          src={foto?.url ?? FOTOS.vacas}
-          alt={foto ? `Foto de ${tag}` : ''}
+          src={fotoUrl ?? FOTOS.vacas}
+          alt={fotoUrl ? `Foto de ${tag}` : ''}
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,32,15,.35)_0%,rgba(20,32,15,0)_35%,rgba(26,42,21,.92)_100%)]" />

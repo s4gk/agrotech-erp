@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react';
 import { PageContainer } from '@/components/ui/page';
 import { Button } from '@/components/ui/button';
 import { LoadingScreen } from '@/components/ui/loading';
+import { ImagenProtegida } from '@/lib/archivos';
 
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Borrador',
@@ -175,7 +176,7 @@ export function PeritajeDetailPage() {
             <div className="grid grid-cols-3 gap-3">
               {peritaje.photos.map((p, i) => (
                 <figure key={p.dataUrl} className="break-inside-avoid">
-                  <img
+                  <ImagenProtegida
                     src={p.dataUrl}
                     alt={p.caption ?? `Foto ${i + 1}`}
                     className="w-full h-40 object-cover border border-gray-200 rounded-lg"
@@ -205,7 +206,7 @@ export function PeritajeDetailPage() {
         <section className="mt-10 pt-6">
           {peritaje.signature ? (
             <div className="max-w-xs">
-              <img
+              <ImagenProtegida
                 src={peritaje.signature}
                 alt="Firma del perito"
                 className="border-b border-gray-900 pb-2 max-h-24"

@@ -34,6 +34,7 @@ import { toast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { LoadingCard } from '@/components/ui/loading';
 import { parseLocalDate, todayLocalISO } from '@/lib/dates';
+import { ImagenProtegida } from '@/lib/archivos';
 
 const STATUS_VARIANTS: Record<string, BadgeProps['variant']> = {
   DRAFT: 'neutral',
@@ -440,7 +441,7 @@ function CreatePeritajeForm({
               <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {photos.map((p, i) => (
                   <div key={p.dataUrl} className="relative overflow-hidden rounded-lg border border-border">
-                    <img src={p.dataUrl} alt="" className="h-24 w-full object-cover" />
+                    <ImagenProtegida src={p.dataUrl} alt="" className="h-24 w-full object-cover" />
                     <button
                       type="button"
                       onClick={() => removePhoto(i)}

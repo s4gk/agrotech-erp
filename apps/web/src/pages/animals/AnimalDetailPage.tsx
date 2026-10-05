@@ -45,6 +45,7 @@ import { Loading, LoadingScreen } from '@/components/ui/loading';
 import { FilterChips } from '@/components/mobile/surfaces';
 import { cn } from '@/lib/utils';
 import { FichaHero, FichaReproduccion, FichaResumen, FichaSalud } from '@/pages/animals/FichaMovil';
+import { useArchivoProtegido } from '@/lib/archivos';
 
 /** Pestañas de la ficha en el celular; en escritorio se ve todo seguido. */
 type FichaTab = 'resumen' | 'salud' | 'reproduccion' | 'datos' | 'historia' | 'traslados' | 'genealogia';
@@ -506,7 +507,9 @@ function Foto({
     }
   }
 
-  const hayFoto = !!url && !rota;
+  // En la app nativa la foto se baja con la sesión (ver lib/archivos).
+  const visible = useArchivoProtegido(url);
+  const hayFoto = !!visible && !rota;
 
   return (
     <div className="shrink-0">
@@ -527,7 +530,7 @@ function Foto({
       >
         {hayFoto ? (
           <img
-            src={url}
+            src={visible}
             alt={`Foto de ${tag}`}
             loading="lazy"
             onError={() => setRota(true)}

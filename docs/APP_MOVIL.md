@@ -277,12 +277,13 @@ mantenida, Keychain en iOS y Keystore (AES) en Android.
 La web no cambia: cookie httpOnly, cuerpo vacío en `/auth/refresh` (lo prueba
 `e2e/nativo.spec.ts`).
 
-**Pendiente conocido — fotos protegidas.** Las fotos de animales y peritajes se
-sirven con `FileAccessGuard`, que autentica con la **cookie** de refresh porque
-las pide un `<img>`. En la app nativa no hay cookie: esas fotos no cargan.
-Propuesta: que el guard acepte también un `?t=` con un token de corta vida
-emitido para archivos (o cargar la imagen con `apiClient` como blob). No se
-hizo en esta rama.
+**Fotos protegidas.** Las fotos de animales y peritajes se sirven con
+`FileAccessGuard`. En la web las pide un `<img>` con la cookie de refresh. En la
+app nativa no hay cookie y la ruta relativa apuntaría a la propia app, así que
+`lib/archivos.tsx` (`useArchivoProtegido` / `ImagenProtegida`) las baja con
+`apiClient` —Bearer y servidor elegido— y las muestra como `blob:`. El guard
+acepta por eso también el Bearer del access token, verificado con su propio
+secreto (un refresh no vale como Bearer).
 
 ## Ciclo de vida en el teléfono (`lib/nativo.ts`)
 
