@@ -25,6 +25,7 @@ import { CounterpartiesPage } from '@/pages/counterparties/CounterpartiesPage';
 import { SalesPage } from '@/pages/sales/SalesPage';
 import { NutritionPage } from '@/pages/nutrition/NutritionPage';
 import { BatchesPage } from '@/pages/batches/BatchesPage';
+import { MorePage } from '@/pages/more/MorePage';
 
 // Páginas pesadas (recharts / leaflet / canvas / esquemas) o de bajo tráfico:
 // se cargan bajo demanda para reducir el bundle inicial. Los named exports se
@@ -181,6 +182,8 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="/dashboard" replace /> },
           { path: 'dashboard', element: <DashboardPage /> },
           { path: 'analytics', element: <AnalyticsPage /> },
+          // «Más» del celular: el menú en cuadrícula (en escritorio redirige al Panel).
+          { path: 'mas', element: <MorePage /> },
 
           // Org-level (sin farmId)
           { path: 'farms', element: <FarmsPage /> },

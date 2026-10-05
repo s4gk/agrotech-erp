@@ -195,9 +195,10 @@ export function ToastProvider({ children }: { children?: React.ReactNode }) {
       <div
         // z-[100] a propósito: los modales de la app viven en z-50 y el aviso
         // tiene que verse por encima del que acaba de dispararlo.
+        // En el celular sube por encima de la barra flotante (16 + 68 px).
         className={cn(
-          'pointer-events-none fixed inset-x-0 bottom-0 z-[100] flex flex-col gap-2 p-4',
-          'sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[26rem]',
+          'pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[100] flex flex-col gap-2 p-4',
+          'sm:inset-x-auto sm:right-4 sm:w-[26rem] md:bottom-4',
         )}
       >
         {visible.map((t) => (

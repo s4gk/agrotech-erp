@@ -22,6 +22,8 @@ import {
   AlertCircle,
   Trash2,
   GripVertical,
+  MoreVertical,
+  Play,
 } from 'lucide-react';
 import {
   useTasks,
@@ -42,6 +44,15 @@ import { toast } from '@/components/ui/toast';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { Loading } from '@/components/ui/loading';
 import { useDeferredDelete } from '@/hooks/useDeferredDelete';
+import { useActiveFarm } from '@/components/layout/FarmSwitcher';
+import { GlassStats, HeroBar, HeroButton, MobileHero } from '@/components/mobile/hero';
+import { FilterChips, MPill, diaMes, type MPillTone } from '@/components/mobile/surfaces';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 const STATUS_INFO: Record<
   TaskStatus,
@@ -153,9 +164,63 @@ export function TasksPage() {
     updateMutation.mutate({ id: taskId, status: newStatus });
   }
 
+  // ── Celular: lista por estado en vez del tablero de tres columnas ──
+  const { farm } = useActiveFarm();
+  const [vista, setVista] = useState<'pendientes' | 'curso' | 'hechas' | 'todas'>('pendientes');
+  const visibles = (st: TaskStatus) => (tasks?.[st] ?? []).filter((t) => !deferred.isHidden(t.id));
+  const pendientes = visibles('PENDING');
+  const enCurso = visibles('IN_PROGRESS');
+  const hechas = visibles('DONE');
+  const atrasadas = [...pendientes, ...enCurso].filter(isOverdue).length;
+  const movil = {
+    onDone: handleDone,
+    onDelete: handleDelete,
+    onStart: (t: Task) => updateMutation.mutate({ id: t.id, status: 'IN_PROGRESS' }),
+  };
+
   return (
+    <>
+      <MobileHero>
+        <HeroBar
+          back="/dashboard"
+          backLabel="Volver al Panel"
+          eyebrow={farm?.name}
+          title="Tareas"
+          actions={
+            <HeroButton tone="lima" aria-label="Nueva tarea" onClick={() => setShowForm(true)}>
+              <Plus className="h-5 w-5" />
+            </HeroButton>
+          }
+        />
+        <div className="rounded-[22px] border border-white/[0.16] bg-white/[0.09] p-4">
+          <GlassStats
+            big
+            items={[
+              { label: 'Atrasadas', value: atrasadas, tone: atrasadas > 0 ? 'danger' : undefined },
+              { label: 'En curso', value: enCurso.length },
+              { label: 'Hechas', value: hechas.length, tone: 'ok' },
+            ]}
+          />
+        </div>
+      </MobileHero>
+      <div className="mb-4 md:hidden">
+        <FilterChips
+          tabs
+          label="Estado"
+          value={vista}
+          onChange={setVista}
+          options={[
+            { value: 'pendientes', label: 'Por hacer' },
+            { value: 'curso', label: 'En curso' },
+            { value: 'hechas', label: 'Hechas' },
+            { value: 'todas', label: 'Todas' },
+          ]}
+        />
+      </div>
+
     <PageContainer>
       <PageHeader
+        className="max-md:hidden"
         icon={ListTodo}
         title="Tareas del día"
         description="Toca el visto para darla por hecha, o arrastra la tarjeta a otra columna."
@@ -213,7 +278,7 @@ export function TasksPage() {
         <Loading label="Cargando las tareas…" className="text-left" />
       ) : (
         <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 max-md:hidden md:grid-cols-3">
             {COLUMNS.map((status) => (
               <KanbanColumn
                 key={status}
@@ -230,6 +295,137 @@ export function TasksPage() {
         </DndContext>
       )}
     </PageContainer>
+
+      {/* Celular: va después del PageContainer para que el formulario de
+          «Nueva tarea» (que vive adentro) quede arriba de la lista. */}
+      {!isLoading && (
+        <div className="flex flex-col gap-3 md:hidden">
+          {vista === 'pendientes' && (
+            <>
+              <TareasMovil tareas={pendientes} vacio="No hay tareas por hacer." {...movil} />
+              {enCurso.length > 0 && (
+                <>
+                  <p className="mx-1 mt-1.5 text-sm font-semibold text-m-mut">En curso</p>
+                  <TareasMovil tareas={enCurso} {...movil} />
+                </>
+              )}
+            </>
+          )}
+          {vista === 'curso' && <TareasMovil tareas={enCurso} vacio="Nada en curso." {...movil} />}
+          {vista === 'hechas' && <TareasMovil tareas={hechas} vacio="Todavía no hay tareas hechas." {...movil} />}
+          {vista === 'todas' && (
+            <TareasMovil tareas={[...pendientes, ...enCurso, ...hechas]} vacio="No hay tareas." {...movil} />
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function isOverdue(task: Task): boolean {
+  return (
+    !!task.dueDate && task.status !== 'DONE' && new Date(task.dueDate).getTime() < Date.now() - 86_400_000
+  );
+}
+
+const PRIORITY_TONE: Record<Task['priority'], MPillTone> = { HIGH: 'danger', MEDIUM: 'warn', LOW: 'neutral' };
+
+/**
+ * Tarjeta de tarea del celular (maqueta Tareas.dc.html): el círculo para darla
+ * por hecha a la izquierda, al alcance del pulgar, y el resto de acciones en
+ * un menú. Arrastrar entre columnas no existe aquí: con el dedo no salía.
+ */
+function TareasMovil({
+  tareas,
+  vacio,
+  onDone,
+  onDelete,
+  onStart,
+}: {
+  tareas: Task[];
+  vacio?: string;
+  onDone: (t: Task) => void;
+  onDelete: (t: Task) => void;
+  onStart: (t: Task) => void;
+}) {
+  if (tareas.length === 0) {
+    return vacio ? <p className="rounded-[20px] bg-m-card p-6 text-center text-m-mut">{vacio}</p> : null;
+  }
+  return (
+    <>
+      {tareas.map((t) => {
+        const vencida = isOverdue(t);
+        // slice: la fecha límite es un día, no un instante; con new Date() en
+        // Bogotá la medianoche UTC caía en el día anterior.
+        const fecha = t.dueDate ? diaMes(t.dueDate.slice(0, 10)) : null;
+        return (
+          <div key={t.id} className="flex items-center gap-2 rounded-[20px] bg-m-card py-2 pl-1.5 pr-1 text-m-ink shadow-m-card">
+            {t.status === 'DONE' ? (
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center text-m-hoja-ink">
+                <CheckCircle2 className="h-7 w-7" />
+              </span>
+            ) : t.status === 'IN_PROGRESS' ? (
+              <button
+                type="button"
+                onClick={() => onDone(t)}
+                aria-label={`Marcar "${t.title}" como hecha`}
+                className="flex h-11 w-11 shrink-0 items-center justify-center"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-m-hoja text-m-hoja-ink">
+                  <Clock className="h-4 w-4" />
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onDone(t)}
+                aria-label={`Marcar "${t.title}" como hecha`}
+                className="flex h-11 w-11 shrink-0 items-center justify-center"
+              >
+                <span className="h-7 w-7 rounded-full border-2 border-[#b7c3ad] bg-m-card" />
+              </button>
+            )}
+            <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
+              <span className={cn('font-semibold leading-[22px]', t.status === 'DONE' && 'text-m-mut line-through')}>
+                {t.title}
+              </span>
+              <span className="flex flex-wrap items-center gap-1.5">
+                <MPill tone={PRIORITY_TONE[t.priority]}>{PRIORITY_INFO[t.priority].label}</MPill>
+                {fecha && (
+                  <span className={cn('text-sm', vencida ? 'font-semibold text-[#b42318]' : 'text-m-mut')}>
+                    {vencida ? `Venció el ${fecha}` : t.status === 'IN_PROGRESS' ? `Para el ${fecha}` : fecha}
+                  </span>
+                )}
+                {t.worker && <span className="truncate text-sm text-m-mut">· {t.worker.fullName}</span>}
+              </span>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={`Más acciones de "${t.title}"`}
+                  className={cn(iconActionClass, 'text-m-mut')}
+                >
+                  <MoreVertical className="h-5 w-5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {t.status === 'PENDING' && (
+                  <DropdownMenuItem onSelect={() => onStart(t)}>
+                    <Play className="h-4 w-4" />
+                    Empezar
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onSelect={() => onDelete(t)} className="text-red-600">
+                  <Trash2 className="h-4 w-4" />
+                  Borrar
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        );
+      })}
+    </>
   );
 }
 

@@ -67,6 +67,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { todayLocalISO } from '@/lib/dates';
 import { TabBar, TabButton } from '@/components/ui/tabs';
+import { FilterChips } from '@/components/mobile/surfaces';
+import { DiarioMovil, OrdenoHero } from '@/pages/milk/OrdenoMovil';
 
 type Tab = 'dashboard' | 'capture' | 'curve' | 'quality';
 
@@ -86,14 +88,43 @@ export function MilkProductionPage() {
   const todayAvg = lastDay?.avgPerCow ?? 0;
 
   return (
+    <>
+      <OrdenoHero daily={daily} status={status} />
+      {/* Celular: pastillas en vez de la barra de pestañas y el botón grande
+          para abrir turno, que es a lo que se entra aquí en el corral. */}
+      <div className="mb-4 flex flex-col gap-3.5 md:hidden">
+        <FilterChips
+          tabs
+          label="Vista"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'dashboard', label: 'Diario' },
+            { value: 'capture', label: 'Captura' },
+            { value: 'curve', label: 'Lactancias' },
+            { value: 'quality', label: 'Calidad' },
+          ]}
+        />
+        {tab === 'dashboard' && (
+          <Button
+            onClick={() => setTab('capture')}
+            className="h-12 w-full rounded-[14px] bg-m-lima text-base font-semibold text-m-lima-ink hover:bg-m-lima/90"
+          >
+            <Milk className="h-5 w-5" />
+            Abrir turno de ordeño
+          </Button>
+        )}
+      </div>
+
     <PageContainer>
       <PageHeader
+        className="max-md:hidden"
         icon={Milk}
         title="Producción lechera"
         description="Ordeño, lactancias, curva de Wood y calidad de leche"
       />
 
-      <TabBar>
+      <TabBar className="max-md:hidden">
         {(
           [
             ['dashboard', 'Tablero'],
@@ -110,7 +141,9 @@ export function MilkProductionPage() {
         <ErrorState onRetry={() => refetchStatus()} />
       ) : tab === 'dashboard' && (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <DiarioMovil daily={daily} />
+          {/* En el celular estas cifras ya van en el encabezado verde. */}
+          <div className="grid grid-cols-2 gap-3 max-md:hidden md:grid-cols-4">
             <StatCard label="Litros (último día)" value={fmt(todayLiters)} icon={Droplets} tone="blue" />
             <StatCard label="Promedio / vaca" value={`${fmt(todayAvg, 1)} L`} icon={TrendingUp} tone="primary" />
             <StatCard label="En lactancia" value={fmt(status?.lactating)} icon={Milk} tone="violet" />
@@ -142,6 +175,7 @@ export function MilkProductionPage() {
       {tab === 'curve' && <CurvePanel farmId={farmId!} />}
       {tab === 'quality' && <QualityPanel farmId={farmId!} />}
     </PageContainer>
+    </>
   );
 }
 

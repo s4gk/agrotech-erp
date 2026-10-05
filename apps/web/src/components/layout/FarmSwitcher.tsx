@@ -81,7 +81,14 @@ export function farmHref(farmId: string | null, section: string): string {
  * José, no en una portada. Del detalle de un animal sí se sube a la sección,
  * porque ese animal no está en la otra finca.
  */
-export function FarmSwitcher({ className }: { className?: string }) {
+export function FarmSwitcher({
+  className,
+  tone = 'default',
+}: {
+  className?: string;
+  /** `hero`: sobre el encabezado verde del celular (texto claro, sin caja). */
+  tone?: 'default' | 'hero';
+}) {
   const { farmId, farm, farms, isLoading } = useActiveFarm();
   const navigate = useNavigate();
   const setFarm = useAuthStore((s) => s.setFarm);
@@ -101,15 +108,24 @@ export function FarmSwitcher({ className }: { className?: string }) {
         <button
           type="button"
           className={cn(
-            'flex h-11 md:h-9 max-w-[15rem] items-center gap-2 rounded-lg border border-border bg-card px-3 text-base md:text-sm font-semibold text-foreground transition-colors hover:bg-secondary',
-            !farm && 'text-muted-foreground',
+            tone === 'hero'
+              ? 'flex h-11 max-w-full items-center gap-2 rounded-full text-[15px] font-medium text-m-hero'
+              : 'flex h-11 md:h-9 max-w-[15rem] items-center gap-2 rounded-lg border border-border bg-card px-3 text-base md:text-sm font-semibold text-foreground transition-colors hover:bg-secondary',
+            tone === 'default' && !farm && 'text-muted-foreground',
             className,
           )}
           title="Finca en la que estás trabajando"
+          aria-label={tone === 'hero' ? `Cambiar de finca (ahora ${label})` : undefined}
         >
-          <MapPin className="h-5 w-5 shrink-0 text-primary" />
+          {tone === 'hero' ? (
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.12]">
+              <MapPin className="h-4 w-4" />
+            </span>
+          ) : (
+            <MapPin className="h-5 w-5 shrink-0 text-primary" />
+          )}
           <span className="truncate">{label}</span>
-          <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <ChevronsUpDown className={cn('h-4 w-4 shrink-0', tone === 'hero' ? 'opacity-70' : 'text-muted-foreground')} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">

@@ -40,6 +40,12 @@ import { parseLocalDate } from '@/lib/dates';
 import { fotoADataUrl } from '@/lib/image';
 import { toast } from '@/components/ui/toast';
 import { Loading, LoadingScreen } from '@/components/ui/loading';
+import { FilterChips } from '@/components/mobile/surfaces';
+import { cn } from '@/lib/utils';
+import { FichaHero, FichaResumen } from '@/pages/animals/FichaMovil';
+
+/** Pestañas de la ficha en el celular; en escritorio se ve todo seguido. */
+type FichaTab = 'resumen' | 'datos' | 'historia' | 'traslados' | 'genealogia';
 
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -98,6 +104,9 @@ export function AnimalDetailPage() {
   const [quickAction, setQuickAction] = useState<QuickActionId | null>(null);
   const [showTransfer, setShowTransfer] = useState(false);
   const [showExit, setShowExit] = useState(false);
+  const [tab, setTab] = useState<FichaTab>('resumen');
+  /** Oculta en el celular lo que no es de la pestaña elegida. */
+  const soloEn = (t: FichaTab) => (tab === t ? '' : 'max-md:hidden');
 
   const { data: animal, isLoading } = useAnimal(farmId!, animalId!);
   const { data: pedigree } = usePedigree(animalId);
@@ -133,10 +142,34 @@ export function AnimalDetailPage() {
   const retiroCarne = meatWithhold(animal);
   const foto = animal.photos?.find((p) => p.isPrimary) ?? animal.photos?.[0];
 
+  const tabs: { value: FichaTab; label: string }[] = [
+    { value: 'resumen', label: 'Resumen' },
+    { value: 'datos', label: 'Datos' },
+    { value: 'historia', label: 'Historia' },
+    ...(animal.movements?.length ? [{ value: 'traslados' as const, label: 'Traslados' }] : []),
+    { value: 'genealogia', label: 'Genealogía' },
+  ];
+
   return (
-    <PageContainer>
+    <>
+      {/* Celular: foto, datos y acciones; fuera del PageContainer para no
+          mover el escritorio. */}
+      <FichaHero
+        animal={animal}
+        farmId={farmId!}
+        statusLabel={statusLabel}
+        onAction={setQuickAction}
+        onTransfer={() => setShowTransfer(true)}
+        onExit={() => setShowExit(true)}
+      />
+      <div className="mb-4 flex flex-col gap-3.5 md:hidden">
+        <FilterChips tabs label="Secciones de la ficha" options={tabs} value={tab} onChange={setTab} />
+        {tab === 'resumen' && <FichaResumen animal={animal} />}
+      </div>
+
+    <PageContainer className="max-md:space-y-0">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground max-md:hidden">
         <Link to={`/farms/${farmId}/animals`} className="hover:text-primary">
           Animales
         </Link>
@@ -146,6 +179,7 @@ export function AnimalDetailPage() {
 
       {/* Header */}
       <PageHeader
+        className="max-md:hidden"
         icon={Beef}
         title={displayName}
         description={
@@ -187,7 +221,7 @@ export function AnimalDetailPage() {
       />
 
       {/* Lo que hay que saber sin bajar la pantalla */}
-      <Card className="p-5">
+      <Card className="p-5 max-md:hidden">
         <div className="flex flex-col gap-4 sm:flex-row">
           <Foto farmId={farmId!} animalId={animalId!} url={foto?.url} tag={tag} />
           <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -240,7 +274,11 @@ export function AnimalDetailPage() {
       </Card>
 
       {/* Info grid */}
-      <Card className="p-5">
+      <Card className={cn('p-5', soloEn('datos'))}>
+        {/* La foto vive en la tarjeta de arriba, que en el celular no se ve. */}
+        <div className="mb-4 md:hidden">
+          <Foto farmId={farmId!} animalId={animalId!} url={foto?.url} tag={tag} />
+        </div>
         <h2 className="text-base font-semibold mb-4 text-foreground">Datos del animal</h2>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <InfoRow label="Chapeta oficial" value={animal.officialTag} />
@@ -288,7 +326,7 @@ export function AnimalDetailPage() {
       </Card>
 
       {/* Events timeline */}
-      <Card className="p-5">
+      <Card className={cn('p-5', soloEn('historia'))}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-semibold text-foreground">
             Historial de eventos
@@ -333,7 +371,7 @@ export function AnimalDetailPage() {
 
       {/* Traslados: dónde ha estado */}
       {animal.movements?.length ? (
-        <Card className="p-5">
+        <Card className={cn('p-5', soloEn('traslados'))}>
           <details>
             <summary className="cursor-pointer select-none font-semibold text-foreground">
               Traslados de potrero
@@ -359,7 +397,7 @@ export function AnimalDetailPage() {
       ) : null}
 
       {/* Genealogía: plegada y al final. Se consulta una vez al año, no a diario. */}
-      <Card className="p-5">
+      <Card className={cn('p-5', soloEn('genealogia'))}>
         <details>
           <summary className="cursor-pointer select-none font-semibold text-foreground">
             Árbol genealógico (4 generaciones)
@@ -406,6 +444,7 @@ export function AnimalDetailPage() {
         />
       )}
     </PageContainer>
+    </>
   );
 }
 

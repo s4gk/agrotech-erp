@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   AlertCircle,
+  CloudOff,
 } from 'lucide-react';
 import axios from 'axios';
 import { API_BASE, apiClient, fijarServidor, servidorPersonalizado } from '@/lib/api-client';
@@ -232,13 +233,36 @@ function LoginForm() {
   });
 
   return (
-    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-12 bg-background overflow-hidden">
+    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-12 bg-background overflow-hidden max-md:flex max-md:flex-col max-md:bg-[#22361c]">
+      {/* Celular (maqueta Login.dc.html): la finca entre montañas arriba y el
+          formulario en una hoja blanca que sube sobre la foto. */}
+      <div className="relative h-[380px] shrink-0 md:hidden">
+        <img src="/movil/panorama.jpg" alt="Finca ganadera entre montañas" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,32,15,.25)_0%,rgba(20,32,15,.1)_40%,rgba(34,54,28,.95)_100%)]" />
+        <div className="absolute inset-x-6 top-7 flex items-center gap-2.5 text-m-hero">
+          {/* Mismo logo, misma puerta trasera de cinco toques que en escritorio. */}
+          <button
+            type="button"
+            onClick={logo.tocar}
+            tabIndex={-1}
+            className="flex h-10 w-10 shrink-0 cursor-default items-center justify-center rounded-full bg-m-lima text-m-lima-ink"
+          >
+            <Beef className="h-5 w-5" />
+          </button>
+          <span className="text-[17px] font-semibold">AgriTech ERP</span>
+        </div>
+        <div className="absolute inset-x-6 bottom-14 text-m-hero">
+          <div className="text-sm text-m-hero/80">Gestión ganadera</div>
+          <p className="m-0 text-[32px] font-semibold leading-[38px] tracking-[-0.02em]">Su finca, en el bolsillo</p>
+        </div>
+      </div>
+
       {/* Columna Izquierda: Formulario de Login */}
-      <div className="lg:col-span-6 flex flex-col justify-center px-6 py-12 sm:px-12 xl:px-20 bg-background relative z-10">
+      <div className="lg:col-span-6 flex flex-col justify-center px-6 py-12 sm:px-12 xl:px-20 bg-background relative z-10 max-md:-mt-8 max-md:flex-1 max-md:justify-start max-md:rounded-t-[28px] max-md:bg-m-card max-md:pb-6 max-md:pt-7">
         <div className="mx-auto w-full max-w-md">
           {/* Logo y Encabezado */}
-          <div className="mb-10">
-            <div className="flex items-center gap-3 mb-4">
+          <div className="mb-10 max-md:mb-4">
+            <div className="flex items-center gap-3 mb-4 max-md:hidden">
               {/* El logo es la puerta trasera del ajuste de servidor: cinco
                   toques. Sin aria-label ni title a propósito — es un gesto de
                   técnico, no una función de la pantalla. */}
@@ -274,17 +298,23 @@ function LoginForm() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-1">
-                <h2 className="text-2xl font-bold tracking-tight text-foreground">¡Bienvenido de nuevo!</h2>
-                <p className="text-sm text-muted-foreground">
-                  Ingresa tus credenciales para acceder a la gestión de tu hato.
-                </p>
-              </div>
+              <>
+                <div className="space-y-1 max-md:hidden">
+                  <h2 className="text-2xl font-bold tracking-tight text-foreground">¡Bienvenido de nuevo!</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Ingresa tus credenciales para acceder a la gestión de tu hato.
+                  </p>
+                </div>
+                <div className="md:hidden">
+                  <h2 className="m-0 text-[22px] font-semibold leading-7 text-m-ink">Entrar</h2>
+                  <p className="mt-0.5 text-sm text-m-mut">Con el correo de su organización.</p>
+                </div>
+              </>
             )}
           </div>
 
           {/* Formulario */}
-          <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-5">
+          <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-5 max-md:space-y-4">
             {!mfaStep ? (
               <>
                 <Field label="Correo electrónico" error={errors.email?.message}>
@@ -292,7 +322,7 @@ function LoginForm() {
                     {...register('email')}
                     type="email"
                     placeholder="juan@finca.co"
-                    className="h-11 px-4 border-border rounded-lg focus-visible:ring-primary-500"
+                    className="h-11 px-4 border-border rounded-lg focus-visible:ring-primary-500 max-md:h-[52px] max-md:rounded-[14px] max-md:border-transparent max-md:bg-m-bg max-md:focus-visible:ring-m-lima"
                   />
                 </Field>
 
@@ -302,13 +332,13 @@ function LoginForm() {
                       {...register('password')}
                       type={showPassword ? 'text' : 'password'}
                       placeholder="••••••••"
-                      className="h-11 pl-4 pr-11 border-border rounded-lg focus-visible:ring-primary-500"
+                      className="h-11 pl-4 pr-11 border-border rounded-lg focus-visible:ring-primary-500 max-md:h-[52px] max-md:rounded-[14px] max-md:border-transparent max-md:bg-m-bg max-md:pr-[52px] max-md:focus-visible:ring-m-lima"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
                       aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                      className="absolute top-1/2 right-3 -translate-y-1/2 p-1.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute top-1/2 right-3 -translate-y-1/2 p-1.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors max-md:right-1 max-md:flex max-md:h-11 max-md:w-11 max-md:items-center max-md:justify-center"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -318,7 +348,7 @@ function LoginForm() {
                 <div className="flex items-center justify-end">
                   <Link
                     to="/forgot-password"
-                    className="text-sm font-bold text-primary-600 dark:text-primary-400 hover:underline"
+                    className="text-sm font-bold text-primary-600 dark:text-primary-400 hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:font-medium max-md:text-m-hoja-ink"
                   >
                     ¿Olvidaste tu contraseña?
                   </Link>
@@ -357,7 +387,7 @@ function LoginForm() {
             <Button
               type="submit"
               disabled={mutation.isPending}
-              className="w-full bg-primary-600 hover:bg-primary-700 shadow-md hover:shadow-lg hover:shadow-primary-950/10 transition-all text-sm mt-2 text-white"
+              className="w-full bg-primary-600 hover:bg-primary-700 shadow-md hover:shadow-lg hover:shadow-primary-950/10 transition-all text-sm mt-2 text-white max-md:h-[52px] max-md:rounded-[14px] max-md:bg-[#2e4626] max-md:text-base max-md:font-semibold max-md:text-m-hero max-md:shadow-none max-md:hover:bg-[#3a5731]"
             >
               {mutation.isPending ? (
                 <span className="flex items-center justify-center gap-1.5">
@@ -380,12 +410,18 @@ function LoginForm() {
 
           </form>
 
+          {/* Celular: lo que distingue a la app en el campo, dicho en una línea. */}
+          <div className="mt-6 flex items-center gap-2.5 rounded-[14px] bg-m-bg px-3.5 py-2.5 text-sm text-[#3d4a35] md:hidden">
+            <CloudOff className="h-4 w-4 shrink-0" />
+            Funciona sin señal: se sube al volver la cobertura.
+          </div>
+
           {/* Enlace al registro */}
-          <p className="mt-8 text-center text-sm text-muted-foreground font-semibold">
+          <p className="mt-8 text-center text-sm text-muted-foreground font-semibold max-md:mt-3 max-md:font-normal max-md:text-m-mut">
             ¿Aún no tienes cuenta corporativa?{' '}
             <Link
               to="/register"
-              className="font-bold text-primary-600 dark:text-primary-400 hover:underline"
+              className="font-bold text-primary-600 dark:text-primary-400 hover:underline max-md:font-semibold max-md:text-m-hoja-ink"
             >
               Regístrate aquí
             </Link>

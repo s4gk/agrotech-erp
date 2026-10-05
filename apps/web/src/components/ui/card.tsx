@@ -7,6 +7,9 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
       ref={ref}
       className={cn(
         'rounded-xl border border-border bg-card text-card-foreground shadow-sm',
+        // En el celular, la tarjeta del diseño móvil: blanca, radio 20, sin
+        // borde y con sombra larga y suave sobre el fondo menta.
+        'max-md:rounded-[20px] max-md:border-transparent max-md:bg-m-card max-md:shadow-m-card',
         className,
       )}
       {...props}

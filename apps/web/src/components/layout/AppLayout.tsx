@@ -1,152 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { Link, Outlet, NavLink, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  MapPin,
+  House,
   Beef,
-  Syringe,
-  Scale,
-  Heart,
   ChevronDown,
-  Menu,
-  X,
-  Trees,
-  ListTodo,
-  Package,
-  Users,
-  HandCoins,
-  ShoppingCart,
-  FileBarChart,
-  Wallet,
-  Building2,
-  Receipt,
-  FileSpreadsheet,
-  ClipboardList,
-  BarChart3,
-  PieChart,
-  Map,
-  Wheat,
-  ShieldCheck,
-  Milk,
-  Layers,
-  Radio,
-  MessageCircle,
   MoreHorizontal,
   Plus,
-  User,
+  Receipt,
 } from 'lucide-react';
-import { UserRole } from '@agrotech/shared';
 import { useAuthStore } from '@/store/auth.store';
 import { cn } from '@/lib/utils';
-import { iconActionClass } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { TopBar } from '@/components/layout/TopBar';
-import { FarmSwitcher, farmHref, useActiveFarm } from '@/components/layout/FarmSwitcher';
+import { farmHref, useActiveFarm } from '@/components/layout/FarmSwitcher';
 import { QuickRecordSheet } from '@/components/quick/QuickRecordSheet';
 import { NotificationsMenu } from '@/components/layout/NotificationsMenu';
 import { UserMenu } from '@/components/layout/UserMenu';
-
-interface NavItem {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  /** Destino fijo (ámbito organización). */
-  to?: string;
-  /** Sección dentro de la finca activa; se resuelve con `farmHref`. */
-  section?: string;
-  /** Si se define, solo estos roles ven el item. Sin definir = visible para todos. */
-  roles?: UserRole[];
-  /** Marcar activo solo con coincidencia exacta. */
-  exact?: boolean;
-}
-
-interface NavGroup {
-  id: string;
-  label: string;
-  items: NavItem[];
-}
-
-// Roles con acceso a módulos sensibles (gestión / financiero / cumplimiento).
-// El backend sigue siendo la fuente de verdad; esto es UX + defensa en profundidad.
-const FINANCE_ROLES = [UserRole.OWNER, UserRole.ACCOUNTANT];
-const MANAGEMENT_ROLES = [UserRole.OWNER];
-
-/**
- * El menú, en seis grupos.
- *
- * Antes eran 28 entradas sueltas en dos listas ("General" y "Esta finca") sin
- * más criterio que el orden en que se fueron programando los módulos: Ventas
- * entre Fincas y Clientes, RFID entre Lotes y Reproducción. Para encontrar algo
- * había que leerlas todas.
- *
- * Los grupos son los que usa el ganadero al hablar, no los del organigrama del
- * software: lo de hoy, el hato, el campo, la plata, los papeles y los ajustes.
- */
-const NAV_GROUPS: NavGroup[] = [
-  {
-    id: 'hoy',
-    label: 'Hoy',
-    items: [
-      { label: 'Panel', icon: LayoutDashboard, to: '/dashboard', exact: true },
-      { label: 'Tareas', icon: ListTodo, section: 'tasks' },
-    ],
-  },
-  {
-    id: 'hato',
-    label: 'Hato',
-    items: [
-      { label: 'Animales', icon: Beef, section: 'animals' },
-      { label: 'Salud', icon: Syringe, section: 'health' },
-      { label: 'Reproducción', icon: Heart, section: 'reproduction' },
-      { label: 'Pesos', icon: Scale, section: 'weights' },
-      { label: 'Ordeño', icon: Milk, section: 'milk' },
-      { label: 'Lotes', icon: Layers, section: 'batches' },
-      { label: 'RFID', icon: Radio, section: 'rfid' },
-      { label: 'Cómo va el hato', icon: BarChart3, to: '/analytics' },
-    ],
-  },
-  {
-    id: 'campo',
-    label: 'Campo',
-    items: [
-      { label: 'Potreros', icon: Trees, section: 'paddocks' },
-      { label: 'Mapa', icon: Map, section: 'map' },
-      { label: 'Insumos', icon: Package, to: '/supplies' },
-      { label: 'Nutrición', icon: Wheat, to: '/nutrition' },
-      { label: 'Personal', icon: Users, to: '/workers' },
-    ],
-  },
-  {
-    id: 'plata',
-    label: 'Plata',
-    items: [
-      { label: 'Ventas', icon: Receipt, to: '/sales' },
-      { label: 'Compras', icon: ShoppingCart, to: '/purchases', roles: FINANCE_ROLES },
-      { label: 'Clientes y proveedores', icon: Building2, to: '/counterparties' },
-      { label: 'Cartera', icon: HandCoins, to: '/receivables', roles: FINANCE_ROLES },
-      { label: 'Finanzas', icon: Wallet, to: '/finance', roles: FINANCE_ROLES },
-      { label: 'Reportes', icon: FileBarChart, to: '/reports', roles: FINANCE_ROLES },
-      { label: 'Socios', icon: PieChart, to: '/partners', roles: FINANCE_ROLES },
-    ],
-  },
-  {
-    id: 'papeles',
-    label: 'Papeles',
-    items: [
-      { label: 'Cumplimiento ICA', icon: FileSpreadsheet, to: '/compliance', roles: MANAGEMENT_ROLES },
-      { label: 'Actas', icon: ClipboardList, to: '/peritajes' },
-    ],
-  },
-  {
-    id: 'ajustes',
-    label: 'Ajustes',
-    items: [
-      { label: 'Fincas', icon: MapPin, to: '/farms', exact: true },
-      { label: 'Perfil', icon: User, to: '/perfil' },
-      { label: 'Seguridad', icon: ShieldCheck, to: '/security', roles: MANAGEMENT_ROLES },
-      { label: 'WhatsApp', icon: MessageCircle, to: '/whatsapp-config', roles: MANAGEMENT_ROLES },
-    ],
-  },
-];
+import { NAV_GROUPS, visibleItems, type NavItem } from '@/components/layout/nav-groups';
+import { MobileChromeProvider } from '@/components/mobile/mobile-chrome';
+import { FallbackHero, mobileTabFor } from '@/components/mobile/FallbackHero';
 
 /** Grupos abiertos la primera vez: lo del día y el hato. El resto se despliega. */
 const DEFAULT_OPEN_GROUPS = ['hoy', 'hato'];
@@ -164,11 +36,6 @@ function readOpenGroups(): string[] {
   }
 }
 
-/** Filtra items de navegación por el rol actual. */
-function visibleItems(items: NavItem[], role: UserRole | null): NavItem[] {
-  return items.filter((item) => !item.roles || (role != null && item.roles.includes(role)));
-}
-
 export function AppLayout() {
   const { role } = useAuthStore();
   const { farmId } = useActiveFarm();
@@ -180,9 +47,7 @@ export function AppLayout() {
       return false;
     }
   });
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<string[]>(readOpenGroups);
-  const { pathname } = useLocation();
 
   // El plegado se recuerda: quien no usa Plata no quiere volver a cerrarla cada
   // vez que abre la aplicación.
@@ -201,10 +66,6 @@ export function AppLayout() {
       /* sin almacenamiento: vuelve a abrir desplegado */
     }
   }, [collapsed]);
-
-  // Al navegar en móvil el cajón se cierra solo; si no, tapa la pantalla a la
-  // que acabas de llegar.
-  useEffect(() => setMobileOpen(false), [pathname]);
 
   function toggleGroup(id: string) {
     setOpenGroups((prev) => (prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]));
@@ -288,6 +149,7 @@ export function AppLayout() {
   );
 
   return (
+    <MobileChromeProvider>
     <TooltipProvider delayDuration={0}>
       <div className="flex h-screen overflow-hidden bg-background">
         {/* Desktop Sidebar */}
@@ -300,54 +162,29 @@ export function AppLayout() {
           {renderSidebar()}
         </aside>
 
-        {/* Mobile overlay */}
-        {mobileOpen && (
-          <div className="fixed inset-0 z-40 md:hidden">
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-            <aside
-              className="absolute left-0 top-0 bottom-0 w-64 flex flex-col z-50 border-r border-sidebar-border bg-sidebar shadow-2xl relative overflow-hidden"
-            >
-              <button
-                onClick={() => setMobileOpen(false)}
-                aria-label="Cerrar menú"
-                className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center rounded-lg text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all duration-200"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              {renderSidebar()}
-            </aside>
-          </div>
-        )}
+        {/* El cajón lateral del celular se fue: en su lugar está la pantalla
+            «Más» (/mas), con el mismo menú en cuadrícula. */}
 
         {/* Main column */}
         <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-          {/* Mobile header */}
-          <div className="md:hidden flex items-center gap-2 px-3 h-14 border-b border-border bg-card shrink-0">
-            <button
-              onClick={() => setMobileOpen(true)}
-              aria-label="Abrir menú"
-              className={cn(iconActionClass, 'hover:bg-secondary')}
-            >
-              <Menu className="w-5 h-5 text-foreground" />
-            </button>
-            <FarmSwitcher className="min-w-0 flex-1" />
-          </div>
-
           {/* Top bar */}
           <div className="hidden md:block shrink-0">
             <TopBar sidebarCollapsed={collapsed} onToggleSidebar={() => setCollapsed((c) => !c)} />
           </div>
 
-          {/* Page content. El padding de abajo en móvil deja sitio a la barra
-              inferior: sin él la última fila queda debajo de los botones. */}
-          <main className="flex-1 overflow-auto p-4 pb-24 md:p-6 md:pb-6">
+          {/* Page content. En el celular: fondo menta y, abajo, sitio para la
+              barra flotante (68 px + 16 de margen + la zona de gestos) más
+              un respiro; sin él la última tarjeta queda debajo de los botones. */}
+          <main className="flex-1 overflow-auto p-4 pb-[calc(7rem+env(safe-area-inset-bottom))] max-md:bg-m-bg max-md:text-m-ink md:p-6 md:pb-6">
+            <FallbackHero />
             <Outlet />
           </main>
         </div>
 
-        <MobileTabBar farmId={farmId} onMore={() => setMobileOpen(true)} />
+        <MobileTabBar farmId={farmId} />
       </div>
     </TooltipProvider>
+    </MobileChromeProvider>
   );
 }
 
@@ -357,52 +194,61 @@ export function AppLayout() {
  * En el corral se navega con una mano y con el teléfono a la altura del pecho.
  * Las cinco cosas que se hacen a diario tienen que estar a un dedo de
  * distancia, no detrás de un botón de hamburguesa arriba a la izquierda.
+ *
+ * Flota como una píldora oscura a 16 px de los bordes (diseño móvil): así no
+ * se confunde con el contenido que pasa por debajo y deja ver la curva del
+ * fondo. La pestaña activa sale del grupo del menú al que pertenece la
+ * pantalla: Pesos o Salud encienden «Hato», Cartera enciende «Plata», y lo que
+ * no tiene pestaña propia enciende «Más».
  */
-function MobileTabBar({ farmId, onMore }: { farmId: string | null; onMore: () => void }) {
+function MobileTabBar({ farmId }: { farmId: string | null }) {
   const [quickOpen, setQuickOpen] = useState(false);
+  const { pathname } = useLocation();
+  const active = mobileTabFor(pathname);
 
-  const tabClass = ({ isActive }: { isActive: boolean }) =>
+  const tabClass = (on: boolean) =>
     cn(
-      'flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-xs font-semibold transition-colors',
-      isActive ? 'text-primary' : 'text-muted-foreground',
+      'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-xs transition-colors',
+      on ? 'font-semibold text-m-claro' : 'font-medium text-[#c3d0b9] hover:text-white',
     );
 
   return (
     <>
       <QuickRecordSheet open={quickOpen} onOpenChange={setQuickOpen} />
       <nav
-        className="fixed bottom-0 left-0 right-0 z-30 flex h-16 items-stretch border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex h-[68px] items-center rounded-full bg-m-noche px-1.5 shadow-m-nav md:hidden"
         aria-label="Navegación principal"
       >
-        <NavLink to="/dashboard" className={tabClass}>
-          <LayoutDashboard className="h-6 w-6" />
+        <Link to="/dashboard" className={tabClass(active === 'hoy')} aria-current={active === 'hoy' ? 'page' : undefined}>
+          <House className="h-5 w-5" />
           Hoy
-        </NavLink>
-        <NavLink
+        </Link>
+        <Link
           to={farmHref(farmId, 'animals')}
-          className={({ isActive }) => tabClass({ isActive: isActive && !!farmId })}
+          className={tabClass(active === 'hato')}
+          aria-current={active === 'hato' ? 'page' : undefined}
         >
-          <Beef className="h-6 w-6" />
+          <Beef className="h-5 w-5" />
           Hato
-        </NavLink>
+        </Link>
         <button
           type="button"
           onClick={() => setQuickOpen(true)}
           aria-label="Registrar algo"
-          className="flex w-16 shrink-0 items-center justify-center"
+          className="flex w-[60px] shrink-0 items-center justify-center"
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-m-lima text-m-lima-ink">
             <Plus className="h-6 w-6" />
           </span>
         </button>
-        <NavLink to="/sales" className={tabClass}>
-          <Receipt className="h-6 w-6" />
+        <Link to="/sales" className={tabClass(active === 'plata')} aria-current={active === 'plata' ? 'page' : undefined}>
+          <Receipt className="h-5 w-5" />
           Plata
-        </NavLink>
-        <button type="button" onClick={onMore} className={cn(tabClass({ isActive: false }))}>
-          <MoreHorizontal className="h-6 w-6" />
+        </Link>
+        <Link to="/mas" className={tabClass(active === 'mas')} aria-current={active === 'mas' ? 'page' : undefined}>
+          <MoreHorizontal className="h-5 w-5" />
           Más
-        </button>
+        </Link>
       </nav>
     </>
   );

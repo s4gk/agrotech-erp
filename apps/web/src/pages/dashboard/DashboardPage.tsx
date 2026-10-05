@@ -53,6 +53,7 @@ import { useFarmProduction, useLactationStatus } from '@/hooks/useMilk';
 import { alertTitle } from '@/lib/alert-titles';
 import { Glosario, HelpTip } from '@/components/ui/help-tip';
 import { cn, formatCompactCurrency, formatCurrency, formatNumber } from '@/lib/utils';
+import { PanelMovil } from '@/pages/dashboard/PanelMovil';
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Panel
@@ -335,7 +336,8 @@ function PillSelect({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-8 cursor-pointer rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-green-600/30"
+        // En el celular, 44 px de alto y 16 px de letra (escala de index.css).
+        className="h-8 cursor-pointer rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-green-600/30 max-md:h-11 max-md:min-w-24 max-md:rounded-xl max-md:border-transparent max-md:bg-m-bg max-md:px-3 max-md:text-base"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -705,7 +707,13 @@ function DecisionTile({ icon: Icon, tone, title, count, to, onClick, active }: D
 
 export function DashboardPage() {
   const { currentOrganizationId, role, user } = useAuthStore();
-  const [selectedFarmId, setSelectedFarmId] = useState<string>('');
+  // En el celular el Panel arranca en la finca activa (la de la pestaña Hato),
+  // como en el diseño móvil; en escritorio sigue arrancando en «Todas».
+  const [selectedFarmId, setSelectedFarmId] = useState<string>(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+      ? (useAuthStore.getState().currentFarmId ?? '')
+      : '',
+  );
   const [trendDays, setTrendDays] = useState<number>(30);
   const [trendSeries, setTrendSeries] = useState<'totalAnimals' | 'netYtd'>('totalAnimals');
   const mounted = useMounted();
@@ -937,10 +945,40 @@ export function DashboardPage() {
     );
   }
 
+  const rfidGroups = alertGroups.filter((g) => /RFID|chapeta/i.test(g.title));
+
   return (
+    <>
+      {/* 0 · Celular: encabezado verde y «Requiere decisión». Fuera del
+          PageContainer para que el encabezado llegue al borde de arriba y no
+          mueva el escritorio (ver MobileHero). */}
+      {showContent && (
+        <PanelMovil
+          greeting={greeting}
+          firstName={user?.firstName}
+          initials={[user?.firstName?.[0], user?.lastName?.[0]].filter(Boolean).join('').toUpperCase() || '?'}
+          farms={farms}
+          selectedFarmId={selectedFarmId}
+          onSelectFarm={setSelectedFarmId}
+          farm={heroFarm}
+          loading={isGlobalLoading}
+          totalAnimals={kpis?.totalAnimals ?? 0}
+          animalDelta={animalDelta}
+          periodHint={periodHint}
+          hectares={hectares}
+          openTasks={openTasks}
+          tasksOverdue={tasksOverdue}
+          withholdCount={withholdCount}
+          pregnancyCount={pregnancyCount}
+          vaccineCount={vaccineCount}
+          rfidCount={rfidGroups.reduce((n, g) => n + g.count, 0)}
+          rfidTitle={rfidGroups[0]?.title}
+        />
+      )}
+
     <PageContainer>
       {/* 1 · Saludo y filtros. */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 max-md:hidden">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {greeting}
@@ -1005,8 +1043,9 @@ export function DashboardPage() {
         />
       ) : (
         <div className="space-y-5">
-          {/* 2 · Fila de resumen: hoy · hato · superficie y utilidad. */}
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-[1fr_1.25fr_1fr]">
+          {/* 2 · Fila de resumen: hoy · hato · superficie y utilidad. En el
+              celular ya está en el encabezado verde. */}
+          <div className="grid grid-cols-1 gap-5 max-md:hidden md:grid-cols-2 xl:grid-cols-[1fr_1.25fr_1fr]">
             {/* Hoy: el «clima» del día de trabajo. */}
             <Card className="flex flex-col rounded-2xl p-5">
               <div className="flex items-center justify-between gap-2">
@@ -1232,7 +1271,7 @@ export function DashboardPage() {
             </Card>
 
             {/* Foto de la finca con la ficha flotando encima. */}
-            <div className="group relative min-h-[320px] overflow-hidden rounded-2xl border border-border shadow-sm">
+            <div className="group relative min-h-[320px] overflow-hidden rounded-2xl border border-border shadow-sm max-md:hidden">
               <img
                 src="/agro_hero_bg.png"
                 alt=""
@@ -1291,15 +1330,15 @@ export function DashboardPage() {
           </div>
 
           {/* Selector de vista para la mitad de abajo. */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 max-md:hidden">
             <p className="text-sm font-semibold text-muted-foreground">Trabajo, decisiones y resultados</p>
             <ViewSwitch value={lowerView} onChange={changeLowerView} />
           </div>
 
           {lowerView === 'detallada' ? (
             <>
-              {/* 4 · Tareas y lo que exige decisión. */}
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.6fr_1fr]">
+              {/* 4 · Tareas y lo que exige decisión. En el celular, arriba en tarjetas. */}
+              <div className="grid grid-cols-1 gap-5 max-md:hidden lg:grid-cols-[1.6fr_1fr]">
                 <Card className="flex min-w-0 flex-col rounded-2xl p-5">
                   <CardHead title="Tareas">
                     <div className="flex items-center gap-2">
@@ -1913,6 +1952,7 @@ export function DashboardPage() {
         </div>
       )}
     </PageContainer>
+    </>
   );
 }
 

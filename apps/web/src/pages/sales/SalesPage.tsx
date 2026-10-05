@@ -35,6 +35,7 @@ import { Input, Select, Textarea, Field } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { LoadingCard } from '@/components/ui/loading';
 import { todayLocalISO } from '@/lib/dates';
+import { VentasHero, VentasLista } from '@/pages/sales/VentasMovil';
 
 const TYPE_LABELS: Record<SaleType, string> = {
   MILK: 'Leche',
@@ -179,8 +180,18 @@ export function SalesPage() {
   }
 
   return (
+    <>
+      <VentasHero
+        sales={sales}
+        farms={farms}
+        farmFilter={farmFilter}
+        onFarmFilter={setFarmFilter}
+        onNew={() => setShowForm(true)}
+      />
+
     <PageContainer>
       <PageHeader
+        className="max-md:hidden"
         icon={Receipt}
         title="Ventas y rentabilidad"
         description="Registro de ventas con cálculo automático de margen y movimiento financiero."
@@ -192,8 +203,8 @@ export function SalesPage() {
         }
       />
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
+      {/* KPIs. En el celular el encabezado verde muestra lo por cobrar. */}
+      <div className="grid grid-cols-1 gap-4 max-md:hidden sm:grid-cols-2 md:grid-cols-4">
         <StatCard
           label="Ingresos YTD"
           value={profitability ? formatCurrency(profitability.ytdRevenue) : '—'}
@@ -224,7 +235,7 @@ export function SalesPage() {
         />
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-md:hidden">
         <Select
           value={farmFilter}
           onChange={(e) => setFarmFilter(e.target.value)}
@@ -389,7 +400,7 @@ export function SalesPage() {
           description="Registra tu primera venta para ver ingresos, margen y rentabilidad."
         />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden max-md:hidden">
           <div className="hidden gap-3 border-b border-border bg-muted/50 px-4 py-2.5 text-xs font-semibold uppercase text-muted-foreground md:grid md:grid-cols-[1fr_1fr_2fr_1fr_1fr_auto]">
             <span>Fecha</span>
             <span>Tipo</span>
@@ -463,5 +474,11 @@ export function SalesPage() {
         </Card>
       )}
     </PageContainer>
+
+      {/* Celular: tarjetas por factura, después del formulario de «Nueva venta». */}
+      {!isLoading && sales.length > 0 && (
+        <VentasLista sales={sales} onDelete={(s) => deleteMutation.mutate(s.id)} />
+      )}
+    </>
   );
 }
