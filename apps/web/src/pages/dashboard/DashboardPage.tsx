@@ -336,7 +336,8 @@ function PillSelect({
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-8 cursor-pointer rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-green-600/30"
+        // En el celular, 44 px de alto y 16 px de letra (escala de index.css).
+        className="h-8 cursor-pointer rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-green-600/30 max-md:h-11 max-md:min-w-24 max-md:rounded-xl max-md:border-transparent max-md:bg-m-bg max-md:px-3 max-md:text-base"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
