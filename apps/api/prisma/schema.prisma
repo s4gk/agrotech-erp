@@ -1816,3 +1816,31 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@map("audit_logs")
 }
+
+// ─── IDEMPOTENCIA DE ESCRITURAS (sync offline) ──────────────────────────────
+
+/// Una escritura que llegó con `clientRequestId` (UUID generado en el
+/// teléfono). Si la misma petición vuelve a llegar —la cola offline la reintenta
+/// porque la señal se cayó justo después de que el servidor la guardara— se
+/// devuelve la respuesta guardada en vez de crear el registro dos veces.
+///
+/// Sin FK a organizations a propósito: es una tabla de paso que se purga sola
+/// (ver IdempotencyService) y no debe bloquear el borrado de nada.
+model ClientRequest {
+  id              String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  clientRequestId String    @map("client_request_id")
+  /// Método y ruta de la primera petición: el mismo id con otra ruta es un
+  /// error del cliente, no un reintento.
+  method          String
+  path            String
+  /// PENDING mientras el handler corre; DONE con la respuesta ya guardada.
+  status          String    @default("PENDING")
+  responseBody    Json?     @map("response_body")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  completedAt     DateTime? @map("completed_at")
+
+  @@unique([organizationId, clientRequestId])
+  @@index([createdAt])
+  @@map("client_requests")
+}
