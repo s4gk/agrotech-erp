@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escanear RFID</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2f6b1f}a:hover{color:#24381e}
+.ph{width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#eef2ea;font-family:'Onest',system-ui,sans-serif;color:#17230f;display:flex;flex-direction:column;font-size:16px;line-height:1.5}
+.ph *{box-sizing:border-box}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.s20{width:20px;height:20px}.s16{width:16px;height:16px}
+.hero{flex:none;background:linear-gradient(165deg,#56794a 0%,#34502b 48%,#22361c 100%);color:#f3f7ee;border-radius:0 0 28px 28px;padding:20px 16px 28px;display:flex;flex-direction:column;gap:16px;position:relative}
+.cb{width:44px;height:44px;flex:none;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#f3f7ee;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;text-decoration:none}
+.cb:hover{color:#fff;background:rgba(255,255,255,.2)}
+.hm{color:rgba(243,247,238,.74)}
+.main{flex:1;overflow:hidden;padding:20px 16px 110px;display:flex;flex-direction:column;gap:10px}
+.mut{color:#5c6655}.sm{font-size:14px;line-height:20px}.xs{font-size:12px;line-height:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-size:13px;line-height:18px;font-weight:600;white-space:nowrap}
+.rd{display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;background:#fff;text-decoration:none;color:#17230f;box-shadow:0 1px 2px rgba(23,35,15,.05)}
+.rd:hover{color:#17230f}
+.nav{position:absolute;left:16px;right:16px;bottom:16px;height:68px;border-radius:999px;background:#24381e;display:flex;align-items:center;padding:0 6px;box-shadow:0 14px 30px -10px rgba(20,35,15,.6);z-index:5}
+.tab{flex:1;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:#c3d0b9;text-decoration:none;border-radius:999px}
+.tab:hover{color:#fff}.tab.on{color:#a7e070;font-weight:600}
+.fab{width:60px;flex:none;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.fab span{width:48px;height:48px;border-radius:999px;background:#7cc142;color:#132009;display:flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<div class="ph">
+  <header class="hero">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <a class="cb" href="Animales.dc.html" aria-label="Volver"><svg class="ico s20" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg></a>
+      <h1 style="flex: 1; margin: 0; font-size: 20px; line-height: 26px; font-weight: 600">Escanear chapetas</h1>
+      <span class="pill" style="background: rgba(255,216,138,.16); color: #ffd88a">
+        <svg class="ico s16" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.6M5 12.9a10 10 0 0 1 5.2-2.7M22 8.8a15 15 0 0 0-11.3-3.8M19 12.9a10 10 0 0 0-2.2-1.5M2 2l20 20"/></svg>
+        2 por subir
+      </span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 8px">
+      <div style="width: 210px; height: 210px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center">
+        <div style="width: 160px; height: 160px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(167,224,112,.35); display: flex; align-items: center; justify-content: center">
+          <div style="width: 108px; height: 108px; border-radius: 999px; background: #7cc142; color: #132009; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 12px rgba(124,193,66,.18), 0 0 40px rgba(124,193,66,.45)">
+            <svg class="ico" viewBox="0 0 24 24" style="width: 46px; height: 46px"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>
+          </div>
+        </div>
+      </div>
+      <div style="text-align: center">
+        <div style="font-size: 24px; line-height: 30px; font-weight: 600">Listo para escanear</div>
+        <div class="sm hm">Acerque el lector a la oreja del animal</div>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <span class="pill" style="background: #7cc142; color: #132009">Identificar</span>
+        <span class="pill" style="background: rgba(255,255,255,.12); color: #f3f7ee">Pesaje</span>
+        <span class="pill" style="background: rgba(255,255,255,.12); color: #f3f7ee">Inventario</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <h2 style="margin: 0 4px 2px; font-size: 18px; line-height: 24px; font-weight: 600">Lecturas recientes</h2>
+    <a class="rd" href="Ficha.dc.html">
+      <img src="/_blob/9f576dc948d27cbab300a0c2cb02dec1" alt="" style="width: 48px; height: 48px; border-radius: 14px; object-fit: cover; flex: none">
+      <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">Canela · E-103</span><span class="sm mut">Hace 8 s · La Ceiba</span></span>
+      <span style="width: 32px; height: 32px; border-radius: 999px; background: #e5efdc; color: #2f6b1f; display: flex; align-items: center; justify-content: center"><svg class="ico s16" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+    </a>
+    <div class="rd" style="background: #fdf1d6">
+      <span style="width: 48px; height: 48px; flex: none; border-radius: 14px; background: #fbe3ad; color: #8a5a00; display: flex; align-items: center; justify-content: center"><svg class="ico s20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></span>
+      <span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600">Chapeta sin dueño</span><span class="sm" style="color: #6b4a00; font-variant-numeric: tabular-nums">170 ••• [EPC]</span></span>
+      <a href="Registro.dc.html" style="height: 40px; padding: 0 14px; border-radius: 999px; background: #24381e; color: #f3f7ee; display: flex; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none">Dar de alta</a>
+    </div>
+  </main>
+
+  <nav class="nav" aria-label="Navegación principal">
+    <a class="tab" href="Main.dc.html"><svg class="ico s20" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6a2 2 0 0 1 .7 1.5v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Hoy</a>
+    <a class="tab on" href="Animales.dc.html"><svg class="ico s20" viewBox="0 0 24 24"><circle cx="12.5" cy="8.5" r="2.5"/><path d="M12.5 2a6.5 6.5 0 0 0-6.22 4.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3A6.5 6.5 0 0 0 12.5 2Z"/><path d="m18.5 6 2.19 4.5a6.48 6.48 0 0 1-2.29 7.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5"/></svg>Hato</a>
+    <a class="fab" href="Registro.dc.html" aria-label="Registrar algo"><span><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></span></a>
+    <a class="tab" href="Ventas.dc.html"><svg class="ico s20" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>Plata</a>
+    <a class="tab" href="Menu.dc.html"><svg class="ico s20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>Más</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
