@@ -60,8 +60,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUser({ id: claims.sub, email: claims.email, firstName: '', lastName: '' });
           }
         }
-      } catch {
-        if (!cancelled) clearAuth();
+      } catch (err) {
+        if (cancelled) return;
+        // Abrir la app SIN SEÑAL no es lo mismo que tener la sesión vencida.
+        // Si el servidor ni contestó y en el teléfono hay una sesión anterior,
+        // se entra en modo sin conexión: se consulta lo descargado y se apunta
+        // a la cola. El primer pedido con señal renueva el token (interceptor
+        // de api-client) y, si la sesión sí venció, ahí se pide entrar de nuevo
+        // sin perder la cola. Antes esto mandaba a la pantalla de entrar, que
+        // sin señal es un callejón sin salida en el potrero.
+        const sinRespuesta = !(err as { response?: unknown })?.response;
+        const previa = useAuthStore.getState();
+        if (sinRespuesta && previa.user && previa.currentOrganizationId) {
+          useAuthStore.setState({ isAuthenticated: true });
+        } else {
+          clearAuth();
+        }
       } finally {
         if (!cancelled) setReady(true);
       }

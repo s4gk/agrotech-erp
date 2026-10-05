@@ -133,11 +133,25 @@ apiClient.interceptors.response.use(
       return apiClient(original);
     } catch (refreshError) {
       // El refresh falló: rechazar todas las peticiones encoladas para que no
-      // queden colgadas para siempre, limpiar sesión y volver a login.
+      // queden colgadas para siempre.
       refreshQueue.forEach((cb) => cb.reject(refreshError));
       refreshQueue = [];
+
+      // Sin respuesta = se cayó la señal a mitad, NO venció la sesión. Antes
+      // esto también cerraba la sesión: en el potrero, con una raya de señal,
+      // el ganadero acababa en la pantalla de entrar sin haber hecho nada. Se
+      // devuelve el error de red, que la cola trata como "reintenta luego".
+      if (!(refreshError as { response?: unknown })?.response) {
+        return Promise.reject(refreshError);
+      }
+
       useAuthStore.getState().clearAuth();
-      window.location.href = '/login';
+      // La cola offline vacía en segundo plano: no se recarga la página en su
+      // cara (cortaría la pasada a mitad). Basta con limpiar la sesión: las
+      // rutas protegidas ya mandan a entrar, y la cola queda en pausa.
+      if (!original._desdeCola && !window.location.pathname.startsWith('/login')) {
+        window.location.href = '/login';
+      }
       return Promise.reject(error);
     } finally {
       isRefreshing = false;
