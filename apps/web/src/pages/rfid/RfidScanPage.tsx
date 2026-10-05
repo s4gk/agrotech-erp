@@ -166,6 +166,9 @@ export function RfidScanPage() {
           }
         />
         <div className="flex flex-col items-center gap-3.5 pt-2">
+          {/* Al pesar o contar, el blanco grande se achica: lo que se mira es
+              el campo del peso o la cuenta, y tienen que quedar a la vista. */}
+          {modo === 'identificar' ? (
           <div className="flex h-[210px] w-[210px] items-center justify-center rounded-full border border-white/[0.14]">
             <div className="flex h-40 w-40 items-center justify-center rounded-full border border-m-claro/35 bg-white/[0.07]">
               <div
@@ -178,6 +181,13 @@ export function RfidScanPage() {
               </div>
             </div>
           </div>
+          ) : (
+            <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full border border-m-claro/35 bg-white/[0.07]">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-m-lima text-m-lima-ink shadow-[0_0_0_8px_rgba(124,193,66,.18)]">
+                <Radio className="h-7 w-7" />
+              </div>
+            </div>
+          )}
           <div className="text-center" aria-live="polite">
             <div className="text-2xl font-semibold leading-[30px]">
               {resolve.isPending ? 'Buscando…' : 'Listo para escanear'}

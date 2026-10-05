@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { animalDesdeHato, useAddAnimalPhoto, useAnimal } from '@/hooks/useAnimals';
-import { isOnline } from '@/lib/connectivity';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { usePedigree } from '@/hooks/useGenealogy';
 import { PedigreeTree } from '@/components/genealogy/PedigreeTree';
 import { QuickRecordSheet, type QuickActionId } from '@/components/quick/QuickRecordSheet';
@@ -110,14 +110,18 @@ export function AnimalDetailPage() {
   /** Oculta en el celular lo que no es de la pestaña elegida. */
   const soloEn = (t: FichaTab) => (tab === t ? '' : 'max-md:hidden');
 
-  const { data: detalle, isLoading, error } = useAnimal(farmId!, animalId!);
+  const { data: detalle, isLoading, error, fetchStatus } = useAnimal(farmId!, animalId!);
+  const online = useOnlineStatus();
   const { data: pedigree } = usePedigree(animalId);
   const qc = useQueryClient();
   // Sin señal (o si el servidor no contesta) y sin la ficha guardada, se arma
   // con el hato descargado: mejor lo esencial que «Animal no encontrado». Un
   // 404 de verdad (dado de baja) sí se respeta: ahí hubo respuesta.
   const sinRespuesta = !!error && !(error as { response?: unknown }).response;
-  const desdeHato = !detalle && (sinRespuesta || !isOnline()) ? animalDesdeHato(qc, farmId!, animalId!) : undefined;
+  const desdeHato =
+    !detalle && (sinRespuesta || !online || fetchStatus === 'paused')
+      ? animalDesdeHato(qc, farmId!, animalId!)
+      : undefined;
   const animal = detalle ?? desdeHato;
 
   if (isLoading) {

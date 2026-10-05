@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, CloudOff, MapPin, Layers, Tag } from 'lucide-react';
 import { usePaddocks } from '@/hooks/usePaddocks';
 import { useBatch, useBatches } from '@/hooks/useBatches';
@@ -51,7 +52,7 @@ export function useInventario() {
 
 export type Inventario = ReturnType<typeof useInventario>;
 
-type Vista = 'faltan' | 'sobran' | 'presentes';
+type Vista = 'faltan' | 'sobran' | 'sin-dueno' | 'presentes';
 
 export function InventarioRfid({
   farmId,
@@ -225,10 +226,12 @@ function Conteo({
               ? `Según el hato: potrero ${a.paddock.name}`
               : 'Según el hato: en otro lado',
           }))
-        : r.presentes.map((a) => ({
-            a,
-            sub: r.manuales.includes(a.id) ? 'Marcado a mano' : animalTag(a),
-          }));
+        : vista === 'presentes'
+          ? r.presentes.map((a) => ({
+              a,
+              sub: r.manuales.includes(a.id) ? 'Marcado a mano' : animalTag(a),
+            }))
+          : [];
 
   return (
     <div className="flex flex-col gap-2.5 md:hidden" data-testid="modo-inventario">
@@ -330,14 +333,19 @@ function Conteo({
         label="Resultado del conteo"
         options={[
           { value: 'faltan', label: 'Faltan', count: r.faltantes.length },
-          { value: 'sobran', label: 'Sobran', count: r.sobrantes.length + r.desconocidas.length },
+          { value: 'sobran', label: 'Sobran', count: r.sobrantes.length },
+          // Solo si hay: casi nunca aparece, y es otra cosa que «sobra» (no
+          // es de ningún animal conocido; hay que darlo de alta).
+          ...(r.desconocidas.length
+            ? [{ value: 'sin-dueno' as const, label: 'Sin dueño', count: r.desconocidas.length }]
+            : []),
           { value: 'presentes', label: 'Presentes', count: r.presentes.length },
         ]}
         value={vista}
         onChange={setVista}
       />
 
-      {lista.length === 0 && !(vista === 'sobran' && r.desconocidas.length) ? (
+      {lista.length === 0 && !(vista === 'sin-dueno' && r.desconocidas.length) ? (
         <p className="rounded-[20px] bg-m-card p-5 text-center text-m-mut">
           {vista === 'faltan'
             ? 'No falta ninguno.'
@@ -372,7 +380,7 @@ function Conteo({
               )}
             </li>
           ))}
-          {vista === 'sobran' &&
+          {vista === 'sin-dueno' &&
             r.desconocidas.map((epc) => (
               <li
                 key={epc}
@@ -385,6 +393,12 @@ function Conteo({
                   <span className="block font-semibold">Chapeta sin dueño</span>
                   <span className="block truncate text-sm tabular-nums opacity-80">{epc}</span>
                 </span>
+                <Link
+                  to={`/farms/${farmId}/animals/new`}
+                  className="flex h-11 shrink-0 items-center rounded-full bg-m-noche px-3.5 text-sm font-semibold text-m-hero"
+                >
+                  Dar de alta
+                </Link>
               </li>
             ))}
         </ul>
