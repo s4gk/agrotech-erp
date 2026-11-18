@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useFarmScope } from '@/hooks/useFarmScope';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Plus, Users, Calendar, Trash2 } from 'lucide-react';
@@ -47,7 +48,8 @@ export function WorkersPage() {
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth() + 1);
 
-  const { data: workers = [], isLoading } = useWorkers();
+  const [scopeFarmId] = useFarmScope();
+  const { data: workers = [], isLoading } = useWorkers(scopeFarmId || undefined);
   const { data: payroll = [] } = usePayroll(year, month);
   const createWorker = useCreateWorker();
   const deleteWorker = useDeleteWorker();

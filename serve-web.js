@@ -5,7 +5,7 @@ const { URL } = require('url');
 
 const DIST = path.join(__dirname, 'apps/web/dist');
 const API_HOST = '127.0.0.1';
-const API_PORT = 3000;
+const API_PORT = parseInt(process.env.API_PORT, 10) || 3000;
 const WEB_PORT = parseInt(process.env.WEB_PORT, 10) || 4173;
 const BIND = process.env.WEB_HOST || '0.0.0.0';
 
@@ -48,11 +48,11 @@ const CSP = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "object-src 'none'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://s3.amazonaws.com",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' ws: wss:",
+  "connect-src 'self' ws: wss: https://server.arcgisonline.com https://s3.amazonaws.com",
   "manifest-src 'self'",
   "worker-src 'self' blob:",
 ].join('; ');

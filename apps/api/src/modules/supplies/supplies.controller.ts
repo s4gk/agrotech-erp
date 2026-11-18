@@ -7,8 +7,10 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -21,7 +23,10 @@ import {
   CreateSupplyDto,
   UpdateSupplyDto,
   CreateTransactionDto,
+  SetSupplyImageDto,
 } from './dto/supply.dto';
+import { FileAccessGuard } from '../peritajes/guards/file-access.guard';
+import { Public } from '../../common/decorators/public.decorator';
 import {
   SupplyResponseDto,
   SupplyWithTransactionsResponseDto,
@@ -76,7 +81,7 @@ export class SuppliesController {
   @ApiOperation({ summary: 'Detalle de insumo' })
   @ApiOkResponse({ type: SupplyWithTransactionsResponseDto })
   findOne(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.service.findOne(id, user.organizationId);
+    return this.service.detail(id, user.organizationId);
   }
 
   @Patch(':id')
@@ -102,5 +107,39 @@ export class SuppliesController {
   @ApiCreatedResponse({ type: SupplyTransactionResponseDto })
   addTransaction(@CurrentUser() user: JwtPayload, @Body() dto: CreateTransactionDto) {
     return this.service.addTransaction(user.organizationId, dto);
+  }
+
+  @Post(':id/image')
+  @ApiOperation({ summary: 'Subir/reemplazar la foto del insumo (data URL base64)' })
+  @ApiOkResponse({ type: SupplyResponseDto })
+  setImage(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: SetSupplyImageDto,
+  ) {
+    return this.service.setImage(id, user.organizationId, dto.dataUrl);
+  }
+
+  @Delete(':id/image')
+  @ApiOperation({ summary: 'Quitar la foto del insumo' })
+  @ApiOkResponse({ type: SupplyResponseDto })
+  removeImage(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.service.removeImage(id, user.organizationId);
+  }
+
+  /** Foto del insumo con aislamiento por tenant; autentica por cookie para servir <img>. */
+  @Public()
+  @UseGuards(FileAccessGuard)
+  @Get(':id/image/:filename')
+  @ApiOperation({ summary: 'Descargar la foto de un insumo (aislado por organización)' })
+  async image(
+    @Param('id') id: string,
+    @Param('filename') filename: string,
+    @CurrentUser() user: JwtPayload,
+    @Res() res: Response,
+  ) {
+    const filePath = await this.service.resolveImage(id, user.organizationId, filename);
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.sendFile(filePath);
   }
 }

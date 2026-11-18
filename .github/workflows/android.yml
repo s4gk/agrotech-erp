@@ -13,7 +13,7 @@ on:
       api_url:
         description: 'URL del API que usará la app instalada (ej. https://erp.tudominio.co/api/v1)'
         required: true
-        default: 'http://89.117.146.226:4173/api/v1'
+        default: 'http://37.60.244.224:4173/api/v1'
   push:
     tags: ['v*']
 
@@ -60,7 +60,7 @@ jobs:
         # envoltura la app se sirve desde un origen local, así que una ruta
         # relativa apuntaría a sí misma: hay que hornear la URL del API.
         env:
-          VITE_API_BASE_URL: ${{ inputs.api_url || 'http://89.117.146.226:4173/api/v1' }}
+          VITE_API_BASE_URL: ${{ inputs.api_url || 'http://37.60.244.224:4173/api/v1' }}
         run: pnpm --filter @agrotech/web build
 
       - name: Copiar la web dentro del proyecto Android

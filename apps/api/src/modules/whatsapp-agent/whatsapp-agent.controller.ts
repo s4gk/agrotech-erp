@@ -1,9 +1,25 @@
-import { Body, Controller, HttpCode, Post, Res, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Headers,
+  HttpCode,
+  Post,
+  Req,
+  Res,
+  ServiceUnavailableException,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { RawBodyRequest } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import type { Response } from 'express';
+import { SkipThrottle } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
 import { TwilioSignatureGuard } from './guards/twilio-signature.guard';
 import { TwilioWebhookDto } from './dto/twilio-webhook.dto';
 import { WhatsappAgentService } from './whatsapp-agent.service';
+import { AgroAgentService } from './engine/agro-agent.service';
 
 /**
  * Webhook de WhatsApp (Twilio). URL pública a configurar en la consola de Twilio:
@@ -24,7 +40,38 @@ import { WhatsappAgentService } from './whatsapp-agent.service';
 @ApiExcludeController()
 @Controller({ path: 'whatsapp-agent', version: '1' })
 export class WhatsappAgentController {
-  constructor(private readonly service: WhatsappAgentService) {}
+  constructor(
+    private readonly service: WhatsappAgentService,
+    private readonly engine: AgroAgentService,
+  ) {}
+
+  /**
+   * Webhook de Kapso. URL a configurar en el panel de Kapso:
+   *   POST {WHATSAPP_WEBHOOK_BASE_URL}/api/v1/whatsapp-agent/kapso
+   *
+   * La firma (X-Webhook-Signature, HMAC-SHA256 del cuerpo crudo con
+   * KAPSO_WEBHOOK_SECRET) se valida antes de procesar nada. El mensaje se
+   * atiende en segundo plano: se responde 200 de inmediato.
+   *
+   * SkipThrottle: todos los webhooks llegan desde las mismas IPs de Kapso; el
+   * límite global por IP cortaría la conversación de toda la finca. El motor ya
+   * aplica su propio rate-limit por usuario.
+   */
+  @Post('kapso')
+  @HttpCode(200)
+  @SkipThrottle()
+  kapso(
+    @Req() req: RawBodyRequest<Request>,
+    @Headers('x-webhook-signature') signature?: string,
+  ): { ok: true } {
+    if (!this.engine.usesKapso) {
+      throw new ServiceUnavailableException('El agente de WhatsApp por Kapso no está activo');
+    }
+    if (!this.engine.handleKapsoWebhook(req.rawBody, signature)) {
+      throw new ForbiddenException('Firma de Kapso inválida');
+    }
+    return { ok: true };
+  }
 
   @Post('inbound')
   @HttpCode(200)

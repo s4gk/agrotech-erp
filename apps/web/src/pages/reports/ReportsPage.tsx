@@ -13,6 +13,7 @@ import {
   ArrowDownRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
+import { useFarmScope } from '@/hooks/useFarmScope';
 import { useFarms } from '@/hooks/useFarms';
 import { useSupplies } from '@/hooks/useSupplies';
 import {
@@ -99,7 +100,7 @@ export function ReportsPage() {
   const [tab, setTab] = useState<Tab>('income');
   const [from, setFrom] = useState(monthsAgoISO(5));
   const [to, setTo] = useState(todayLocalISO());
-  const [farmFilter, setFarmFilter] = useState('');
+  const [farmFilter, setFarmFilter] = useFarmScope();
 
   const { data: farms = [] } = useFarms(currentOrganizationId);
   const farmId = farmFilter || undefined;

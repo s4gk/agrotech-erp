@@ -22,6 +22,7 @@ import {
 } from '@/hooks/usePeritajes';
 import { useAuthStore } from '@/store/auth.store';
 import { useFarms } from '@/hooks/useFarms';
+import { useFarmScope } from '@/hooks/useFarmScope';
 import { SignaturePad } from '@/components/peritajes/SignaturePad';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
@@ -51,7 +52,8 @@ export function PeritajesPage() {
   const [search, setSearch] = useState('');
 
   const { data: schemas = [] } = usePeritajeSchemas();
-  const { data: peritajes = [], isLoading } = usePeritajes();
+  const [scopeFarmId] = useFarmScope();
+  const { data: peritajes = [], isLoading } = usePeritajes({ farmId: scopeFarmId || undefined });
   const deleteMutation = useDeletePeritaje();
   const { data: farms = [] } = useFarms(currentOrganizationId);
 

@@ -14,6 +14,7 @@ import {
   Percent,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
+import { useFarmScope } from '@/hooks/useFarmScope';
 import { useFarms } from '@/hooks/useFarms';
 import { useAnimals } from '@/hooks/useAnimals';
 import { useCounterparties } from '@/hooks/useCounterparties';
@@ -80,7 +81,7 @@ const schema = z.object({
 export function SalesPage() {
   const { currentOrganizationId } = useAuthStore();
   const [showForm, setShowForm] = useState(false);
-  const [farmFilter, setFarmFilter] = useState<string>('');
+  const [farmFilter, setFarmFilter] = useFarmScope();
   const [selectedAnimals, setSelectedAnimals] = useState<Set<string>>(new Set());
 
   const { data: farms = [] } = useFarms(currentOrganizationId);

@@ -1,40 +1,39 @@
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   Tooltip as ChartTooltip,
   CartesianGrid,
-  AreaChart,
-  Area,
-  ComposedChart,
+  ReferenceDot,
 } from 'recharts';
 import {
   Beef,
   Heart,
   TrendingUp,
+  TrendingDown,
   Droplets,
   Baby,
   RefreshCw,
   Download,
   BarChart3,
   Banknote,
-  Layers,
   ChevronUp,
   ChevronDown,
   Info,
+  Lightbulb,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
+import { useFarmScope } from '@/hooks/useFarmScope';
 import { useFarms } from '@/hooks/useFarms';
 import {
   useExecutiveDashboard,
   useReproductiveSeries,
   useProductiveSeries,
   useFarmComparison,
+  useKpiTrend,
   useRecomputeKpis,
   type FarmComparisonRow,
 } from '@/hooks/useAnalytics';
@@ -42,21 +41,13 @@ import { cn, formatCurrency, formatNumber } from '@/lib/utils';
 import { exportToExcel } from '@/lib/export';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
-import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/input';
 
-function Panel({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <Card className="p-5 flex flex-col hover:shadow-md transition-shadow duration-200">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">{title}</h3>
-        {action}
-      </div>
-      <div className="flex-1">{children}</div>
-    </Card>
-  );
-}
+type Tone = 'primary' | 'blue' | 'amber' | 'rose' | 'violet' | 'slate';
+type MetricId = 'animals' | 'gmd' | 'iep' | 'births' | 'milk' | 'net';
+type Point = { label: string; value: number };
+type SortField = 'name' | 'totalAnimals' | 'stockingRate' | 'pregnancyRate' | 'avgDailyGainKg' | 'avgCalvingInterval' | 'netYtd';
 
 const FARM_TYPE_LABELS: Record<string, string> = {
   DUAL_PURPOSE: 'Doble propósito',
@@ -64,104 +55,281 @@ const FARM_TYPE_LABELS: Record<string, string> = {
   DAIRY: 'Leche',
 };
 
-type SortField = 'name' | 'totalAnimals' | 'stockingRate' | 'pregnancyRate' | 'avgDailyGainKg' | 'avgCalvingInterval' | 'netYtd';
-type SortOrder = 'asc' | 'desc';
+const TONE_ICON: Record<Tone, string> = {
+  primary: 'bg-primary/10 text-primary ring-primary/15',
+  blue: 'bg-blue-500/10 text-blue-600 ring-blue-500/15 dark:text-blue-400',
+  amber: 'bg-amber-500/10 text-amber-600 ring-amber-500/15 dark:text-amber-400',
+  rose: 'bg-rose-500/10 text-rose-600 ring-rose-500/15 dark:text-rose-400',
+  violet: 'bg-violet-500/10 text-violet-600 ring-violet-500/15 dark:text-violet-400',
+  slate: 'bg-slate-500/10 text-slate-600 ring-slate-500/15 dark:text-slate-400',
+};
+
+const TONE_STROKE: Record<Tone, string> = {
+  primary: '#16a34a',
+  blue: '#2563eb',
+  amber: '#d97706',
+  rose: '#e11d48',
+  violet: '#7c3aed',
+  slate: '#475569',
+};
+
+interface MetricDef {
+  id: MetricId;
+  label: string;
+  chartTitle: string;
+  icon: React.ComponentType<{ className?: string }>;
+  tone: Tone;
+  /** true: subir es bueno. */
+  higherIsBetter: boolean;
+  format: (v: number) => string;
+  axis: (v: number) => string;
+  /** Campo del comparativo de fincas con el que se ordena el ranking. */
+  rankField: keyof FarmComparisonRow;
+  rankLabel: string;
+  rankFormat: (r: FarmComparisonRow) => string;
+}
+
+const METRICS: MetricDef[] = [
+  {
+    id: 'animals', label: 'Animales', chartTitle: 'Inventario de animales', icon: Beef, tone: 'primary', higherIsBetter: true,
+    format: (v) => formatNumber(v, 0), axis: (v) => formatNumber(v, 0),
+    rankField: 'totalAnimals', rankLabel: 'Animales', rankFormat: (r) => formatNumber(r.totalAnimals, 0),
+  },
+  {
+    id: 'gmd', label: 'GMD', chartTitle: 'Ganancia diaria de peso (kg/día)', icon: TrendingUp, tone: 'blue', higherIsBetter: true,
+    format: (v) => `${formatNumber(v, 3)} kg`, axis: (v) => formatNumber(v, 2),
+    rankField: 'avgDailyGainKg', rankLabel: 'GMD', rankFormat: (r) => (r.avgDailyGainKg != null ? `${formatNumber(r.avgDailyGainKg, 3)} kg` : '—'),
+  },
+  {
+    id: 'iep', label: 'IEP', chartTitle: 'Intervalo entre partos (días)', icon: Baby, tone: 'violet', higherIsBetter: false,
+    format: (v) => `${formatNumber(v, 0)} d`, axis: (v) => formatNumber(v, 0),
+    rankField: 'avgCalvingInterval', rankLabel: 'IEP', rankFormat: (r) => (r.avgCalvingInterval != null ? `${Math.round(r.avgCalvingInterval)} d` : '—'),
+  },
+  {
+    id: 'births', label: 'Nacimientos', chartTitle: 'Nacimientos por mes', icon: Heart, tone: 'rose', higherIsBetter: true,
+    format: (v) => `${formatNumber(v, 0)} crías`, axis: (v) => formatNumber(v, 0),
+    rankField: 'pregnancyRate', rankLabel: 'Tasa de preñez', rankFormat: (r) => `${formatNumber(r.pregnancyRate, 1)}%`,
+  },
+  {
+    id: 'milk', label: 'Leche', chartTitle: 'Leche vendida por mes (litros)', icon: Droplets, tone: 'blue', higherIsBetter: true,
+    format: (v) => `${formatNumber(v, 0)} L`, axis: (v) => formatNumber(v, 0),
+    rankField: 'milkSalesYtd', rankLabel: 'Leche vendida (YTD)', rankFormat: (r) => formatCurrency(r.milkSalesYtd),
+  },
+  {
+    id: 'net', label: 'Utilidad neta', chartTitle: 'Utilidad neta acumulada (YTD)', icon: Banknote, tone: 'amber', higherIsBetter: true,
+    format: (v) => formatCurrency(v), axis: (v) => `$${formatNumber(v / 1e6, 0)}M`,
+    rankField: 'netYtd', rankLabel: 'Utilidad neta (YTD)', rankFormat: (r) => formatCurrency(r.netYtd),
+  },
+];
+
+const pct = (cur: number, prev: number) => (prev === 0 ? 0 : ((cur - prev) / Math.abs(prev)) * 100);
+
+function Sparkline({ values, color }: { values: number[]; color: string }) {
+  if (values.length < 2) return <div className="h-7" />;
+  const min = Math.min(...values);
+  const rg = Math.max(...values) - min || 1;
+  const d = values
+    .map((v, i) => `${i ? 'L' : 'M'}${((i * 100) / (values.length - 1)).toFixed(1)} ${(26 - ((v - min) / rg) * 24).toFixed(1)}`)
+    .join(' ');
+  return (
+    <svg viewBox="0 0 100 28" preserveAspectRatio="none" className="h-7 w-full" aria-hidden="true">
+      <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function Delta({ metric, cur, prev }: { metric: MetricDef; cur: number; prev: number }) {
+  const p = pct(cur, prev);
+  const good = metric.higherIsBetter ? p >= 0 : p <= 0;
+  const Icon = p >= 0 ? TrendingUp : TrendingDown;
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 text-xs font-bold',
+        good ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
+      )}
+    >
+      <Icon className="h-3 w-3" />
+      {p >= 0 ? '+' : ''}
+      {formatNumber(p, 1)}%
+    </span>
+  );
+}
+
+function EmptyChart({ text }: { text: string }) {
+  return (
+    <div className="flex h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-border p-6 text-center">
+      <Info className="mb-1.5 h-6 w-6 text-muted-foreground" />
+      <p className="text-xs font-semibold text-muted-foreground">{text}</p>
+    </div>
+  );
+}
 
 export function AnalyticsPage() {
   const { currentOrganizationId } = useAuthStore();
   const { data: farms } = useFarms(currentOrganizationId);
-  const [farmId, setFarmId] = useState<string>('');
+  const [farmId, setFarmId] = useFarmScope();
   const scope = farmId || undefined;
+
+  const [metricId, setMetricId] = useState<MetricId>('gmd');
+  const [months, setMonths] = useState<6 | 12>(12);
+  const [hover, setHover] = useState<number | null>(null);
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortAsc, setSortAsc] = useState(true);
 
   const { data: dashboard, isLoading: dashLoading } = useExecutiveDashboard(scope);
   const { data: repro, isLoading: reproLoading } = useReproductiveSeries(scope);
   const { data: prod, isLoading: prodLoading } = useProductiveSeries(scope);
+  const { data: trend, isLoading: trendLoading } = useKpiTrend({ farmId: scope, days: months * 30 });
   const { data: comparison, isLoading: compLoading } = useFarmComparison();
   const recompute = useRecomputeKpis();
 
-  const [activeTab, setActiveTab] = useState<'exec' | 'repro' | 'prod' | 'comp'>('exec');
-  const [sortField, setSortField] = useState<SortField>('name');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
-
   const t = dashboard?.totals;
-  const isLoading = dashLoading || reproLoading || prodLoading || compLoading;
+  const metric = METRICS.find((m) => m.id === metricId) ?? METRICS[0]!;
+  const isLoading = dashLoading || reproLoading || prodLoading || trendLoading;
 
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortOrder('desc');
+  // Todas las series, normalizadas a { label, value }, recortadas al periodo elegido.
+  const series = useMemo<Record<MetricId, Point[]>>(() => {
+    const last = <T,>(xs: T[] | undefined) => (xs ?? []).slice(-months);
+    const day = (d: string) => d.slice(5, 10);
+    return {
+      animals: (trend ?? []).map((p) => ({ label: day(p.date), value: p.totalAnimals })),
+      net: (trend ?? []).map((p) => ({ label: day(p.date), value: p.netYtd })),
+      gmd: last(prod?.gmdSeries).map((p) => ({ label: p.month, value: p.avgGmd })),
+      iep: last(repro?.calvingInterval).map((p) => ({ label: p.month, value: p.avgDays ?? 0 })),
+      births: last(repro?.birthsSeries).map((p) => ({ label: p.month, value: p.count })),
+      milk: last(prod?.milkSeries).map((p) => ({ label: p.month, value: p.liters })),
+    };
+  }, [trend, prod, repro, months]);
+
+  const headline = (id: MetricId): string => {
+    if (!t) return '—';
+    switch (id) {
+      case 'animals': return formatNumber(t.totalAnimals, 0);
+      case 'gmd': return t.avgDailyGainKg != null ? `${formatNumber(t.avgDailyGainKg, 3)} kg` : '—';
+      case 'iep': return t.avgCalvingInterval ? `${formatNumber(t.avgCalvingInterval, 0)} d` : '—';
+      case 'births': return formatNumber(t.birthsLast12m, 0);
+      case 'milk': return formatCurrency(t.milkSalesYtd);
+      case 'net': return formatCurrency(t.netYtd);
     }
   };
+  const headlineHint: Record<MetricId, string> = {
+    animals: 'En el hato',
+    gmd: 'Promedio actual',
+    iep: 'Días entre partos',
+    births: 'Últimos 12 meses',
+    milk: 'Vendida YTD',
+    net: 'YTD acumulado',
+  };
 
+  const data = series[metric.id];
+  const activeIdx = hover != null && hover < data.length ? hover : data.length - 1;
+  const active = data[activeIdx];
+  const prevPoint = activeIdx > 0 ? data[activeIdx - 1] : undefined;
+  const stroke = TONE_STROKE[metric.tone];
+  const farmName = farmId ? farms?.find((f) => f.id === farmId)?.name ?? 'Finca' : 'Todas las fincas';
+
+  // Ranking de fincas para la métrica elegida
+  const ranking = useMemo(() => {
+    const rows = (comparison ?? []).filter((r) => r[metric.rankField] != null);
+    const val = (r: FarmComparisonRow) => Number(r[metric.rankField]);
+    const better = metric.higherIsBetter ? -1 : 1;
+    const sorted = [...rows].sort((a, b) => (val(a) - val(b)) * better);
+    const vals = sorted.map(val);
+    const min = Math.min(0, ...vals);
+    const max = Math.max(...vals, 1e-9);
+    return sorted.map((r) => ({ row: r, width: Math.max(4, ((val(r) - min) / (max - min || 1)) * 100) }));
+  }, [comparison, metric]);
+
+  const insights = useMemo(() => {
+    const out: Array<{ tag: string; text: string }> = [];
+    if (data.length >= 2) {
+      const first = data[0]!;
+      const lastP = data[data.length - 1]!;
+      const p = pct(lastP.value, first.value);
+      const good = metric.higherIsBetter ? p >= 0 : p <= 0;
+      out.push({
+        tag: good ? 'Tendencia a favor' : 'Tendencia en contra',
+        text: `${metric.label} ${p >= 0 ? 'sube' : 'baja'} ${formatNumber(Math.abs(p), 1)}% en el periodo (${metric.format(first.value)} → ${metric.format(lastP.value)}).`,
+      });
+      const best = data.reduce((a, b) => ((metric.higherIsBetter ? b.value > a.value : b.value < a.value) ? b : a));
+      out.push({ tag: 'Mejor punto', text: `${best.label} con ${metric.format(best.value)}.` });
+    }
+    if (ranking.length >= 2) {
+      const top = ranking[0]!.row;
+      const bottom = ranking[ranking.length - 1]!.row;
+      out.push({
+        tag: 'Para mirar',
+        text: `${bottom.name} es la que más atención pide en ${metric.rankLabel.toLowerCase()} (${metric.rankFormat(bottom)}); ${top.name} lidera con ${metric.rankFormat(top)}.`,
+      });
+    }
+    return out;
+  }, [data, ranking, metric]);
+
+  // Tabla comparativa
+  const handleSort = (field: SortField) => {
+    if (sortField === field) setSortAsc((v) => !v);
+    else {
+      setSortField(field);
+      setSortAsc(field === 'name');
+    }
+  };
   const sortedComparison = useMemo(() => {
     if (!comparison) return [];
     return [...comparison].sort((a, b) => {
-      let valA = a[sortField];
-      let valB = b[sortField];
-
-      // Handle nulls
-      if (valA === null || valA === undefined) return sortOrder === 'asc' ? 1 : -1;
-      if (valB === null || valB === undefined) return sortOrder === 'asc' ? -1 : 1;
-
-      if (typeof valA === 'string' && typeof valB === 'string') {
-        return sortOrder === 'asc'
-          ? valA.localeCompare(valB)
-          : valB.localeCompare(valA);
-      }
-
-      return sortOrder === 'asc'
-        ? (valA as number) - (valB as number)
-        : (valB as number) - (valA as number);
+      const A = a[sortField];
+      const B = b[sortField];
+      if (A == null) return 1;
+      if (B == null) return -1;
+      const c = typeof A === 'string' && typeof B === 'string' ? A.localeCompare(B) : (A as number) - (B as number);
+      return sortAsc ? c : -c;
     });
-  }, [comparison, sortField, sortOrder]);
+  }, [comparison, sortField, sortAsc]);
 
-  // Max values for inline progress bars
-  const maxStats = useMemo(() => {
-    if (!comparison || comparison.length === 0) return { animals: 1, rate: 1, gmd: 1 };
-    return {
-      animals: Math.max(...comparison.map((r) => r.totalAnimals), 1),
-      rate: Math.max(...comparison.map((r) => r.stockingRate ?? 0), 1),
-      gmd: Math.max(...comparison.map((r) => r.avgDailyGainKg ?? 0), 1),
-    };
-  }, [comparison]);
+  const SortIcon = ({ field }: { field: SortField }) =>
+    sortField !== field ? null : sortAsc ? <ChevronUp className="ml-1 inline h-3 w-3" /> : <ChevronDown className="ml-1 inline h-3 w-3" />;
 
-  const RenderSortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) return null;
-    return sortOrder === 'asc' ? (
-      <ChevronUp className="h-3 w-3 inline ml-1" />
-    ) : (
-      <ChevronDown className="h-3 w-3 inline ml-1" />
-    );
-  };
+  const showLactation = metric.id === 'milk' && !!prod?.lactationCurve?.length;
 
   return (
     <PageContainer>
-      {/* Page Header */}
       <PageHeader
         icon={BarChart3}
         title="Inteligencia de negocio"
-        description="Analíticas avanzadas del hato y rendimiento del grupo empresarial"
+        description={`${farmName} · cómo va el hato`}
         actions={
           <div className="flex flex-wrap items-center gap-3">
+            <div className="flex rounded-lg border border-border bg-muted/40 p-0.5" role="group" aria-label="Periodo">
+              {([6, 12] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => { setMonths(m); setHover(null); }}
+                  aria-pressed={months === m}
+                  className={cn(
+                    'rounded-md px-3 py-1.5 text-xs font-bold transition-colors',
+                    months === m ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {m} meses
+                </button>
+              ))}
+            </div>
             <Select
               value={farmId}
-              onChange={(e) => setFarmId(e.target.value)}
-              className="max-w-[200px] bg-card border-border font-bold text-xs"
+              onChange={(e) => { setFarmId(e.target.value); setHover(null); }}
+              className="max-w-[200px] border-border bg-card text-xs font-bold"
             >
               <option value="">Todas las fincas</option>
               {farms?.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
+                <option key={f.id} value={f.id}>{f.name}</option>
               ))}
             </Select>
             <Button
               variant="outline"
               onClick={() => recompute.mutate()}
               disabled={recompute.isPending}
-              className="font-bold gap-1 text-xs shadow-sm bg-card border-border"
+              className="gap-1 border-border bg-card text-xs font-bold shadow-sm"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', recompute.isPending && 'animate-spin')} />
               Sincronizar
@@ -170,455 +338,267 @@ export function AnalyticsPage() {
         }
       />
 
-      {/* Tabs por área estilo premium */}
-      <div className="flex border-b border-border overflow-x-auto gap-1 pb-px scrollbar-none">
-        <button
-          onClick={() => setActiveTab('exec')}
-          className={cn(
-            "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
-            activeTab === 'exec'
-              ? "border-primary-500 text-primary-600 dark:text-primary-400"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
-          )}
-        >
-          <Layers className="h-4 w-4" />
-          Ejecutivo
-        </button>
-        <button
-          onClick={() => setActiveTab('repro')}
-          className={cn(
-            "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
-            activeTab === 'repro'
-              ? "border-primary-500 text-primary-600 dark:text-primary-400"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
-          )}
-        >
-          <Heart className="h-4 w-4" />
-          Reproductivo
-        </button>
-        <button
-          onClick={() => setActiveTab('prod')}
-          className={cn(
-            "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
-            activeTab === 'prod'
-              ? "border-primary-500 text-primary-600 dark:text-primary-400"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
-          )}
-        >
-          <TrendingUp className="h-4 w-4" />
-          Productivo
-        </button>
-        <button
-          onClick={() => setActiveTab('comp')}
-          className={cn(
-            "flex items-center gap-2 py-3 px-4 text-xs font-bold border-b-2 tracking-wide uppercase transition-all whitespace-nowrap",
-            activeTab === 'comp'
-              ? "border-primary-500 text-primary-600 dark:text-primary-400"
-              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/10"
-          )}
-        >
-          <Beef className="h-4 w-4" />
-          Comparativo Fincas
-        </button>
+      {/* Indicadores: al elegir uno, el gráfico principal cambia */}
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        {METRICS.map((m) => {
+          const s = series[m.id];
+          const cur = s[s.length - 1];
+          const prev = s[s.length - 2];
+          const on = m.id === metric.id;
+          const Icon = m.icon;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => { setMetricId(m.id); setHover(null); }}
+              aria-pressed={on}
+              className={cn(
+                'rounded-xl border bg-card p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                on ? 'border-primary ring-2 ring-primary/30' : 'border-border',
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{m.label}</p>
+                <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg ring-1', TONE_ICON[m.tone])}>
+                  <Icon className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-2 text-2xl font-bold tracking-tight text-foreground">{isLoading ? '—' : headline(m.id)}</p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="truncate text-xs text-muted-foreground">{headlineHint[m.id]}</span>
+                {cur && prev && <Delta metric={m} cur={cur.value} prev={prev.value} />}
+              </div>
+              <div className="mt-2">
+                <Sparkline values={s.map((p) => p.value)} color={on ? TONE_STROKE[m.tone] : '#94a3b8'} />
+              </div>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="space-y-6 mt-4">
-        {/* TAB EJECUTIVO */}
-        {activeTab === 'exec' && (
-          <div className="space-y-6">
-            {/* KPI consolidated cards */}
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-              <StatCard
-                label="Total animales"
-                value={isLoading ? '—' : formatNumber(t?.totalAnimals ?? 0)}
-                icon={Beef}
-                tone="primary"
-                className="hover:-translate-y-0.5 hover:shadow-sm transition-all"
-              />
-              <StatCard
-                label="Tasa preñez"
-                value={isLoading ? '—' : `${formatNumber(t?.pregnancyRate ?? 0, 1)}%`}
-                icon={Heart}
-                tone="rose"
-                className="hover:-translate-y-0.5 hover:shadow-sm transition-all"
-                hint={`${t?.pregnant ?? 0} gestantes`}
-              />
-              <StatCard
-                label="GMD promedio"
-                value={isLoading ? '—' : `${formatNumber(t?.avgDailyGainKg ?? 0, 3)} kg`}
-                icon={TrendingUp}
-                tone="blue"
-                className="hover:-translate-y-0.5 hover:shadow-sm transition-all"
-                hint="Ganancia Diaria"
-              />
-              <StatCard
-                label="IEP promedio"
-                value={isLoading ? '—' : t?.avgCalvingInterval ? `${formatNumber(t.avgCalvingInterval, 0)} d` : '—'}
-                icon={Baby}
-                tone="violet"
-                className="hover:-translate-y-0.5 hover:shadow-sm transition-all"
-                hint="Días entre partos"
-              />
-              <StatCard
-                label="Leche vendida"
-                value={isLoading ? '—' : formatCurrency(t?.milkSalesYtd ?? 0)}
-                icon={Droplets}
-                tone="blue"
-                className="hover:-translate-y-0.5 hover:shadow-sm transition-all"
-                hint="YTD Acumulado"
-              />
-              <StatCard
-                label="Utilidad neta"
-                value={isLoading ? '—' : formatCurrency(t?.netYtd ?? 0)}
-                icon={Banknote}
-                tone={t?.netYtd && t.netYtd >= 0 ? 'primary' : 'rose'}
-                className="hover:-translate-y-0.5 hover:shadow-sm transition-all"
-                hint="YTD Acumulado"
-              />
+      <div className="flex flex-wrap gap-4">
+        {/* Gráfico principal */}
+        <Card className="flex min-w-0 flex-[999_1_560px] flex-col gap-4 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">{metric.chartTitle}</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">{farmName} · últimos {months} meses</p>
             </div>
-
-            {/* Overview consolidation panel */}
-            <Card className="p-6 bg-gradient-to-r from-muted/30 via-background to-muted/20 border border-border">
-              <div className="flex flex-col md:flex-row md:items-center gap-6">
-                <div className="bg-emerald-500/10 text-emerald-600 p-4 rounded-2xl self-start md:self-auto shrink-0">
-                  <BarChart3 className="h-8 w-8" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-foreground">Resumen de Gestión Consolidado</h3>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Este panel compila el desempeño operativo, reproductivo y financiero de todas las explotaciones ganaderas activas. Use el selector de finca superior para aislar los indicadores de un predio en particular. La base de datos es sincronizada offline-first para garantizar operatividad continua en campo.
-                  </p>
-                </div>
+            {active && (
+              <div className="flex items-baseline gap-3 rounded-xl bg-muted/50 px-3.5 py-2" aria-live="polite">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{active.label}</span>
+                <span className="text-xl font-bold text-foreground">{metric.format(active.value)}</span>
+                {prevPoint && <Delta metric={metric} cur={active.value} prev={prevPoint.value} />}
               </div>
-            </Card>
-          </div>
-        )}
-
-        {/* TAB REPRODUCTIVO */}
-        {activeTab === 'repro' && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Panel title="Intervalo entre partos (IEP) por mes">
-              {reproLoading ? (
-                <div className="h-[240px] w-full animate-pulse rounded bg-muted" />
-              ) : repro?.calvingInterval?.length ? (
-                <ResponsiveContainer width="100%" height={240}>
-                  <LineChart data={repro.calvingInterval}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                    <XAxis dataKey="month" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" />
-                    <YAxis fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" unit=" d" />
-                    <ChartTooltip
-                      content={({ active, payload, label }) => {
-                        if (active && payload && payload.length && payload[0]) {
-                          return (
-                            <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
-                              <p className="text-[10px] font-bold text-muted-foreground uppercase">{label}</p>
-                              <p className="text-xs font-bold text-violet-600 mt-1">IEP: {payload[0]?.value} días</p>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Line type="monotone" dataKey="avgDays" stroke="#7c3aed" strokeWidth={2.5} dot={{ strokeWidth: 2, r: 4 }} activeDot={{ r: 6 }} />
-                  </LineChart>
-                </ResponsiveContainer>
-              ) : (
-                <EmptyChart text="Sin partos repetidos suficientes en el periodo" />
-              )}
-            </Panel>
-
-            <Panel title="Nacimientos por mes">
-              {reproLoading ? (
-                <div className="h-[240px] w-full animate-pulse rounded bg-muted" />
-              ) : repro?.birthsSeries?.length ? (
-                <ResponsiveContainer width="100%" height={240}>
-                  <BarChart data={repro.birthsSeries}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                    <XAxis dataKey="month" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" />
-                    <YAxis fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" allowDecimals={false} />
-                    <ChartTooltip
-                      content={({ active, payload, label }) => {
-                        if (active && payload && payload.length && payload[0]) {
-                          return (
-                            <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
-                              <p className="text-[10px] font-bold text-muted-foreground uppercase">{label}</p>
-                              <p className="text-xs font-bold text-emerald-600 mt-1">Nacimientos: {payload[0]?.value} crías</p>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Bar dataKey="count" fill="#16a34a" radius={[4, 4, 0, 0]} maxBarSize={32} />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <EmptyChart text="Sin nacimientos registrados en el periodo" />
-              )}
-            </Panel>
-          </div>
-        )}
-
-        {/* TAB PRODUCTIVO */}
-        {activeTab === 'prod' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              {/* GMD Promedio */}
-              <Panel title="GMD promedio mensual (kg/día)">
-                {prodLoading ? (
-                  <div className="h-[240px] w-full animate-pulse rounded bg-muted" />
-                ) : prod?.gmdSeries?.length ? (
-                  <ResponsiveContainer width="100%" height={240}>
-                    <LineChart data={prod.gmdSeries}>
-                      <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                      <XAxis dataKey="month" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" />
-                      <YAxis fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" unit=" kg" />
-                      <ChartTooltip
-                        content={({ active, payload, label }) => {
-                          if (active && payload && payload.length && payload[0]) {
-                            return (
-                              <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
-                                <p className="text-[10px] font-bold text-muted-foreground uppercase">{label}</p>
-                                <p className="text-xs font-bold text-blue-600 mt-1">GMD: {formatNumber(payload[0]?.value as number, 3)} kg/d</p>
-                                {payload[0]?.payload?.samples && (
-                                  <p className="text-[10px] text-muted-foreground mt-0.5">Muestras: {payload[0]?.payload?.samples}</p>
-                                )}
-                              </div>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
-                      <Line type="monotone" dataKey="avgGmd" stroke="#2563eb" strokeWidth={2.5} dot={{ strokeWidth: 2, r: 4 }} activeDot={{ r: 6 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <EmptyChart text="Registra pesajes para ver la ganancia de peso histórica" />
-                )}
-              </Panel>
-
-              {/* Curva de Lactancia modelo de Wood */}
-              <Panel
-                title="Curva de lactancia ajustada (modelo de Wood)"
-                action={
-                  prod?.lactationParams ? (
-                    <span className="text-[10px] font-bold text-muted-foreground bg-muted px-2.5 py-1 rounded-lg">
-                      Pico: {prod.lactationParams.peakLiters} L (día {prod.lactationParams.peakDay}) · Total 305d: {formatNumber(prod.lactationParams.total305)} L
-                    </span>
-                  ) : null
-                }
-              >
-                {prodLoading ? (
-                  <div className="h-[240px] w-full animate-pulse rounded bg-muted" />
-                ) : prod?.lactationCurve?.length ? (
-                  <ResponsiveContainer width="100%" height={240}>
-                    <AreaChart data={prod.lactationCurve}>
-                      <defs>
-                        <linearGradient id="woodFillCurve" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.25} />
-                          <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                      <XAxis dataKey="day" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" unit=" d" />
-                      <YAxis fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" unit=" L" />
-                      <ChartTooltip
-                        content={({ active, payload, label }) => {
-                          if (active && payload && payload.length && payload[0]) {
-                            return (
-                              <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
-                                <p className="text-[10px] font-bold text-muted-foreground">Día {label} de lactancia</p>
-                                <p className="text-xs font-bold text-cyan-600 mt-1">Prod: {formatNumber(payload[0]?.value as number, 1)} L</p>
-                              </div>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
-                      <Area type="monotone" dataKey="liters" stroke="#0891b2" strokeWidth={2.5} fill="url(#woodFillCurve)" />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <EmptyChart text="Sin ordeños registrados para modelar curva de lactancia" />
-                )}
-              </Panel>
-            </div>
-
-            {/* Leche vendida - Combined chart (amount and liters) */}
-            {prod?.milkSeries && prod.milkSeries.length > 0 && (
-              <Panel title="Leche vendida por mes (Volumen y facturación)">
-                <ResponsiveContainer width="100%" height={260}>
-                  <ComposedChart data={prod.milkSeries}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
-                    <XAxis dataKey="month" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" />
-                    <YAxis yAxisId="left" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" unit=" L" />
-                    <YAxis yAxisId="right" orientation="right" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" tickFormatter={(v) => `$${formatNumber(v / 1e6, 0)}M`} />
-                    <ChartTooltip
-                      content={({ active, payload, label }) => {
-                        if (active && payload && payload.length && payload[0] && payload[1]) {
-                          return (
-                            <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
-                              <p className="text-[10px] font-bold text-muted-foreground uppercase">{label}</p>
-                              <div className="space-y-0.5 mt-1.5">
-                                <p className="text-xs font-bold text-cyan-600">Volumen: {formatNumber(payload[0]?.value as number, 0)} L</p>
-                                <p className="text-xs font-bold text-emerald-600">Valor: {formatCurrency(payload[1]?.value as number)}</p>
-                              </div>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Bar yAxisId="left" dataKey="liters" fill="#06b6d4" radius={[4, 4, 0, 0]} maxBarSize={32} />
-                    <Line yAxisId="right" type="monotone" dataKey="amount" stroke="#16a34a" strokeWidth={2.5} dot={{ strokeWidth: 2, r: 4 }} />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </Panel>
             )}
           </div>
-        )}
 
-        {/* TAB COMPARATIVO DE FINCAS */}
-        {activeTab === 'comp' && (
-          <Panel
-            title="Comparativa y benchmarks del predio"
-            action={
-              sortedComparison.length > 0 ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="font-bold text-xs gap-1 shadow-sm bg-card border-border"
-                  onClick={() =>
-                    exportToExcel(
-                      sortedComparison,
-                      [
-                        { header: 'Finca', accessor: (r) => r.name },
-                        { header: 'Tipo', accessor: (r) => FARM_TYPE_LABELS[r.farmType] ?? r.farmType },
-                        { header: 'Hectáreas', accessor: (r) => r.hectares ?? '' },
-                        { header: 'Animales', accessor: (r) => r.totalAnimals },
-                        { header: 'Carga (cab/ha)', accessor: (r) => r.stockingRate ?? '' },
-                        { header: 'Tasa preñez %', accessor: (r) => r.pregnancyRate },
-                        { header: 'GMD kg/d', accessor: (r) => r.avgDailyGainKg ?? '' },
-                        { header: 'IEP días', accessor: (r) => (r.avgCalvingInterval ? Math.round(r.avgCalvingInterval) : '') },
-                        { header: 'Utilidad neta', accessor: (r) => r.netYtd },
-                      ],
-                      'comparativa_fincas',
-                    )
-                  }
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Exportar Excel
-                </Button>
-              ) : null
-            }
-          >
+          {isLoading ? (
+            <div className="h-[280px] w-full animate-pulse rounded bg-muted" />
+          ) : data.length ? (
+            <ResponsiveContainer width="100%" height={280}>
+              <AreaChart
+                data={data}
+                onMouseMove={(s) => {
+                  const i = Number((s as { activeTooltipIndex?: number | string }).activeTooltipIndex);
+                  if (Number.isFinite(i)) setHover(i);
+                }}
+                onMouseLeave={() => setHover(null)}
+              >
+                <defs>
+                  <linearGradient id="metricFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={stroke} stopOpacity={0.25} />
+                    <stop offset="95%" stopColor={stroke} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
+                <XAxis dataKey="label" fontSize={10} tickLine={false} className="font-semibold text-muted-foreground" />
+                <YAxis fontSize={10} tickLine={false} width={48} domain={['auto', 'auto']} tickFormatter={metric.axis} className="font-semibold text-muted-foreground" />
+                <ChartTooltip cursor={{ stroke, strokeOpacity: 0.35 }} content={() => null} />
+                <Area type="monotone" dataKey="value" stroke={stroke} strokeWidth={2.5} fill="url(#metricFill)" activeDot={false} />
+                {active && <ReferenceDot x={active.label} y={active.value} r={6} fill="#fff" stroke={stroke} strokeWidth={3} />}
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <EmptyChart text="Sin datos suficientes de este indicador en el periodo" />
+          )}
+        </Card>
+
+        {/* Lateral */}
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+          <Card className="p-5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">{metric.rankLabel} por finca</h3>
+            <p className="mb-3 mt-0.5 text-xs text-muted-foreground">Toca una finca para aislarla</p>
             {compLoading ? (
-              <div className="space-y-3 py-6">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-10 animate-pulse rounded bg-muted" />
-                ))}
+              <div className="space-y-2">
+                {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />)}
               </div>
-            ) : sortedComparison.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                  <thead>
-                    <tr className="border-b border-border text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                      <th className="py-3 pr-3 cursor-pointer hover:text-foreground" onClick={() => handleSort('name')}>
-                        Finca <RenderSortIcon field="name" />
-                      </th>
-                      <th className="px-3 py-3">Tipo</th>
-                      <th className="px-3 py-3 text-right cursor-pointer hover:text-foreground" onClick={() => handleSort('totalAnimals')}>
-                        Animales <RenderSortIcon field="totalAnimals" />
-                      </th>
-                      <th className="px-3 py-3 text-right cursor-pointer hover:text-foreground" onClick={() => handleSort('stockingRate')}>
-                        Carga (cab/ha) <RenderSortIcon field="stockingRate" />
-                      </th>
-                      <th className="px-3 py-3 text-right cursor-pointer hover:text-foreground" onClick={() => handleSort('pregnancyRate')}>
-                        Tasa Preñez <RenderSortIcon field="pregnancyRate" />
-                      </th>
-                      <th className="px-3 py-3 text-right cursor-pointer hover:text-foreground" onClick={() => handleSort('avgDailyGainKg')}>
-                        GMD (kg/d) <RenderSortIcon field="avgDailyGainKg" />
-                      </th>
-                      <th className="px-3 py-3 text-right cursor-pointer hover:text-foreground" onClick={() => handleSort('avgCalvingInterval')}>
-                        IEP (días) <RenderSortIcon field="avgCalvingInterval" />
-                      </th>
-                      <th className="py-3 pl-3 text-right cursor-pointer hover:text-foreground" onClick={() => handleSort('netYtd')}>
-                        Utilidad Neta <RenderSortIcon field="netYtd" />
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedComparison.map((r) => {
-                      const animalsPct = Math.min((r.totalAnimals / maxStats.animals) * 100, 100);
-                      const loadingPct = Math.min(((r.stockingRate ?? 0) / maxStats.rate) * 100, 100);
-                      const gmdPct = Math.min(((r.avgDailyGainKg ?? 0) / maxStats.gmd) * 100, 100);
-
-                      return (
-                        <tr key={r.farmId} className="border-b border-border/50 hover:bg-muted/10 last:border-0 transition-colors">
-                          <td className="py-3.5 pr-3 font-bold text-foreground">{r.name}</td>
-                          <td className="px-3 py-3.5">
-                            <span className="text-xs font-semibold px-2 py-0.5 bg-muted rounded-full">
-                              {FARM_TYPE_LABELS[r.farmType] ?? r.farmType}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3.5 text-right font-medium">
-                            <div>
-                              <span>{r.totalAnimals}</span>
-                              <div className="w-16 h-1 bg-muted rounded-full ml-auto mt-1 overflow-hidden hidden sm:block">
-                                <div className="h-full bg-emerald-600" style={{ width: `${animalsPct}%` }} />
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-3 py-3.5 text-right font-medium">
-                            <div>
-                              <span>{r.stockingRate != null ? formatNumber(r.stockingRate, 2) : '—'}</span>
-                              {r.stockingRate != null && (
-                                <div className="w-16 h-1 bg-muted rounded-full ml-auto mt-1 overflow-hidden hidden sm:block">
-                                  <div className="h-full bg-blue-600" style={{ width: `${loadingPct}%` }} />
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-3 py-3.5 text-right font-medium text-rose-600 dark:text-rose-400">
-                            {formatNumber(r.pregnancyRate, 1)}%
-                          </td>
-                          <td className="px-3 py-3.5 text-right font-medium">
-                            <div>
-                              <span>{r.avgDailyGainKg != null ? `${formatNumber(r.avgDailyGainKg, 3)}` : '—'}</span>
-                              {r.avgDailyGainKg != null && (
-                                <div className="w-16 h-1 bg-muted rounded-full ml-auto mt-1 overflow-hidden hidden sm:block">
-                                  <div className="h-full bg-amber-500" style={{ width: `${gmdPct}%` }} />
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-3 py-3.5 text-right font-medium text-violet-600 dark:text-violet-400">
-                            {r.avgCalvingInterval != null ? `${Math.round(r.avgCalvingInterval)} d` : '—'}
-                          </td>
-                          <td className={cn('py-3.5 pl-3 text-right font-bold', r.netYtd >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>
-                            {formatCurrency(r.netYtd)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+            ) : ranking.length ? (
+              <div className="space-y-2">
+                {ranking.map(({ row, width }, i) => {
+                  const on = farmId === row.farmId;
+                  return (
+                    <button
+                      key={row.farmId}
+                      type="button"
+                      onClick={() => setFarmId(on ? '' : row.farmId)}
+                      aria-pressed={on}
+                      className={cn(
+                        'w-full rounded-lg border p-2.5 text-left transition-colors hover:bg-muted/40',
+                        on ? 'border-primary bg-primary/5' : 'border-border',
+                      )}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="truncate text-sm font-semibold text-foreground">{i + 1} · {row.name}</span>
+                        <span className="text-sm font-bold text-foreground">{metric.rankFormat(row)}</span>
+                      </div>
+                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+                        <div className={cn('h-full rounded-full', i === 0 ? 'bg-primary' : 'bg-muted-foreground/40')} style={{ width: `${width}%` }} />
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             ) : (
-              <EmptyChart text="Sin fincas para comparar en el grupo" />
+              <p className="text-xs text-muted-foreground">Sin fincas con este dato.</p>
             )}
-          </Panel>
-        )}
-      </div>
-    </PageContainer>
-  );
-}
+          </Card>
 
-function EmptyChart({ text }: { text: string }) {
-  return (
-    <div className="flex h-[240px] flex-col items-center justify-center rounded-2xl border border-dashed border-border p-6 text-center">
-      <Info className="h-6 w-6 text-muted-foreground mb-1.5" />
-      <p className="text-xs font-semibold text-muted-foreground">{text}</p>
-    </div>
+          <Card className="space-y-3 p-5">
+            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground">
+              <Lightbulb className="h-4 w-4 text-amber-500" />
+              Lectura rápida
+            </h3>
+            {insights.length ? (
+              insights.map((i) => (
+                <div key={i.tag} className="border-t border-border pt-2.5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{i.tag}</p>
+                  <p className="mt-0.5 text-sm leading-snug text-foreground">{i.text}</p>
+                </div>
+              ))
+            ) : (
+              <p className="text-xs text-muted-foreground">Aún no hay datos para interpretar.</p>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      {/* Curva de lactancia, solo cuando se mira leche */}
+      {showLactation && prod && (
+        <Card className="p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Curva de lactancia ajustada (modelo de Wood)</h3>
+            <span className="rounded-lg bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+              Pico: {prod.lactationParams.peakLiters} L (día {prod.lactationParams.peakDay}) · Total 305d: {formatNumber(prod.lactationParams.total305)} L
+            </span>
+          </div>
+          <ResponsiveContainer width="100%" height={240}>
+            <AreaChart data={prod.lactationCurve}>
+              <defs>
+                <linearGradient id="woodFillCurve" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.25} />
+                  <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" />
+              <XAxis dataKey="day" fontSize={10} tickLine={false} unit=" d" className="font-semibold text-muted-foreground" />
+              <YAxis fontSize={10} tickLine={false} unit=" L" className="font-semibold text-muted-foreground" />
+              <ChartTooltip
+                content={({ active: a, payload, label }) =>
+                  a && payload?.[0] ? (
+                    <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl">
+                      <p className="text-[10px] font-bold text-muted-foreground">Día {label} de lactancia</p>
+                      <p className="mt-1 text-xs font-bold text-cyan-600">Prod: {formatNumber(payload[0].value as number, 1)} L</p>
+                    </div>
+                  ) : null
+                }
+              />
+              <Area type="monotone" dataKey="liters" stroke="#0891b2" strokeWidth={2.5} fill="url(#woodFillCurve)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </Card>
+      )}
+
+      {/* Comparativo de fincas */}
+      <Card className="p-5">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">Comparativo de fincas</h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">Ordena tocando un encabezado</p>
+          </div>
+          {sortedComparison.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1 border-border bg-card text-xs font-bold shadow-sm"
+              onClick={() =>
+                exportToExcel(
+                  sortedComparison,
+                  [
+                    { header: 'Finca', accessor: (r) => r.name },
+                    { header: 'Tipo', accessor: (r) => FARM_TYPE_LABELS[r.farmType] ?? r.farmType },
+                    { header: 'Hectáreas', accessor: (r) => r.hectares ?? '' },
+                    { header: 'Animales', accessor: (r) => r.totalAnimals },
+                    { header: 'Carga (cab/ha)', accessor: (r) => r.stockingRate ?? '' },
+                    { header: 'Tasa preñez %', accessor: (r) => r.pregnancyRate },
+                    { header: 'GMD kg/d', accessor: (r) => r.avgDailyGainKg ?? '' },
+                    { header: 'IEP días', accessor: (r) => (r.avgCalvingInterval ? Math.round(r.avgCalvingInterval) : '') },
+                    { header: 'Utilidad neta', accessor: (r) => r.netYtd },
+                  ],
+                  'comparativa_fincas',
+                )
+              }
+            >
+              <Download className="h-3.5 w-3.5" />
+              Exportar Excel
+            </Button>
+          )}
+        </div>
+        {compLoading ? (
+          <div className="space-y-3 py-6">
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-10 animate-pulse rounded bg-muted" />)}
+          </div>
+        ) : sortedComparison.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  <th className="cursor-pointer py-3 pr-3 hover:text-foreground" onClick={() => handleSort('name')}>Finca <SortIcon field="name" /></th>
+                  <th className="px-3 py-3">Tipo</th>
+                  <th className="cursor-pointer px-3 py-3 text-right hover:text-foreground" onClick={() => handleSort('totalAnimals')}>Animales <SortIcon field="totalAnimals" /></th>
+                  <th className="cursor-pointer px-3 py-3 text-right hover:text-foreground" onClick={() => handleSort('stockingRate')}>Carga (cab/ha) <SortIcon field="stockingRate" /></th>
+                  <th className="cursor-pointer px-3 py-3 text-right hover:text-foreground" onClick={() => handleSort('pregnancyRate')}>Tasa preñez <SortIcon field="pregnancyRate" /></th>
+                  <th className="cursor-pointer px-3 py-3 text-right hover:text-foreground" onClick={() => handleSort('avgDailyGainKg')}>GMD (kg/d) <SortIcon field="avgDailyGainKg" /></th>
+                  <th className="cursor-pointer px-3 py-3 text-right hover:text-foreground" onClick={() => handleSort('avgCalvingInterval')}>IEP (días) <SortIcon field="avgCalvingInterval" /></th>
+                  <th className="cursor-pointer py-3 pl-3 text-right hover:text-foreground" onClick={() => handleSort('netYtd')}>Utilidad neta <SortIcon field="netYtd" /></th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedComparison.map((r) => (
+                  <tr
+                    key={r.farmId}
+                    onClick={() => setFarmId(farmId === r.farmId ? '' : r.farmId)}
+                    className={cn('cursor-pointer border-b border-border/50 transition-colors last:border-0 hover:bg-muted/10', farmId === r.farmId && 'bg-primary/5')}
+                  >
+                    <td className="py-3.5 pr-3 font-bold text-foreground">{r.name}</td>
+                    <td className="px-3 py-3.5">
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold">{FARM_TYPE_LABELS[r.farmType] ?? r.farmType}</span>
+                    </td>
+                    <td className="px-3 py-3.5 text-right font-medium">{r.totalAnimals}</td>
+                    <td className="px-3 py-3.5 text-right font-medium">{r.stockingRate != null ? formatNumber(r.stockingRate, 2) : '—'}</td>
+                    <td className="px-3 py-3.5 text-right font-medium text-rose-600 dark:text-rose-400">{formatNumber(r.pregnancyRate, 1)}%</td>
+                    <td className="px-3 py-3.5 text-right font-medium">{r.avgDailyGainKg != null ? formatNumber(r.avgDailyGainKg, 3) : '—'}</td>
+                    <td className="px-3 py-3.5 text-right font-medium text-violet-600 dark:text-violet-400">{r.avgCalvingInterval != null ? `${Math.round(r.avgCalvingInterval)} d` : '—'}</td>
+                    <td className={cn('py-3.5 pl-3 text-right font-bold', r.netYtd >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive')}>{formatCurrency(r.netYtd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyChart text="Sin fincas para comparar en el grupo" />
+        )}
+      </Card>
+    </PageContainer>
   );
 }

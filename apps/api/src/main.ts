@@ -16,8 +16,14 @@ import { TransformInterceptor } from './common/interceptors/transform.intercepto
 };
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // rawBody: el webhook de Kapso firma el cuerpo CRUDO (HMAC); el JSON ya
+  // parseado no sirve para verificarlo.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   const config = app.get(ConfigService);
+
+  // Fotos de insumos llegan como data URL; el límite por defecto (100 kb) las corta.
+  // El cliente las reduce antes de subir, así que 3 MB sobra.
+  app.useBodyParser('json', { limit: '3mb' });
 
   // Security headers
   app.use(helmet());

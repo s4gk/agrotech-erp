@@ -13,7 +13,6 @@ import { CounterpartiesToolGroup } from './tools/counterparties.tools';
 import { NotificationsToolGroup } from './tools/notifications.tools';
 import { AnalyticsToolGroup } from './tools/analytics.tools';
 import { GenealogyToolGroup } from './tools/genealogy.tools';
-import { NutritionToolGroup } from './tools/nutrition.tools';
 import { ReceivablesToolGroup } from './tools/receivables.tools';
 import { PurchasesToolGroup } from './tools/purchases.tools';
 import { ReportsToolGroup } from './tools/reports.tools';
@@ -46,7 +45,6 @@ describe('Catálogo de herramientas del chatbot', () => {
     new NotificationsToolGroup(s),
     new AnalyticsToolGroup(s),
     new GenealogyToolGroup(s),
-    new NutritionToolGroup(s),
     new ReceivablesToolGroup(s),
     new PurchasesToolGroup(s),
     new ReportsToolGroup(s, s),

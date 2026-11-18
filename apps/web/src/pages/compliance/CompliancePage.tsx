@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
 import { useFarms } from '@/hooks/useFarms';
+import { useFarmScope } from '@/hooks/useFarmScope';
 import { useAnimals } from '@/hooks/useAnimals';
 import {
   useSinigan,
@@ -108,7 +109,7 @@ function TabButton({
 function SiniganTab() {
   const { currentOrganizationId } = useAuthStore();
   const { data: farms = [] } = useFarms(currentOrganizationId);
-  const [farmId, setFarmId] = useState<string>('');
+  const [farmId, setFarmId] = useFarmScope();
   const [cutoff, setCutoff] = useState<string>(todayLocalISO());
   const [trigger, setTrigger] = useState(false);
 
@@ -212,7 +213,7 @@ function SiniganTab() {
 function VaccinationTab() {
   const { currentOrganizationId } = useAuthStore();
   const { data: farms = [] } = useFarms(currentOrganizationId);
-  const [farmId, setFarmId] = useState<string>('');
+  const [farmId, setFarmId] = useFarmScope();
   const [vaccine, setVaccine] = useState<string>('');
   const [from, setFrom] = useState<string>(() => {
     const d = new Date();
@@ -335,7 +336,7 @@ const gsmiSchema = z.object({
 function GsmiTab() {
   const { currentOrganizationId } = useAuthStore();
   const { data: farms = [] } = useFarms(currentOrganizationId);
-  const [farmFilter, setFarmFilter] = useState<string>('');
+  const [farmFilter, setFarmFilter] = useFarmScope();
   const [showForm, setShowForm] = useState(false);
   const [selectedAnimals, setSelectedAnimals] = useState<Set<string>>(new Set());
   const [detailId, setDetailId] = useState<string | null>(null);

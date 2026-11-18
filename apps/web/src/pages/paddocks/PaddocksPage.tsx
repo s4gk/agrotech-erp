@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -117,10 +117,15 @@ export function PaddocksPage() {
         title="Potreros"
         description="Gestión del recurso forrajero y rotación de lotes."
         actions={
-          <Button onClick={() => setShowForm((v) => !v)}>
-            <Plus className="h-4 w-4" />
-            Nuevo potrero
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" asChild>
+              <Link to={`/farms/${farmId}/map`}>Ver en el mapa</Link>
+            </Button>
+            <Button onClick={() => setShowForm((v) => !v)}>
+              <Plus className="h-4 w-4" />
+              Nuevo potrero
+            </Button>
+          </div>
         }
       />
 
@@ -228,6 +233,9 @@ export function PaddocksPage() {
                 )}
 
                 <div className="mt-2 flex gap-2">
+                  <Button size="sm" variant="ghost" asChild>
+                    <Link to={`/farms/${farmId}/map?paddock=${p.id}`}>Ver en mapa</Link>
+                  </Button>
                   {p.status === 'AVAILABLE' && (
                     <Button size="sm" variant="outline" onClick={() => setOccupyTarget(p)}>
                       Ocupar

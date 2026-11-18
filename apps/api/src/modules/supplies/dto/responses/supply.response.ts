@@ -82,6 +82,9 @@ export class SupplyResponseDto {
   @ApiProperty({ required: false, nullable: true })
   notes?: string | null;
 
+  @ApiProperty({ required: false, nullable: true, description: 'Ruta de la foto (autenticada)' })
+  imageUrl?: string | null;
+
   @ApiProperty()
   isActive!: boolean;
 

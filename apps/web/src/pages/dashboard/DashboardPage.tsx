@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Button } from '@/components/ui/button';
+import { useFarmScope } from '@/hooks/useFarmScope';
 import { useFarms } from '@/hooks/useFarms';
 import { useOrganizations } from '@/hooks/useOrganizations';
 import { useExecutiveDashboard, useFarmComparison, useKpiTrend } from '@/hooks/useAnalytics';
@@ -314,7 +315,7 @@ function MoneyRow({ label, value, accent }: { label: React.ReactNode; value: str
 
 export function DashboardPage() {
   const { currentOrganizationId, role } = useAuthStore();
-  const [selectedFarmId, setSelectedFarmId] = useState<string>('');
+  const [selectedFarmId, setSelectedFarmId] = useFarmScope();
   const [trendDays, setTrendDays] = useState<number>(30);
 
   const rawToday = new Date().toLocaleDateString('es-CO', {

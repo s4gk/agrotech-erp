@@ -12,7 +12,7 @@
 -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">89.117.146.226</domain>
+        <domain includeSubdomains="false">37.60.244.224</domain>
     </domain-config>
 
     <!-- Todo lo demás exige HTTPS, que es el comportamiento correcto. -->

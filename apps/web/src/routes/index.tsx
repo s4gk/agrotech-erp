@@ -23,7 +23,6 @@ import { SuppliesPage } from '@/pages/supplies/SuppliesPage';
 import { WorkersPage } from '@/pages/workers/WorkersPage';
 import { CounterpartiesPage } from '@/pages/counterparties/CounterpartiesPage';
 import { SalesPage } from '@/pages/sales/SalesPage';
-import { NutritionPage } from '@/pages/nutrition/NutritionPage';
 import { BatchesPage } from '@/pages/batches/BatchesPage';
 
 // Páginas pesadas (recharts / leaflet / canvas / esquemas) o de bajo tráfico:
@@ -172,7 +171,6 @@ export const router = createBrowserRouter([
           },
           { path: 'farms/new', element: <FarmFormPage /> },
           { path: 'supplies', element: <SuppliesPage /> },
-          { path: 'nutrition', element: <NutritionPage /> },
           {
             path: 'security',
             element: (

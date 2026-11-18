@@ -42,3 +42,8 @@ export class CreateTransactionDto {
   @IsOptional() @IsString() reference?: string;
   @IsDateString() txDate!: string;
 }
+
+export class SetSupplyImageDto {
+  /** data URL base64 (png/jpeg/webp, máx 8 MB decodificado). */
+  @IsString() dataUrl!: string;
+}

@@ -35,7 +35,6 @@ import { GeoModule } from './modules/geo/geo.module';
 import { GenealogyModule } from './modules/genealogy/genealogy.module';
 import { PartnersModule } from './modules/partners/partners.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
-import { NutritionModule } from './modules/nutrition/nutrition.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
 import { MilkModule } from './modules/milk/milk.module';
 import { BatchesModule } from './modules/batches/batches.module';
@@ -79,7 +78,6 @@ import { WhatsappAgentModule } from './modules/whatsapp-agent/whatsapp-agent.mod
     GenealogyModule,
     PartnersModule,
     MetricsModule,
-    NutritionModule,
     MessagingModule,
     MilkModule,
     BatchesModule,

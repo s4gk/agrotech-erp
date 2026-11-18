@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Propuesta Comercial Ganadera</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@600;700&display=swap">
+<style>
+/* Layout: hoja de documento sobre fondo gris claro; una tabla comparativa central con columna de funciones fija; tema claro por decisión */
+:root{--bg:#eef0f3;--paper:#ffffff;--ink:#1b2430;--muted:#4f5b6a;--rule:#d3d9e0;--navy:#1f3a5f;--navy-soft:#e8edf4;--tint:#f3f6fa;--no:#8a94a1;
+--serif:'Source Serif 4',Georgia,'Times New Roman',serif;--sans:'Source Sans 3',Calibri,'Segoe UI',Arial,sans-serif;color-scheme:light}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sheet{max-width:960px;margin:0 auto;background:var(--paper);border:1px solid var(--rule);padding:clamp(20px,5vw,56px)}
+h1,h2{font-family:var(--serif);color:var(--navy);line-height:1.2;text-wrap:balance}
+h1{font-size:2rem;margin:0 0 4px}
+h2{font-size:1.3rem;margin:44px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--navy)}
+p{margin:0 0 12px;max-width:70ch}
+.sub{color:var(--muted);margin:0 0 22px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 28px;padding:14px 0;border-block:1px solid var(--rule);margin-bottom:8px}
+.meta span{display:block;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.scroll{overflow-x:auto;border:1px solid var(--rule)}
+table.cmp{border-collapse:collapse;width:100%;min-width:600px;font-variant-numeric:tabular-nums}
+.cmp th,.cmp td{padding:10px 14px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;font-size:.97rem}
+.cmp thead th{background:var(--navy);color:#fff;font-weight:600;text-align:center;font-size:1.05rem;vertical-align:bottom;padding-block:14px}
+.cmp thead th:first-child{text-align:left;font-weight:400;font-size:.85rem}
+.cmp thead small{display:block;font-weight:400;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;opacity:.85;min-height:1.2em}
+.cmp tbody th{font-weight:600;width:34%;background:var(--paper);position:sticky;left:0}
+.cmp tbody th span{display:block;font-weight:400;font-size:.85rem;color:var(--muted)}
+.cmp td{text-align:center;width:22%}
+.cmp td.mid,.cmp thead th.mid{background:var(--tint)}
+.cmp thead th.mid{background:#2b4c7a}
+.cmp tr.grp th{background:var(--navy-soft);color:var(--navy);font-family:var(--serif);font-size:1rem;position:static;padding-block:8px}
+.cmp tr.grp td{background:var(--navy-soft)}
+.cmp tr.price td{font-size:1.25rem;font-weight:700;color:var(--navy)}
+.cmp tr.price td small{font-size:.8rem;font-weight:400;color:var(--muted)}
+.y{color:var(--navy);font-weight:700}
+.n{color:var(--no)}
+.sheet ul,.sheet ol{padding-left:1.25em;max-width:70ch;margin:0 0 12px}
+li{margin:5px 0}
+table.ext{border-collapse:collapse;width:100%}
+.ext td{padding:9px 6px;border-bottom:1px solid var(--rule)}
+.ext td:last-child{text-align:right;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+dl.cond{margin:0;display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:0}
+.cond dt,.cond dd{margin:0;padding:10px 0;border-bottom:1px solid var(--rule)}
+.cond dt{font-weight:600;color:var(--navy);padding-right:16px}
+@media (max-width:560px){dl.cond{grid-template-columns:1fr}.cond dt{border:0;padding-bottom:0}}
+.firma{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:40px;margin-top:48px}
+.firma div{border-top:1px solid var(--ink);padding-top:6px;color:var(--muted);font-size:.9rem}
+.choose{border:1px solid var(--rule);padding:14px 18px;margin-top:20px;background:var(--tint)}
+.choose p{margin:4px 0}
+.note{font-size:.9rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="sheet">
+<h1>Propuesta comercial</h1>
+<p class="sub">Sistema de gestión ganadera por suscripción mensual, para bovinos de carne, leche o doble propósito.</p>
+<div class="meta">
+<div><span>Preparada para</span>[Nombre del cliente / finca]</div>
+<div><span>Preparada por</span>[Tu nombre]</div>
+<div><span>Contacto</span>[correo] · [teléfono]</div>
+<div><span>Fecha</span>[dd/mm/aaaa]</div>
+<div><span>Vigencia</span>30 días</div></div>
+<p class="note">Valores en pesos colombianos (COP). Los precios [incluyen / no incluyen] IVA.</p>
+
+<h2>El servicio</h2>
+<p>Un sistema hecho solo para ganadería. Reúne en un solo lugar los animales, la salud, la reproducción, la leche, las ventas, los costos y los trámites sanitarios. Se usa desde el navegador del computador o del celular. Los planes Completo y Total tienen además aplicación móvil y funcionan sin señal en el campo; lo registrado se sincroniza al volver el internet.</p>
+<p>No requiere comprar ni instalar nada: se paga una mensualidad y se usa. Puede cambiar de plan cuando la operación crezca.</p>
+
+<h2>Comparativa de planes</h2>
+<div class="scroll"><table class="cmp"><thead><tr><th scope="col">Comparativa</th><th scope="col">Básico<small>&nbsp;</small></th><th scope="col" class="mid">Completo<small>Recomendado</small></th><th scope="col">Total<small>&nbsp;</small></th></tr></thead><tbody><tr class="price"><th scope="row">Valor mensual</th><td>$ 500.000</td><td class="mid">$ 850.000</td><td>$ 1.000.000</td></tr><tr><th scope="row">Pago de todo el año<span>Equivale a 2 meses gratis</span></th><td>$ 5.000.000</td><td class="mid">$ 8.500.000</td><td>$ 10.000.000</td></tr><tr><th scope="row">Pago inicial único<span>Configuración y carga de sus datos</span></th><td>$ 300.000</td><td class="mid">$ 500.000</td><td>$ 900.000</td></tr><tr class="grp"><th colspan="4">Capacidad</th></tr><tr><th scope="row">Fincas</th><td>1</td><td class="mid">hasta 3</td><td>hasta 10</td></tr><tr><th scope="row">Personas con acceso</th><td>hasta 3</td><td class="mid">hasta 10</td><td>hasta 30</td></tr><tr><th scope="row">Animales</th><td>hasta 300</td><td class="mid">hasta 1.500</td><td>hasta 6.000</td></tr><tr class="grp"><th colspan="4">Su ganado</th></tr><tr><th scope="row">Fichas de cada animal<span>Datos, padres y crías</span></th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Pesos<span>Peso y ganancia diaria</span></th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Salud<span>Vacunas, tratamientos y calendario</span></th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Reproducción<span>Montas, preñez y partos</span></th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Grupos de animales<span>Engorde, cría, cuarentena, con comparativa</span></th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Potreros y mapa<span>Potreros en el mapa y clima de la finca</span></th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Historial del animal<span>No se puede borrar ni alterar</span></th><td>Básico</td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Verificación del historial<span>Comprueba que no fue modificado; muestra el estado en una fecha pasada</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr class="grp"><th colspan="4">Leche</th></tr><tr><th scope="row">Ordeño<span>Producción por vaca o por grupo</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Historial de lactancias<span>Curva de producción por vaca</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Calidad de la leche<span>Pruebas y precio según calidad</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr class="grp"><th colspan="4">Negocio y finanzas</th></tr><tr><th scope="row">Clientes y proveedores</th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Ventas de ganado y leche</th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Cuentas por cobrar<span>Cartera por edades</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Compras</th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Ingresos y gastos</th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Bodega<span>Medicinas, alimento y sal, con alertas de existencias</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Reportes en Excel o PDF</th><td>Básicos</td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Socios y utilidades<span>Reparto según la participación de cada socio</span></th><td><span class="n">No</span></td><td class="mid"><span class="n">No</span></td><td><span class="y">✔ Sí</span></td></tr><tr class="grp"><th colspan="4">Equipo</th></tr><tr><th scope="row">Usuarios con permisos<span>Dueño, veterinario, mayordomo, trabajador, contador</span></th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Tareas</th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Jornales<span>Registro y resumen mensual por trabajador</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr class="grp"><th colspan="4">Trámites y cumplimiento</th></tr><tr><th scope="row">Guías de movilización</th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Reporte de vacunación (ICA)<span>Aftosa y brucelosis</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Inventario SINIGÁN / SISTRACE<span>Listo para reportar</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Peritajes<span>Avalúos con formatos propios</span></th><td><span class="n">No</span></td><td class="mid"><span class="n">No</span></td><td><span class="y">✔ Sí</span></td></tr><tr class="grp"><th colspan="4">Consulta y análisis</th></tr><tr><th scope="row">Panel del día<span>Lo que requiere atención primero</span></th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Indicadores de producción y reproducción</th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Comparativa entre fincas</th><td><span class="n">No</span></td><td class="mid"><span class="n">No</span></td><td><span class="y">✔ Sí</span></td></tr><tr class="grp"><th colspan="4">Tecnología</th></tr><tr><th scope="row">Uso desde el navegador<span>Requiere internet</span></th><td><span class="y">✔ Sí</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Aplicación móvil<span>Android e iOS</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Trabajo sin internet<span>Se sincroniza al volver la señal</span></th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Verificación en dos pasos</th><td><span class="n">No</span></td><td class="mid"><span class="y">✔ Sí</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Identificación electrónica (RFID)</th><td><span class="n">No</span></td><td class="mid"><span class="n">No</span></td><td><span class="y">✔ Sí</span></td></tr><tr><th scope="row">Asistente de WhatsApp</th><td><span class="n">No</span></td><td class="mid">Adicional: $ 250.000 al mes</td><td>Incluido</td></tr><tr><th scope="row">Avisos por WhatsApp y SMS</th><td><span class="n">No</span></td><td class="mid">Adicional: $ 250.000 al mes</td><td>Incluido</td></tr><tr><th scope="row">Mensajes de WhatsApp al mes<span>Del asistente</span></th><td><span class="n">No</span></td><td class="mid">2.000</td><td>5.000</td></tr><tr class="grp"><th colspan="4">Servicio</th></tr><tr><th scope="row">Canal de soporte</th><td>Correo</td><td class="mid">WhatsApp y correo</td><td>WhatsApp, correo y llamada</td></tr><tr><th scope="row">Respuesta máxima<span>Horas hábiles</span></th><td>48 horas</td><td class="mid">24 horas</td><td>8 horas</td></tr><tr><th scope="row">Capacitación inicial</th><td>Guía en video</td><td class="mid">1 sesión de 2 horas</td><td>2 sesiones y refuerzo mensual</td></tr></tbody></table></div>
+<p class="note" style="margin-top:10px">En el plan Básico no es posible agregar aplicación móvil, trabajo sin internet, asistente de WhatsApp, RFID ni peritajes. Para tenerlos se pasa a un plan superior.</p>
+
+<h2>Todos los planes incluyen</h2>
+<ul><li>Alojamiento, conexión protegida (HTTPS) y copias de seguridad diarias.</li><li>Actualizaciones y corrección de errores.</li><li>Carga inicial de datos desde hojas de cálculo, hasta el límite de animales del plan.</li></ul>
+
+<h2>Adicionales</h2>
+<table class="ext"><tbody>
+<tr><td>Usuario extra</td><td>$ 25.000 / mes</td></tr>
+<tr><td>Bloque de 100 animales extra</td><td>$ 30.000 / mes</td></tr>
+<tr><td>Finca extra (planes Completo y Total)</td><td>$ 90.000 / mes</td></tr>
+<tr><td>1.000 mensajes de WhatsApp extra</td><td>$ 60.000</td></tr>
+<tr><td>Capacitación adicional, por sesión</td><td>$ 120.000</td></tr>
+<tr><td>Funciones a la medida (se cotiza antes)</td><td>$ 90.000 / hora</td></tr></tbody></table>
+
+<h2>No incluido</h2>
+<ul><li>Hardware: lectores RFID, básculas y celulares.</li><li>Costos de terceros: tarifa por mensaje de WhatsApp o SMS y cuentas de tiendas de aplicaciones.</li><li>Facturación electrónica, que se cotiza por separado.</li><li>Asesoría legal, contable o veterinaria.</li></ul>
+
+<h2>Condiciones</h2>
+<dl class="cond">
+<dt>Precios</dt><dd>Congelados los primeros 12 meses. Luego, cualquier ajuste se avisa con 60 días de anticipación.</dd>
+<dt>Forma de pago</dt><dd>Mensual anticipado por transferencia, dentro de los primeros 5 días del mes. El plan anual se paga una sola vez.</dd>
+<dt>Prueba</dt><dd>14 días sin costo, con sus propios datos.</dd>
+<dt>Permanencia</dt><dd>Sin permanencia en el plan mensual. Cancelación con 30 días de aviso.</dd>
+<dt>Cambio de plan</dt><dd>Puede subir en cualquier momento. Para bajar, se hace al inicio del mes siguiente.</dd>
+<dt>Sus datos</dt><dd>Son suyos. Copia completa en cualquier momento y al cancelar. Se conservan 30 días tras la cancelación y luego se eliminan. No se comparten con terceros.</dd>
+<dt>Disponibilidad</dt><dd>Servicio disponible salvo mantenimientos avisados. No cubre caídas de internet ni de proveedores externos.</dd>
+<dt>Mora</dt><dd>Pasados 15 días, el servicio se suspende hasta ponerse al día. Los datos no se borran.</dd></dl>
+
+<h2>Cómo empezar</h2>
+<ol><li>Elija el plan y responda "Acepto la propuesta" por correo o WhatsApp.</li><li>Reunión corta para conocer su finca.</li><li>Configuración de la cuenta y carga de sus datos.</li><li>Capacitación según el plan.</li><li>La primera mensualidad comienza cuando el sistema esté listo, entre 1 y 2 semanas.</li></ol>
+<div class="choose"><p><b>Plan elegido:</b> ☐ Básico &nbsp;&nbsp; ☐ Completo &nbsp;&nbsp; ☐ Total</p><p><b>Forma de pago:</b> ☐ Mensual &nbsp;&nbsp; ☐ Anual</p></div>
+<div class="firma"><div>Nombre y firma del cliente · Fecha</div><div>Nombre y firma del proveedor · Fecha</div></div>
+</div>
+</body>
+</html>

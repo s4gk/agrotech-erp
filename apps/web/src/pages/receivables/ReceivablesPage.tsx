@@ -9,6 +9,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
+import { useFarmScope } from '@/hooks/useFarmScope';
 import { useFarms } from '@/hooks/useFarms';
 import {
   useAging,
@@ -66,7 +67,7 @@ function severityBar(b: AgingBucket) {
 export function ReceivablesPage() {
   const { currentOrganizationId } = useAuthStore();
   const [direction, setDirection] = useState<PaymentDirection>('INBOUND');
-  const [farmFilter, setFarmFilter] = useState('');
+  const [farmFilter, setFarmFilter] = useFarmScope();
   const [selected, setSelected] = useState<string | null>(null);
 
   const { data: farms = [] } = useFarms(currentOrganizationId);

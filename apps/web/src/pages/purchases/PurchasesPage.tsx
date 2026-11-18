@@ -11,6 +11,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
+import { useFarmScope } from '@/hooks/useFarmScope';
 import { useFarms } from '@/hooks/useFarms';
 import { useCounterparties } from '@/hooks/useCounterparties';
 import { useSupplies } from '@/hooks/useSupplies';
@@ -67,10 +68,12 @@ export function PurchasesPage() {
   const { data: farms = [] } = useFarms(currentOrganizationId);
   const { data: suppliers = [] } = useCounterparties({ kind: 'SUPPLIER' });
   const { data: supplies = [] } = useSupplies();
+  const [scopeFarmId] = useFarmScope();
   const { data: purchases = [], isLoading } = usePurchases({
+    farmId: scopeFarmId || undefined,
     status: statusFilter || undefined,
   });
-  const { data: summary } = usePurchaseSummary();
+  const { data: summary } = usePurchaseSummary(scopeFarmId || undefined);
 
   const createMutation = useCreatePurchase();
   const confirmMutation = useConfirmPurchase();

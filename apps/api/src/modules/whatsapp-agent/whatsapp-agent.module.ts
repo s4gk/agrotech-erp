@@ -40,7 +40,6 @@ import { CounterpartiesModule } from '../counterparties/counterparties.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { GenealogyModule } from '../genealogy/genealogy.module';
-import { NutritionModule } from '../nutrition/nutrition.module';
 import { ReceivablesModule } from '../receivables/receivables.module';
 import { PurchasesModule } from '../purchases/purchases.module';
 import { ReportsModule } from '../reports/reports.module';
@@ -62,7 +61,6 @@ import { CounterpartiesToolGroup } from './agent/tools/counterparties.tools';
 import { NotificationsToolGroup } from './agent/tools/notifications.tools';
 import { AnalyticsToolGroup } from './agent/tools/analytics.tools';
 import { GenealogyToolGroup } from './agent/tools/genealogy.tools';
-import { NutritionToolGroup } from './agent/tools/nutrition.tools';
 import { ReceivablesToolGroup } from './agent/tools/receivables.tools';
 import { PurchasesToolGroup } from './agent/tools/purchases.tools';
 import { ReportsToolGroup } from './agent/tools/reports.tools';
@@ -85,7 +83,6 @@ const TOOL_GROUPS = [
   NotificationsToolGroup,
   AnalyticsToolGroup,
   GenealogyToolGroup,
-  NutritionToolGroup,
   ReceivablesToolGroup,
   PurchasesToolGroup,
   ReportsToolGroup,
@@ -117,7 +114,6 @@ const TOOL_GROUPS = [
     NotificationsModule,
     AnalyticsModule,
     GenealogyModule,
-    NutritionModule,
     ReceivablesModule,
     PurchasesModule,
     ReportsModule,

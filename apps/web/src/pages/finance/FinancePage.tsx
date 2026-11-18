@@ -29,6 +29,7 @@ import {
 } from '@/hooks/useFinance';
 import { formatCurrency } from '@/lib/utils';
 import { useCountry } from '@/hooks/useCountry';
+import { useFarmScope } from '@/hooks/useFarmScope';
 import { PageContainer, PageHeader } from '@/components/ui/page';
 import { Card } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
@@ -87,8 +88,9 @@ export function FinancePage() {
   const [showForm, setShowForm] = useState(false);
   const [year, setYear] = useState(new Date().getFullYear());
 
-  const { data: cashflow } = useMonthlyCashflow(year);
-  const { data: movementsData, isLoading } = useFinancialMovements({ limit: 30 });
+  const [scopeFarmId] = useFarmScope();
+  const { data: cashflow } = useMonthlyCashflow(year, scopeFarmId || undefined);
+  const { data: movementsData, isLoading } = useFinancialMovements({ limit: 30, farmId: scopeFarmId || undefined });
   const createMutation = useCreateMovement();
   const deleteMutation = useDeleteMovement();
 

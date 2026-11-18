@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Outlet, NavLink, useParams } from 'react-router-dom';
+import { Outlet, NavLink, useParams, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   MapPin,
@@ -27,7 +27,6 @@ import {
   BarChart3,
   PieChart,
   Map,
-  Wheat,
   ShieldCheck,
   Milk,
   Layers,
@@ -55,25 +54,66 @@ const FINANCE_ROLES = [UserRole.OWNER, UserRole.ACCOUNTANT];
 const MANAGEMENT_ROLES = [UserRole.OWNER];
 const PEOPLE_ROLES = [UserRole.OWNER, UserRole.FOREMAN];
 
-const TOP_NAV: NavItem[] = [
-  { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
-  { label: 'Inteligencia', icon: BarChart3, to: '/analytics' },
-  { label: 'Fincas', icon: MapPin, to: '/farms' },
-  { label: 'Ventas', icon: Receipt, to: '/sales' },
-  { label: 'Clientes', icon: Building2, to: '/counterparties' },
-  { label: 'Insumos', icon: Package, to: '/supplies' },
-  { label: 'Nutrición', icon: Wheat, to: '/nutrition' },
-  { label: 'Personal', icon: Users, to: '/workers' },
-  { label: 'Personas', icon: Contact, to: '/personas', roles: PEOPLE_ROLES },
-  { label: 'Compras', icon: ShoppingCart, to: '/purchases', roles: FINANCE_ROLES },
-  { label: 'Reportes', icon: FileBarChart, to: '/reports', roles: FINANCE_ROLES },
-  { label: 'Cartera', icon: HandCoins, to: '/receivables', roles: FINANCE_ROLES },
-  { label: 'Finanzas', icon: Wallet, to: '/finance', roles: FINANCE_ROLES },
-  { label: 'Socios', icon: PieChart, to: '/partners', roles: FINANCE_ROLES },
-  { label: 'Cumplimiento ICA', icon: FileSpreadsheet, to: '/compliance', roles: MANAGEMENT_ROLES },
-  { label: 'Peritajes', icon: ClipboardList, to: '/peritajes' },
-  { label: 'Seguridad', icon: ShieldCheck, to: '/security', roles: MANAGEMENT_ROLES },
-  { label: 'WhatsApp / Chatbot', icon: MessageCircle, to: '/whatsapp-config', roles: MANAGEMENT_ROLES },
+interface NavGroup {
+  id: string;
+  label: string;
+  items: NavItem[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    id: 'resumen',
+    label: 'Resumen',
+    items: [
+      { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
+      { label: 'Inteligencia', icon: BarChart3, to: '/analytics' },
+    ],
+  },
+  {
+    id: 'operacion',
+    label: 'Operación',
+    items: [
+      { label: 'Fincas', icon: MapPin, to: '/farms' },
+      { label: 'Insumos', icon: Package, to: '/supplies' },
+      { label: 'Peritajes', icon: ClipboardList, to: '/peritajes' },
+    ],
+  },
+  {
+    id: 'comercial',
+    label: 'Comercial',
+    items: [
+      { label: 'Ventas', icon: Receipt, to: '/sales' },
+      { label: 'Compras', icon: ShoppingCart, to: '/purchases', roles: FINANCE_ROLES },
+      { label: 'Clientes', icon: Building2, to: '/counterparties' },
+    ],
+  },
+  {
+    id: 'finanzas',
+    label: 'Finanzas',
+    items: [
+      { label: 'Finanzas', icon: Wallet, to: '/finance', roles: FINANCE_ROLES },
+      { label: 'Cartera', icon: HandCoins, to: '/receivables', roles: FINANCE_ROLES },
+      { label: 'Socios', icon: PieChart, to: '/partners', roles: FINANCE_ROLES },
+      { label: 'Reportes', icon: FileBarChart, to: '/reports', roles: FINANCE_ROLES },
+    ],
+  },
+  {
+    id: 'equipo',
+    label: 'Equipo',
+    items: [
+      { label: 'Personal', icon: Users, to: '/workers' },
+      { label: 'Personas', icon: Contact, to: '/personas', roles: PEOPLE_ROLES },
+    ],
+  },
+  {
+    id: 'administracion',
+    label: 'Administración',
+    items: [
+      { label: 'Cumplimiento ICA', icon: FileSpreadsheet, to: '/compliance', roles: MANAGEMENT_ROLES },
+      { label: 'Seguridad', icon: ShieldCheck, to: '/security', roles: MANAGEMENT_ROLES },
+      { label: 'WhatsApp / Chatbot', icon: MessageCircle, to: '/whatsapp-config', roles: MANAGEMENT_ROLES },
+    ],
+  },
 ];
 
 /** Filtra items de navegación por el rol actual. */
@@ -97,11 +137,24 @@ const FARM_NAV: NavItem[] = [
 export function AppLayout() {
   const { user, role } = useAuthStore();
   const { farmId } = useParams<{ farmId: string }>();
-  const topNav = visibleNav(TOP_NAV, role);
+  const { pathname } = useLocation();
+  const groups = NAV_GROUPS
+    .map((g) => ({ ...g, items: visibleNav(g.items, role) }))
+    .filter((g) => g.items.length > 0);
   const farmNav = visibleNav(FARM_NAV, role);
   const [collapsed, setCollapsed] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [generalOpen, setGeneralOpen] = useState(true);
+  // Grupos plegados por el usuario; por defecto todos abiertos. El grupo de la
+  // ruta activa nunca se oculta para no esconder dónde está parado el usuario.
+  const [closedGroups, setClosedGroups] = useState<Set<string>>(() => new Set());
+  const toggleGroup = (id: string) =>
+    setClosedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const [farmOpen, setFarmOpen] = useState(true);
 
   const initials = [user?.firstName?.[0], user?.lastName?.[0]].filter(Boolean).join('').toUpperCase() || '?';
@@ -130,31 +183,33 @@ export function AppLayout() {
 
       {/* Navigation */}
       <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto scrollbar-none">
-        <NavSection 
-          label="General" 
-          collapsed={collapsed} 
-          isOpen={generalOpen}
-          onToggle={() => setGeneralOpen(!generalOpen)}
-        />
-        <div className={cn(
-          'collapsible-wrapper',
-          (generalOpen || collapsed) && 'collapsible-wrapper-open'
-        )}>
-          <div className="collapsible-content space-y-0.5">
-            {topNav.map((item) => (
-              <SideNavItem key={item.to} item={item} collapsed={collapsed} to={item.to} exact />
-            ))}
-          </div>
-        </div>
-
-        {farmId && (
+        {groups.map((group, i) => {
+          const hasActive = group.items.some((it) => pathname === it.to || pathname.startsWith(`${it.to}/`));
+          const isOpen = hasActive || !closedGroups.has(group.id);
+          return (
+            <div key={group.id}>
+              <NavSection
+                label={group.label}
+                collapsed={collapsed}
+                isOpen={isOpen}
+                onToggle={() => toggleGroup(group.id)}
+                className={i === 0 ? 'pt-1' : undefined}
+              />
+              <div className={cn('collapsible-wrapper', (isOpen || collapsed) && 'collapsible-wrapper-open')}>
+                <div className="collapsible-content space-y-0.5">
+                  {group.items.map((item) => (
+                    <SideNavItem key={item.to} item={item} collapsed={collapsed} to={item.to} exact />
+                  ))}
+                </div>
+              </div>
+              {i === 0 && farmId && (
           <>
             <NavSection 
               label="Esta finca" 
               collapsed={collapsed} 
               isOpen={farmOpen}
               onToggle={() => setFarmOpen(!farmOpen)}
-              className="mt-4" 
+              className="mt-1" 
             />
             <div className={cn(
               'collapsible-wrapper',
@@ -172,7 +227,11 @@ export function AppLayout() {
               </div>
             </div>
           </>
-        )}
+              )}
+            </div>
+          );
+        })}
+
       </nav>
 
       {/* User card */}
@@ -220,7 +279,8 @@ export function AppLayout() {
         {/* Desktop Sidebar */}
         <aside
           className={cn(
-            'hidden md:flex flex-col shrink-0 transition-[width] duration-300 ease-in-out relative border-r border-sidebar-border bg-sidebar shadow-[4px_0_24px_-4px_rgba(0,0,0,0.04)] dark:shadow-[4px_0_24px_-4px_rgba(0,0,0,0.4)] z-20',
+            sidebarHidden ? 'hidden' : 'hidden md:flex',
+            'flex-col shrink-0 transition-[width] duration-300 ease-in-out relative border-r border-sidebar-border bg-sidebar shadow-[4px_0_24px_-4px_rgba(0,0,0,0.04)] dark:shadow-[4px_0_24px_-4px_rgba(0,0,0,0.4)] z-20',
             collapsed ? 'w-[64px]' : 'w-[240px]',
           )}
         >
@@ -262,7 +322,7 @@ export function AppLayout() {
 
           {/* Top bar */}
           <div className="hidden md:block shrink-0">
-            <TopBar />
+            <TopBar sidebarHidden={sidebarHidden} onToggleSidebar={() => setSidebarHidden((h) => !h)} />
           </div>
 
           {/* Page content */}

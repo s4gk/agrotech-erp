@@ -105,7 +105,6 @@ model Farm {
   notifications      Notification[]
   paddocks           Paddock[]
   supplies           Supply[]
-  feedIngredients    FeedIngredient[]
   workers            Worker[]
   tasks              Task[]
   financialMovements FinancialMovement[]
@@ -445,6 +444,8 @@ model Supply {
   expiresAt      DateTime?      @map("expires_at")
   supplierLot    String?        @map("supplier_lot")
   notes          String?
+  /// Foto del insumo (ruta interna /uploads/supplies/<archivo>); se sirve por endpoint autenticado.
+  imageUrl       String?        @map("image_url")
   isActive       Boolean        @default(true) @map("is_active")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
@@ -455,28 +456,6 @@ model Supply {
   @@index([organizationId])
   @@index([organizationId, category])
   @@map("supplies")
-}
-
-model FeedIngredient {
-  id              String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  organizationId  String   @map("organization_id") @db.Uuid
-  farmId          String?  @map("farm_id") @db.Uuid
-  farm           Farm?          @relation(fields: [farmId], references: [id], onDelete: Restrict)
-  name            String
-  dryMatterPct    Decimal  @default(100) @map("dry_matter_pct") @db.Decimal(6, 2)
-  tdnPct          Decimal  @map("tdn_pct") @db.Decimal(6, 2)
-  crudeProteinPct Decimal  @map("crude_protein_pct") @db.Decimal(6, 2)
-  calciumPct      Decimal? @map("calcium_pct") @db.Decimal(6, 3)
-  phosphorusPct   Decimal? @map("phosphorus_pct") @db.Decimal(6, 3)
-  costPerKg       Decimal  @map("cost_per_kg") @db.Decimal(14, 2)
-  maxInclusionPct Decimal? @map("max_inclusion_pct") @db.Decimal(6, 2)
-  notes           String?
-  isActive        Boolean  @default(true) @map("is_active")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
-
-  @@index([organizationId])
-  @@map("feed_ingredients")
 }
 
 model MessageLog {

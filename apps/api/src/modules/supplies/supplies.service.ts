@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { Prisma, SupplyTransactionType } from '@prisma/client';
+import { promises as fs } from 'fs';
+import * as path from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
+import { StorageService } from '../../common/storage/storage.service';
 import {
   SAFETY_TAKE,
   resolveListWindow,
@@ -14,7 +17,57 @@ import {
 
 @Injectable()
 export class SuppliesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
+
+  private static readonly IMG_DIR = 'supplies';
+
+  /** Reescribe /uploads/supplies/<f> → endpoint autenticado y aislado por tenant. */
+  private withImage<T extends { id: string; imageUrl?: string | null }>(s: T): T {
+    const prefix = `${this.storage.publicPrefix}/${SuppliesService.IMG_DIR}/`;
+    if (!s.imageUrl || !s.imageUrl.startsWith(prefix)) return s;
+    const file = s.imageUrl.slice(prefix.length);
+    return { ...s, imageUrl: `/api/v1/supplies/${s.id}/image/${file}` };
+  }
+
+  async setImage(id: string, organizationId: string, dataUrl: string) {
+    const supply = await this.findOne(id, organizationId);
+    const url = await this.storage.saveDataUrl(dataUrl, SuppliesService.IMG_DIR);
+    const updated = await this.prisma.supply.update({ where: { id }, data: { imageUrl: url } });
+    await this.discardFile(supply.imageUrl, url);
+    return this.withImage(updated);
+  }
+
+  async removeImage(id: string, organizationId: string) {
+    const supply = await this.findOne(id, organizationId);
+    const updated = await this.prisma.supply.update({ where: { id }, data: { imageUrl: null } });
+    await this.discardFile(supply.imageUrl, null);
+    return this.withImage(updated);
+  }
+
+  /** Borra el archivo anterior (mejor esfuerzo: un huérfano no debe romper la petición). */
+  private async discardFile(old: string | null, keep: string | null) {
+    if (!old || old === keep) return;
+    try {
+      await fs.unlink(this.storage.resolveFilePath(SuppliesService.IMG_DIR, path.basename(old)));
+    } catch {
+      /* ya no existe o no se pudo borrar */
+    }
+  }
+
+  /** Ruta en disco de la foto, solo si pertenece a la organización y es la vigente. */
+  async resolveImage(id: string, organizationId: string, filename: string): Promise<string> {
+    const supply = await this.prisma.supply.findFirst({
+      where: { id, organizationId },
+      select: { imageUrl: true },
+    });
+    if (!supply?.imageUrl || path.basename(supply.imageUrl) !== filename) {
+      throw new NotFoundException('Archivo no encontrado');
+    }
+    return this.storage.resolveFilePath(SuppliesService.IMG_DIR, filename);
+  }
 
   async list(
     organizationId: string,
@@ -38,7 +91,12 @@ export class SuppliesService {
     if (params.lowStock) {
       data = data.filter((s) => Number(s.currentStock) <= Number(s.minStock));
     }
-    return buildPageFromWindow(data, total, w);
+    return buildPageFromWindow(data.map((s) => this.withImage(s)), total, w);
+  }
+
+  /** Detalle para la API: igual que findOne pero con la URL de la foto reescrita. */
+  async detail(id: string, organizationId: string) {
+    return this.withImage(await this.findOne(id, organizationId));
   }
 
   async findOne(id: string, organizationId: string) {
@@ -61,7 +119,7 @@ export class SuppliesService {
       });
       if (!farm) throw new NotFoundException('Finca no encontrada');
     }
-    return this.prisma.supply.create({
+    const created = await this.prisma.supply.create({
       data: {
         organizationId,
         farmId: dto.farmId,
@@ -76,17 +134,19 @@ export class SuppliesService {
         notes: dto.notes,
       },
     });
+    return this.withImage(created);
   }
 
   async update(id: string, organizationId: string, dto: UpdateSupplyDto) {
     await this.findOne(id, organizationId);
-    return this.prisma.supply.update({
+    const updated = await this.prisma.supply.update({
       where: { id },
       data: {
         ...dto,
         expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : undefined,
       },
     });
+    return this.withImage(updated);
   }
 
   async remove(id: string, organizationId: string) {

@@ -30,7 +30,7 @@ const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'health.read', 'health.write',
     'reproduction.read', 'reproduction.write',
     'weights.read', 'weights.write',
-    'milk.read', 'genealogy.read', 'nutrition.read',
+    'milk.read', 'genealogy.read',
     'batches.read', 'traceability.read', 'peritajes.read',
     'analytics.read', 'farms.read', 'paddocks.read', 'rfid.read',
   ],
@@ -44,7 +44,6 @@ const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'paddocks.read', 'paddocks.write',
     'batches.read', 'batches.write',
     'workforce.read', 'workforce.write',
-    'nutrition.read', 'nutrition.write',
     'sales.read', 'sales.write',
     'purchases.read', 'purchases.write',
     'genealogy.read', 'traceability.read', 'analytics.read',
@@ -61,7 +60,6 @@ const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'paddocks.read', 'paddocks.write',
     'batches.read',
     'workforce.read',
-    'nutrition.read',
     'notifications.read',
     'farms.read', 'rfid.read',
   ],
@@ -72,7 +70,7 @@ const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
 /** Dominios que existen; alimenta la expansión de READ_ONLY. */
 const DOMAINS = [
   'animals', 'health', 'reproduction', 'weights', 'milk', 'supplies',
-  'paddocks', 'batches', 'workforce', 'nutrition', 'sales', 'purchases',
+  'paddocks', 'batches', 'workforce', 'sales', 'purchases',
   'receivables', 'reports', 'finance', 'counterparties', 'genealogy',
   'traceability', 'analytics', 'farms', 'rfid', 'notifications',
   'peritajes', 'compliance', 'partners',

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { AgentEngine, identityFrom, type AgentUser } from '@s4gk/wa-agent';
 import { OpenAiProvider } from '@s4gk/wa-agent/openai';
 import { TwilioTransport } from '@s4gk/wa-agent/twilio';
+import { KapsoTransport } from '@s4gk/wa-agent/kapso';
 import { WhisperTranscriber } from '@s4gk/wa-agent/whisper';
 import { AuditChannel } from '@prisma/client';
 import { UserRole } from '@agrotech/shared';
@@ -41,7 +42,7 @@ import { domainOfGroup } from './tool-domains';
 export class AgroAgentService implements OnModuleInit {
   private readonly logger = new Logger(AgroAgentService.name);
   private engine?: AgentEngine;
-  private transport?: TwilioTransport;
+  private transport?: TwilioTransport | KapsoTransport;
   /** Identidades resueltas por conversación, para que los toolsets las lean. */
   private readonly identities = new Map<string, ResolvedIdentity>();
 
@@ -67,16 +68,29 @@ export class AgroAgentService implements OnModuleInit {
       return;
     }
 
-    this.transport = new TwilioTransport({
-      accountSid: this.config.get('TWILIO_ACCOUNT_SID'),
-      authToken: this.config.get('TWILIO_AUTH_TOKEN'),
-      from: this.config.get('TWILIO_WHATSAPP_FROM'),
-      // Sin URL pública no se pueden mandar PDFs, pero el resto del bot funciona:
-      // se omite el subidor en vez de tumbar el arranque.
-      uploadMedia: this.media.ready
-        ? (buffer, fileName, mimetype) => this.media.publish(buffer, fileName, mimetype)
-        : undefined,
-    });
+    // Con KAPSO_API_KEY el bot habla por Kapso (WhatsApp oficial); si no, por
+    // Twilio como hasta ahora. Uno u otro: el webhook de cada uno es distinto.
+    this.transport = this.config.get<string>('KAPSO_API_KEY')
+      ? new KapsoTransport({
+          apiKey: this.config.get('KAPSO_API_KEY'),
+          phoneNumberId: this.config.get('KAPSO_PHONE_NUMBER_ID'),
+          webhookSecret: this.config.get('KAPSO_WEBHOOK_SECRET'),
+          logger: {
+            log: (m: string) => this.logger.log(m),
+            warn: (m: string) => this.logger.warn(m),
+            error: (m: string) => this.logger.error(m),
+          },
+        })
+      : new TwilioTransport({
+          accountSid: this.config.get('TWILIO_ACCOUNT_SID'),
+          authToken: this.config.get('TWILIO_AUTH_TOKEN'),
+          from: this.config.get('TWILIO_WHATSAPP_FROM'),
+          // Sin URL pública no se pueden mandar PDFs, pero el resto del bot funciona:
+          // se omite el subidor en vez de tumbar el arranque.
+          uploadMedia: this.media.ready
+            ? (buffer, fileName, mimetype) => this.media.publish(buffer, fileName, mimetype)
+            : undefined,
+        });
 
     const adapter = new LegacyToolsetAdapter(
       this.groups.map((g) => ({ domain: domainOfGroup(g), tools: g.tools() })),
@@ -162,7 +176,8 @@ export class AgroAgentService implements OnModuleInit {
   private async resolveUser(phone: string): Promise<AgentUser | null> {
     try {
       const identity = await this.identityResolver.resolve(phone);
-      const convKey = `twilio:${identity.phone.replace(/^\+/, '')}`;
+      // Misma clave que arma el motor: `${transporte}:${teléfono sin +}`.
+      const convKey = `${this.transport?.name ?? 'twilio'}:${identity.phone.replace(/^\+/, '')}`;
       this.identities.set(convKey, identity);
       return {
         id: identity.actorId,
@@ -209,8 +224,33 @@ export class AgroAgentService implements OnModuleInit {
 
   /** Entrada del webhook de Twilio (ya verificada la firma por el guard). */
   async handleTwilioWebhook(params: Record<string, unknown>): Promise<void> {
-    if (!this.transport) return;
+    if (!(this.transport instanceof TwilioTransport)) return;
     await this.transport.processWebhook(params);
+  }
+
+  /** ¿El bot está atendiendo por Kapso? */
+  get usesKapso(): boolean {
+    return this.transport instanceof KapsoTransport;
+  }
+
+  /**
+   * Entrada del webhook de Kapso. Verifica la firma HMAC sobre el cuerpo crudo
+   * (fail-closed en producción si falta KAPSO_WEBHOOK_SECRET). Devuelve false
+   * si la firma no es válida, para que el controller responda 403.
+   */
+  handleKapsoWebhook(rawBody: Buffer | undefined, signature: string | undefined): boolean {
+    if (!(this.transport instanceof KapsoTransport) || !rawBody) return false;
+    if (!this.transport.verifySignature(rawBody, signature)) return false;
+    let body: unknown;
+    try {
+      body = JSON.parse(rawBody.toString('utf8'));
+    } catch {
+      this.logger.warn('Webhook de Kapso con firma válida pero cuerpo no JSON; se ignora.');
+      return true;
+    }
+    // processWebhook despacha cada mensaje en segundo plano y nunca lanza.
+    this.transport.processWebhook(body);
+    return true;
   }
 
   /** Estado para la vista de administración. */

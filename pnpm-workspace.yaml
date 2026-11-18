@@ -9,3 +9,7 @@ allowBuilds:
   argon2: true
   esbuild: true
   prisma: true
+
+overrides:
+  multer: '>=2.1.0'
+  lodash: '>=4.17.21'

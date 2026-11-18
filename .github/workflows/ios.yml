@@ -25,7 +25,7 @@ on:
       api_url:
         description: 'URL del API que usará la app'
         required: true
-        default: 'http://89.117.146.226:4173/api/v1'
+        default: 'http://37.60.244.224:4173/api/v1'
       modo:
         description: 'simulador (gratis) o dispositivo (requiere cuenta Apple)'
         type: choice

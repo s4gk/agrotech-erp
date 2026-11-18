@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
-import { Search, Bell, ChevronRight, LogOut, User, X, Sun, Moon } from 'lucide-react';
+import { Search, Bell, ChevronRight, LogOut, User, X, Sun, Moon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { del } from 'idb-keyval';
 import { useAuthStore } from '@/store/auth.store';
@@ -9,6 +9,7 @@ import { QUEUE_KEY } from '@/lib/offline-queue';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { apiClient } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
+import { useFarms } from '@/hooks/useFarms';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +43,47 @@ function useFarmName(farmId?: string) {
     staleTime: 300_000,
   });
   return data?.find((f) => f.id === farmId)?.name;
+}
+
+function FarmSelect() {
+  const { currentOrganizationId, currentFarmId, setFarm } = useAuthStore();
+  const { farmId: routeFarmId } = useParams<{ farmId: string }>();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { data: farms } = useFarms(currentOrganizationId);
+
+  // La URL de una finca manda: entrar a /farms/:id selecciona esa finca.
+  useEffect(() => {
+    if (routeFarmId && routeFarmId !== currentFarmId) setFarm(routeFarmId);
+  }, [routeFarmId, currentFarmId, setFarm]);
+
+  // Si la finca guardada ya no existe, volver a "Todas".
+  useEffect(() => {
+    if (farms && currentFarmId && !farms.some((f) => f.id === currentFarmId)) setFarm(null);
+  }, [farms, currentFarmId, setFarm]);
+
+  function onChange(id: string) {
+    setFarm(id || null);
+    if (routeFarmId) {
+      // Dentro de una finca: conserva la sección (animales, salud...).
+      if (!id) navigate('/farms');
+      else navigate(`/farms/${id}/${pathname.split('/')[3] || 'animals'}`);
+    }
+  }
+
+  return (
+    <select
+      value={currentFarmId ?? ''}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label="Seleccionar finca"
+      className="h-9 max-w-[14rem] rounded-xl border border-gray-200 dark:border-border bg-white dark:bg-card px-3 text-sm font-medium text-gray-700 dark:text-foreground outline-none focus:ring-2 focus:ring-primary-500"
+    >
+      <option value="">Todas las fincas</option>
+      {(farms ?? []).map((f) => (
+        <option key={f.id} value={f.id}>{f.name}</option>
+      ))}
+    </select>
+  );
 }
 
 function Breadcrumb() {
@@ -306,7 +348,13 @@ interface NotificationSummary {
   severity: 'INFO' | 'WARNING' | 'CRITICAL';
 }
 
-export function TopBar() {
+export function TopBar({
+  sidebarHidden,
+  onToggleSidebar,
+}: {
+  sidebarHidden?: boolean;
+  onToggleSidebar?: () => void;
+}) {
   const { user, clearAuth } = useAuthStore();
   const { farmId } = useParams<{ farmId: string }>();
   const navigate = useNavigate();
@@ -337,6 +385,17 @@ export function TopBar() {
 
   return (
     <header className="h-14 bg-white dark:bg-card border-b border-gray-200 dark:border-border flex items-center gap-4 px-6 shrink-0">
+      {onToggleSidebar && (
+        <button
+          onClick={onToggleSidebar}
+          aria-label={sidebarHidden ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+          title={sidebarHidden ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+          className="p-2 -ml-2 rounded-xl hover:bg-gray-100 dark:hover:bg-secondary transition-colors text-gray-500 dark:text-muted-foreground"
+        >
+          {sidebarHidden ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
+        </button>
+      )}
+      <FarmSelect />
       <div className="flex-1 min-w-0">
         <Breadcrumb />
       </div>

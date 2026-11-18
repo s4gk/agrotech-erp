@@ -42,7 +42,6 @@ const RUTAS = [
   ['/reports', 'Reportes'],
   ['/counterparties', 'Clientes'],
   ['/supplies', 'Insumos'],
-  ['/nutrition', 'Nutrición'],
   ['/workers', 'Personal'],
   ['/finance', 'Finanzas'],
   ['/partners', 'Socios'],

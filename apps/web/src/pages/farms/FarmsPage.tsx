@@ -36,9 +36,9 @@ const FARM_TYPE_VARIANTS: Record<
 };
 
 export function FarmsPage() {
-  const { currentOrganizationId } = useAuthStore();
+  const { currentOrganizationId, currentFarmId } = useAuthStore();
 
-  const { data: farms = [], isLoading, isError, refetch } = useQuery({
+  const { data: allFarms = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['farms', currentOrganizationId],
     queryFn: () =>
       apiClient
@@ -49,6 +49,8 @@ export function FarmsPage() {
         .then((r) => r.data.data.data),
     enabled: !!currentOrganizationId,
   });
+  // Filtro global de la barra superior: solo la finca seleccionada.
+  const farms = currentFarmId ? allFarms.filter((f) => f.id === currentFarmId) : allFarms;
 
   return (
     <PageContainer>

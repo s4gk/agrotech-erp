@@ -24,6 +24,7 @@ export interface Supply {
   expiresAt: string | null;
   supplierLot: string | null;
   notes: string | null;
+  imageUrl?: string | null;
   isActive: boolean;
   createdAt: string;
 }
@@ -161,5 +162,55 @@ export function useAddSupplyTransaction() {
       qc.invalidateQueries({ queryKey: ['supplies-summary'] });
       qc.invalidateQueries({ queryKey: ['notifications'] });
     },
+  });
+}
+
+export function useSetSupplyImage() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dataUrl }: { id: string; dataUrl: string }) =>
+      apiClient.post(`/supplies/${id}/image`, { dataUrl }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['supplies'] }),
+  });
+}
+
+export function useRemoveSupplyImage() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiClient.delete(`/supplies/${id}/image`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['supplies'] }),
+  });
+}
+
+/**
+ * Reduce una foto del celular (varios MB) a un JPEG de máx. `maxSide` px.
+ * Así la subida es rápida con datos móviles y cabe en el límite del servidor.
+ */
+export function resizeImageToDataUrl(file: File, maxSide = 900, quality = 0.82): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) return reject(new Error('El archivo no es una imagen'));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        return reject(new Error('No se pudo procesar la imagen'));
+      }
+      ctx.fillStyle = '#fff'; // PNG con transparencia → fondo blanco en JPEG
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('No se pudo leer la imagen'));
+    };
+    img.src = url;
   });
 }
